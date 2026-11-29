@@ -3384,7 +3384,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       .then(function(r){ return r.json(); }).then(function(j){ if (!j || !j.ok) throw new Error((j && j.err) || 'ответ'); return j; });
   }
   function syQueue(){ if (!syOn()) return; clearTimeout(syTimer); syTimer = setTimeout(function(){ syncNow(); }, 2500); }
-  function syMsg(e){ e = String(e && e.message || e); return /key/.test(e) ? 'Код семьи не подходит' : /Failed to fetch|NetworkError|Load failed|network/i.test(e) ? 'Нет связи с таблицей' : /busy/.test(e) ? 'Таблица занята, повторю' : 'Ошибка: ' + e; }
+  function syMsg(e){ e = String(e && e.message || e); return /key/.test(e) ? 'Код семьи не подходит' : /Failed to fetch|NetworkError|Load failed|network/i.test(e) ? 'Нет связи с таблицей: проверьте интернет и ссылку (она должна заканчиваться на /exec)' : /busy/.test(e) ? 'Таблица занята, повторю' : 'Ошибка: ' + e; }
   async function syncNow(){
     if (!syOn() || syBusy) return; syBusy = true; SY.err = null; syUi();
     try {
@@ -3493,7 +3493,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
         if (window.VYG_URL){ url.value = window.VYG_URL; urlF.hidden = true; steps.hidden = true; }
         var go = mk('button', 'btn wide', 'Создать семью'); go.type = 'button';
         go.addEventListener('click', async function(){
-          var u = url.value.trim(); err.textContent = '';
+          var u = url.value.replace(/\s+/g, ''); var um = u.match(/https:\/\/script\.google(usercontent)?\.com\/[^"'<>`)]*?\/exec/) || u.match(/http:\/\/(localhost|127\.0\.0\.1):\d+\/exec/); if (um) u = um[0]; url.value = u; err.textContent = '';
           if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u)){ err.textContent = 'Нужна ссылка вида https://script.google.com/macros/s/…/exec'; return; }
           if (!profile.name){ err.textContent = 'Введите имя — так вас увидит партнёр'; return; }
           go.disabled = true; go.textContent = 'Подключаю…';
