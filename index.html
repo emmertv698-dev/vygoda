@@ -988,6 +988,42 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 .gwhen{font-size:12.5px;opacity:.85}
 .gwho{font-size:12.5px;opacity:.95;margin-top:auto}
 .fgrow{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;width:100%;cursor:pointer;display:block}
+
+/* --- v3: значки-«леденцы», сетка категорий, перетаскивание --- */
+.ic.gl{background-color:var(--icc,var(--c0));background-image:radial-gradient(120% 95% at 28% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 55%),linear-gradient(165deg,rgba(255,255,255,0) 45%,rgba(0,0,0,.2));box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,0,0,.14)}
+.ic.gl svg{stroke-width:1.75;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+.ic svg .f{fill:currentColor;stroke:none;opacity:.3}
+.ic.gl.dk svg{filter:none}
+.cbig .ic.gl,.cbtn .ic.gl,.catprev .ic.gl{box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,0,0,.14),0 8px 16px -8px var(--icc,#000)}
+.ic.gl.icmore{background:var(--bg);background-image:none;box-shadow:none;color:var(--muted)}
+.cbig{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cbig[aria-pressed="true"] .ic.gl{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--icc,var(--accent)),0 8px 16px -8px var(--icc,#000)}
+.cgrid4.sorting .cbig:not(.csrc) .ic{animation:wig .32s ease-in-out infinite alternate}
+.cgrid4.sorting .cbig:nth-child(2n) .ic{animation-delay:-.16s}
+@keyframes wig{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.cbig.csrc{opacity:.25}
+.cghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;margin:0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.28));transition:none}
+.lbl .lbl-h{font-weight:400;color:var(--muted);font-size:11px;margin-left:4px;text-transform:none;letter-spacing:0}
+.catgrid{gap:16px 4px;padding-top:2px}
+.ctile{gap:6px}
+.ctile .cname{font-size:12.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:86px;min-height:2.3em;line-height:1.15}
+.ctile small{margin-top:-2px;font-variant-numeric:tabular-nums}
+.cring{display:grid;place-items:center;width:68px;height:68px;border-radius:50%}
+.cring.lim{background:conic-gradient(var(--icc) calc(var(--p) * 1%),color-mix(in srgb,var(--icc) 16%,transparent) 0)}
+.cring.lim.over{background:conic-gradient(var(--warn) 100%,transparent 0)}
+.cring .ic{width:60px;height:60px;box-shadow:0 0 0 3px var(--surface)!important}
+.cring .ic svg{width:28px;height:28px}
+.ctile:active .cring{transform:scale(.94)}
+.cring{transition:transform .25s var(--spring)}
+.ctile > .ic{width:60px;height:60px;margin:4px}.ctile > .ic svg{width:28px;height:28px}
+.catprev{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 2px}
+.catprev .ic{width:76px;height:76px}.catprev .ic svg{width:36px;height:36px}
+.catprev b{font-size:16px}
+.icpick{grid-template-columns:repeat(6,1fr);gap:10px 6px}
+.icpick button[aria-pressed="true"] .ic{outline:2.5px solid var(--ink);outline-offset:2px}
+.colpick{display:flex;flex-wrap:wrap;gap:8px}
+.cdot{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.4)}
+.cdot[aria-pressed="true"]{outline:2.5px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1207,7 +1243,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     <div class="seg ankind" id="catKind" role="tablist" aria-label="Категории">
       <button type="button" data-k="exp">Расходы</button><button type="button" data-k="inc">Доходы</button>
     </div>
-    <div class="card"><p class="hint" style="margin:0 0 6px">Категории — ваши. Приложение их не придумывает и не переименовывает: при загрузке истории переносятся как есть.</p><div id="catView"></div></div>
+    <div class="card"><p class="hint" style="margin:0 0 12px">Нажмите — изменить. Удерживайте и перетащите — поменять порядок (так же они встанут в окне добавления). Кольцо — сколько лимита потрачено.</p><div id="catView"></div></div>
   </section>
 
   <!-- НАПОМИНАНИЯ -->
@@ -1381,21 +1417,53 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     {name:'Зарплата', color:3, icon:'wallet'}, {name:'Подработка', color:1, icon:'case'},
     {name:'Кэшбэк', color:7, icon:'pct'}, {name:'Проценты', color:6, icon:'pct'}, {name:'Подарки', color:5, icon:'gift'}, {name:'Другое', color:4, icon:'dots'}
   ];
+  // значки категорий: [заливка (полупрозрачная), контур]; строка — только контур
   var ICONS = {
-    basket:'M4 9h16l-1.6 10H5.6zM8.5 9l3-5M15.5 9l-3-5',
-    cup:'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2 2 0 0 1 0 4H16M8.5 3.5v2M12 3.5v2',
-    bus:'M7 4h10a2 2 0 0 1 2 2v11H5V6a2 2 0 0 1 2-2zM5 12h14M8 17v2.5M16 17v2.5M8.5 14.5h.01M15.5 14.5h.01',
-    child:'M12 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 11.5l5.5-2 5.5 2M12 9.5v5.5M8.5 21l3.5-6 3.5 6',
-    home:'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5',
-    heart:'M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20zM8.5 12h2l1-2 1.5 4 1-2h1.5',
-    swap:'M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5',
-    dots:'M6 12h.01M12 12h.01M18 12h.01',
-    wallet:'M4 7.5h15a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7.5 15 4v3.5M16 14h.01',
-    'case':'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
-    pct:'M6 18 18 6M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16 17.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
-    gift:'M4 9.5h16v3.5H4zM5.5 13h13v7h-13zM12 9.5V20M12 9.5C10 5 6.5 6 7.5 8.3 8.3 9.8 12 9.5 12 9.5zM12 9.5c2-4.5 5.5-3.5 4.5-1.2-.8 1.5-4.5 1.2-4.5 1.2z',
-    tag:'M4 4h7l9 9-7 7-9-9zM8 8h.01',
-    cash:'M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 10v.01M18 14v.01'
+    basket: ['M5 10h14l-1.5 8.5a1.5 1.5 0 0 1-1.5 1.2H8a1.5 1.5 0 0 1-1.5-1.2z', 'M3.5 10h17M5 10l1.5 8.5a1.5 1.5 0 0 0 1.5 1.2h8a1.5 1.5 0 0 0 1.5-1.2L19 10M8 10l3-5.5M16 10l-3-5.5M9.5 13.5v3M14.5 13.5v3'],
+    cup: ['M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z', 'M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.25 2.25 0 0 1 0 4.5H16M4 21h13M8.5 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5'],
+    bus: ['M7 3.5h10A2.5 2.5 0 0 1 19.5 6v6h-15V6A2.5 2.5 0 0 1 7 3.5z', 'M7 3.5h10A2.5 2.5 0 0 1 19.5 6v11h-15V6A2.5 2.5 0 0 1 7 3.5zM4.5 12h15M7.5 17v2.5M16.5 17v2.5M8 14.5h.01M16 14.5h.01M9.5 7h5'],
+    child: ['M12 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M12 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 11.5l5.5-2 5.5 2M12 9.5v5.5M8.5 21l3.5-6 3.5 6'],
+    home: ['M6 10.2 12 5l6 5.2V20H6z', 'M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20'],
+    heart: ['M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z', 'M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20zM8 12.5h2l1-2 1.5 4 1-2h2'],
+    swap: ['', 'M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5'],
+    dots: 'M6 12h.01M12 12h.01M18 12h.01',
+    wallet: ['M4 8h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', 'M4 8h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8zM4 8l11-4v4M20 12h-3.5a2 2 0 0 0 0 4H20M16.5 14h.01'],
+    'case': ['M4 8h16v5H4z', 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16M11 12v2h2v-2'],
+    pct: ['M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16 17.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M6 18 18 6M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+    gift: ['M5.5 13h13v7h-13z', 'M4 9.5h16v3.5H4zM5.5 13h13v7h-13zM12 9.5V20M12 9.5C10 5 6.5 6 7.5 8.3 8.3 9.8 12 9.5 12 9.5zM12 9.5c2-4.5 5.5-3.5 4.5-1.2-.8 1.5-4.5 1.2-4.5 1.2z'],
+    tag: ['M4 4h7l9 9-7 7-9-9z', 'M4 4h7l9 9-7 7-9-9zM8.5 8.5h.01'],
+    cash: ['M3 7h18v10H3z', 'M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 10v.01M18 14v.01'],
+    car: ['M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11z', 'M3.5 17v-4a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4zM5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11M6 17v2M18 17v2M7.5 14h.01M16.5 14h.01'],
+    taxi: ['M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11z', 'M3.5 17v-4a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4zM5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11M6 17v2M18 17v2M7.5 14h.01M16.5 14h.01M10 5.5V3.5h4v2'],
+    fuel: ['M5 4h8v7H5z', 'M4.5 20.5V5A1.5 1.5 0 0 1 6 3.5h6A1.5 1.5 0 0 1 13.5 5v15.5M3 20.5h12M4.5 11h9M13.5 8.5h2A1.5 1.5 0 0 1 17 10v6a1.5 1.5 0 0 0 3 0V8l-2.5-3'],
+    train: ['M7 3.5h10a2 2 0 0 1 2 2V11H5V5.5a2 2 0 0 1 2-2z', 'M7 3.5h10a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM5 11h14M8.5 14h.01M15.5 14h.01M8 17l-2.5 4M16 17l2.5 4'],
+    plane: ['M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z', 'M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z'],
+    globe: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.6 3.5 9s-1 6.5-3.5 9M12 3c-2.5 2.5-3.5 5.6-3.5 9s1 6.5 3.5 9'],
+    phone: ['M8 5.5h8v11H8z', 'M7.5 2.5h9A1.5 1.5 0 0 1 18 4v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5zM11 18.5h2'],
+    wifi: ['M12 20.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19h.01'],
+    bolt: ['M13 2.5 5 13.5h6l-1 8 8-11h-6z', 'M13 2.5 5 13.5h6l-1 8 8-11h-6z'],
+    drop: ['M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z', 'M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3zM9 15a3 3 0 0 0 3 3'],
+    tools: ['', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z'],
+    bulb: ['M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', 'M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3'],
+    shirt: ['M8 4 4 6.5l1.8 4L8 9.5V20h8V9.5l2.2 1L20 6.5 16 4a4 4 0 0 1-8 0z', 'M8 4 4 6.5l1.8 4L8 9.5V20h8V9.5l2.2 1L20 6.5 16 4a4 4 0 0 1-8 0z'],
+    pill: ['M4.5 14.5l5-5 5 5-5 5a3.5 3.5 0 0 1-5-5z', 'M4.5 14.5l10-10a3.5 3.5 0 0 1 5 5l-10 10a3.5 3.5 0 0 1-5-5zM9.5 9.5l5 5'],
+    med: ['M9 3.5h6V9h5.5v6H15v5.5H9V15H3.5V9H9z', 'M9 3.5h6V9h5.5v6H15v5.5H9V15H3.5V9H9z'],
+    dumbbell: ['M5.5 7h2v10h-2zM16.5 7h2v10h-2z', 'M5.5 7h2v10h-2zM16.5 7h2v10h-2zM3.5 9.5v5M20.5 9.5v5M7.5 12h9'],
+    scissors: ['M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 7.8 20 17M8.5 16.2 20 7'],
+    paw: ['M12 20.5c-3.2 0-5.2-1.6-5.2-3.8 0-2.6 2.5-5.2 5.2-5.2s5.2 2.6 5.2 5.2c0 2.2-2 3.8-5.2 3.8z', 'M12 20.5c-3.2 0-5.2-1.6-5.2-3.8 0-2.6 2.5-5.2 5.2-5.2s5.2 2.6 5.2 5.2c0 2.2-2 3.8-5.2 3.8zM5 12.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM9 8.3a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM15 8.3a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM19 12.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z'],
+    edu: ['M2.5 9 12 4.5 21.5 9 12 13.5z', 'M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11M21.5 9v5'],
+    book: ['M5 20V6.5a2 2 0 0 1 2-2h11V18H7a2 2 0 0 0-2 2z', 'M5 20V6.5a2 2 0 0 1 2-2h11V18H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h11M9 8.5h5'],
+    film: ['M4 5h16v14H4z', 'M4 5h16v14H4zM8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4'],
+    game: ['M7 7.5h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.4a2.5 2.5 0 0 1-4.3 1L14.5 16h-5L8 17.7a2.5 2.5 0 0 1-4.3-1l-1-3.4A4.5 4.5 0 0 1 7 7.5z', 'M7 7.5h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.4a2.5 2.5 0 0 1-4.3 1L14.5 16h-5L8 17.7a2.5 2.5 0 0 1-4.3-1l-1-3.4A4.5 4.5 0 0 1 7 7.5zM7.5 10.5v3M6 12h3M15.5 11h.01M17.5 13h.01'],
+    music: ['M8 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M8 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10.5 18V6l9.5-2.5v12'],
+    tv: ['M3.5 5.5h17v11h-17z', 'M3.5 5.5h17v11h-17zM8 20.5h8M12 16.5v4'],
+    cloud: ['M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5 3.75 3.75 0 0 1-.3 7.5z', 'M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5 3.75 3.75 0 0 1-.3 7.5z'],
+    card: ['M3 6h18v4H3z', 'M3 6h18v12H3zM3 10h18M6.5 14.5h4'],
+    bank: ['M3.5 9 12 4l8.5 5z', 'M3.5 9 12 4l8.5 5zM5.5 9v8M10 9v8M14 9v8M18.5 9v8M3.5 20h17M4.5 17h15'],
+    piggy: ['M5 12a7 6 0 0 1 13.2-2.6H20v4.2h-1.6A7 6 0 0 1 16 16.3V19h-2.6v-1.3a7.6 7.6 0 0 1-3 0V19H7.8v-2.8A6 6 0 0 1 5 12z', 'M5 12a7 6 0 0 1 13.2-2.6H20v4.2h-1.6A7 6 0 0 1 16 16.3V19h-2.6v-1.3a7.6 7.6 0 0 1-3 0V19H7.8v-2.8A6 6 0 0 1 5 12zM15 10.5h.01M10 7.2h3.5'],
+    chart: ['M5 14h3v6H5zM10.5 9h3v11h-3zM16 5h3v15h-3z', 'M5 14h3v6H5zM10.5 9h3v11h-3zM16 5h3v15h-3zM3.5 20.5h17'],
+    coin: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 6.5v11M14.5 9.2c-.6-.8-1.5-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.5-2.6-1.3'],
+    star: ['M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z', 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z']
   };
   var rules = {}, google = false;
   var bills = [
@@ -1527,9 +1595,11 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     return 'var(--c0)';
   }
   function icon(c, cls){
-    var s = mk('span', 'ic' + (cls ? ' ' + cls : '') + (c && c.color === 4 ? ' dk' : '')); s.style.background = colorOf(c); s.setAttribute('aria-hidden', 'true');
+    var s = mk('span', 'ic gl' + (cls ? ' ' + cls : '') + (c && c.color === 4 ? ' dk' : '')); s.style.setProperty('--icc', colorOf(c)); s.setAttribute('aria-hidden', 'true');
     var svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
-    var path = document.createElementNS(SVG, 'path'); path.setAttribute('d', ICONS[(c && c.icon) || 'tag'] || ICONS.tag);
+    var d = ICONS[(c && c.icon) || 'tag'] || ICONS.tag; if (typeof d === 'string') d = ['', d];
+    if (d[0]){ var fp = document.createElementNS(SVG, 'path'); fp.setAttribute('d', d[0]); fp.setAttribute('class', 'f'); svg.appendChild(fp); }
+    var path = document.createElementNS(SVG, 'path'); path.setAttribute('d', d[1]);
     if (c && c.icon === 'dots') path.setAttribute('stroke-width', '3');
     svg.appendChild(path); s.appendChild(svg); return s;
   }
@@ -1736,7 +1806,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     if (best) return {cat: best.name, rule: false};
     return {cat: 'Прочее', rule: false};
   }
-  function whoOptions(){ return [{value:'me', label:'Я'}, {value:'p2', label:'Партнёр'}].concat(kids.map(function(k){ return {value:k.id, label:k.name}; })); }
+  function whoOptions(){ return [{value:'me', label:'Я'}].concat(kids.map(function(k){ return {value:k.id, label:k.name}; })); }
   function catOptions(){ return cats.map(function(c){ return {value:c.name, label:c.name}; }); }
 
   /* ---------- add / edit ---------- */
@@ -1791,7 +1861,70 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     toast((kind === 'inc' ? '+' : '−') + fmt(o.amt) + ' ₸ · ' + o.name, function(){ removeOp(o); renderAll(); });
   }
   function catUse(kind){ var use = {}, since = isoOf(TDD - 90 * DAY); allOps().forEach(function(t){ if (t.date >= since && (isExp(t) ? 'exp' : 'inc') === kind) use[t.cat] = (use[t.cat] || 0) + 1; }); return use; }
-  function orderedCats(kind){ var use = catUse(kind), fb = kind === 'inc' ? 'Другое' : 'Прочее'; return catList(kind).slice().sort(function(a, b){ if (a.name === fb) return 1; if (b.name === fb) return -1; return (use[b.name] || 0) - (use[a.name] || 0); }); }
+  function orderedCats(kind){ var use = catUse(kind), fb = kind === 'inc' ? 'Другое' : 'Прочее';
+    if (typeof profile !== 'undefined' && profile.catManual && profile.catManual[kind]){ var l = catList(kind); return l.filter(function(c){ return c.name !== fb; }).concat(l.filter(function(c){ return c.name === fb; })); }
+    return catList(kind).slice().sort(function(a, b){ if (a.name === fb) return 1; if (b.name === fb) return -1; return (use[b.name] || 0) - (use[a.name] || 0); }); }
+
+  // свой порядок категорий: names встают первыми в этом порядке, остальные — следом как были
+  function catReorder(kind, names){
+    var list = catList(kind), cur = orderedCats(kind), byName = {};
+    list.forEach(function(c){ byName[c.name] = c; });
+    var out = names.map(function(n){ return byName[n]; }).filter(Boolean);
+    cur.forEach(function(c){ if (out.indexOf(c) === -1) out.push(c); });
+    list.splice.apply(list, [0, list.length].concat(out));
+    profile.catManual = profile.catManual || {}; profile.catManual[kind] = true; save();
+  }
+  // перетаскивание значков: удержать ~0,3 с и вести пальцем; соседние значки разъезжаются
+  function catSortable(grid, kind, after){
+    var K = typeof kind === 'function' ? kind : function(){ return kind; };
+    var timer = null, drag = null, ghost = null, sx = 0, sy = 0, dx = 0, dy = 0, moved = false, lastSwap = 0, stopClick = 0;
+    function items(){ return Array.prototype.filter.call(grid.children, function(x){ return x.dataset && x.dataset.cat; }); }
+    function flip(fn){
+      var its = items(), was = its.map(function(x){ return x.getBoundingClientRect(); }); fn();
+      its.forEach(function(x, i){ if (x === drag) return; var a = x.getBoundingClientRect(), ox = was[i].left - a.left, oy = was[i].top - a.top; if (!ox && !oy) return;
+        x.style.transition = 'none'; x.style.transform = 'translate(' + ox + 'px,' + oy + 'px)';
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ x.style.transition = 'transform .24s cubic-bezier(.2,.9,.25,1)'; x.style.transform = ''; }); }); });
+    }
+    function move(e){
+      if (timer && (Math.abs(e.clientX - sx) > 9 || Math.abs(e.clientY - sy) > 9)){ clearTimeout(timer); timer = null; off(); }
+      if (!drag) return;
+      e.preventDefault();
+      ghost.style.transform = 'translate(' + (e.clientX - dx) + 'px,' + (e.clientY - dy) + 'px) scale(1.12)';
+      if (Date.now() - lastSwap < 140) return;
+      var el2 = document.elementFromPoint(e.clientX, e.clientY), tg = el2 && el2.closest ? el2.closest('[data-cat]') : null;
+      if (tg && tg !== drag && tg.parentNode === grid){
+        var its = items(), a = its.indexOf(drag), b = its.indexOf(tg);
+        flip(function(){ grid.insertBefore(drag, a < b ? tg.nextSibling : tg); }); moved = true; lastSwap = Date.now(); buzz(4);
+      }
+    }
+    function up(){
+      clearTimeout(timer); timer = null; off();
+      if (!drag) return;
+      var r = drag.getBoundingClientRect(); stopClick = Date.now();
+      ghost.style.transition = 'transform .2s ease, opacity .2s'; ghost.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px) scale(1)';
+      var g = ghost, d = drag; setTimeout(function(){ g.remove(); d.classList.remove('csrc'); }, 200);
+      grid.classList.remove('sorting'); drag = null; ghost = null;
+      if (moved){ catReorder(K(), items().map(function(x){ return x.dataset.cat; })); buzz(10); setTimeout(function(){ if (after) after(); }, 210); }
+    }
+    function off(){ window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); }
+    grid.addEventListener('pointerdown', function(e){
+      var it = e.target.closest ? e.target.closest('[data-cat]') : null; if (!it || it.parentNode !== grid || (e.button && e.button > 0)) return;
+      sx = e.clientX; sy = e.clientY; clearTimeout(timer); off();
+      window.addEventListener('pointermove', move, {passive: false}); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      timer = setTimeout(function(){
+        timer = null; drag = it; moved = false; buzz(14);
+        var r = it.getBoundingClientRect(); dx = sx - r.left; dy = sy - r.top;
+        ghost = it.cloneNode(true); ghost.classList.add('cghost'); ghost.removeAttribute('data-cat'); ghost.style.width = r.width + 'px';
+        ghost.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px) scale(1.12)'; document.body.appendChild(ghost);
+        it.classList.add('csrc'); grid.classList.add('sorting');
+      }, 300);
+    });
+    grid.addEventListener('touchmove', function(e){ if (drag) e.preventDefault(); }, {passive: false});
+    grid.addEventListener('contextmenu', function(e){ if (e.target.closest && e.target.closest('[data-cat]')) e.preventDefault(); });
+    grid.addEventListener('click', function(e){ if (Date.now() - stopClick < 450){ e.stopPropagation(); e.preventDefault(); } }, true);
+    return grid;
+  }
+  function catHint(){ var p = mk('p', 'lbl'); p.appendChild(document.createTextNode('Категория ')); p.appendChild(mk('small', 'lbl-h', 'удерживайте значок, чтобы переставить')); return p; }
   // одно окно: категория лентой сверху + калькулятор; без лишних экранов
   // форма записи: всё на одном экране, как у привычных приложений — сумма, счёт, категория, дата, заметка, «Добавить»
   function addSheet(presetWho, kind, presetCat){
@@ -1827,13 +1960,13 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       });
       drawAcc(); body.appendChild(accRow);
       // категории: 7 частых + «Ещё»
-      body.appendChild(mk('p', 'lbl', 'Категория'));
+      body.appendChild(catHint());
       var grid = mk('div', 'cgrid4');
       function drawGrid(){
         grid.textContent = '';
         var top = cats0.slice(0, 7); if (!top.some(function(c){ return c.name === st.cat; })){ top[6] = catIn(kind, st.cat); }
         top.forEach(function(c){
-          var b = mk('button', 'cbig'); b.type = 'button'; b.setAttribute('aria-pressed', c.name === st.cat ? 'true' : 'false');
+          var b = mk('button', 'cbig'); b.type = 'button'; b.dataset.cat = c.name; b.setAttribute('aria-pressed', c.name === st.cat ? 'true' : 'false');
           b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name));
           if (kind === 'exp' && c.limit){ var left = c.limit - catSpent(c.name); b.appendChild(mk('small', left < 0 ? 'bad' : null, left < 0 ? 'сверх ' + short(-left) : 'ост. ' + short(left))); }
           b.addEventListener('click', function(){ st.cat = c.name; buzz(5); drawGrid(); drawTags(); });
@@ -1844,15 +1977,18 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
           dialog('Все категории', function(b, close){
             var q = input('Поиск', null); b.appendChild(q);
             var all = mk('div', 'cgrid4 dlg-grid'); b.appendChild(all);
+            b.appendChild(mk('p', 'hint', 'Первые 7 — на главном окне. Удерживайте значок и перетащите.'));
             function draw(){ all.textContent = ''; var s = q.value.trim().toLowerCase();
-              catList(kind).filter(function(c){ return !s || c.name.toLowerCase().indexOf(s) !== -1; }).forEach(function(c){ var x = mk('button', 'cbig'); x.type = 'button'; x.setAttribute('aria-pressed', c.name === st.cat ? 'true' : 'false'); x.appendChild(icon(c)); x.appendChild(mk('span', null, c.name)); x.addEventListener('click', function(){ st.cat = c.name; drawGrid(); drawTags(); close(); }); all.appendChild(x); });
+              orderedCats(kind).filter(function(c){ return !s || c.name.toLowerCase().indexOf(s) !== -1; }).forEach(function(c){ var x = mk('button', 'cbig'); x.type = 'button'; x.dataset.cat = c.name; x.setAttribute('aria-pressed', c.name === st.cat ? 'true' : 'false'); x.appendChild(icon(c)); x.appendChild(mk('span', null, c.name)); x.addEventListener('click', function(){ st.cat = c.name; drawGrid(); drawTags(); close(); }); all.appendChild(x); });
               var nb = mk('button', 'cbig'); nb.type = 'button'; var gi = icon({icon: 'tag'}, 'icmore'); gi.style.background = ''; nb.appendChild(gi); nb.appendChild(mk('span', null, 'Новая')); nb.addEventListener('click', function(){ close(); catEdit(null, kind); }); all.appendChild(nb); }
             q.addEventListener('input', draw); draw();
+            catSortable(all, kind, function(){ cats0 = orderedCats(kind); drawGrid(); draw(); });
           });
         });
         grid.appendChild(more);
       }
       drawGrid(); body.appendChild(grid);
+      catSortable(grid, kind, function(){ cats0 = orderedCats(kind); drawGrid(); });
       // дата
       body.appendChild(mk('p', 'lbl', 'Дата'));
       var dates = mk('div', 'dates');
@@ -2007,7 +2143,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     function draw(){
       grid.textContent = '';
       var top = cats0.slice(0, 7); if (!top.some(function(c){ return c.name === get(); })) top[6] = catIn(kind, get());
-      top.forEach(function(c){ var b = mk('button', 'cbig'); b.type = 'button'; b.setAttribute('aria-pressed', c.name === get() ? 'true' : 'false'); b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); b.addEventListener('click', function(){ set(c.name); buzz(5); draw(); }); grid.appendChild(b); });
+      top.forEach(function(c){ var b = mk('button', 'cbig'); b.type = 'button'; b.dataset.cat = c.name; b.setAttribute('aria-pressed', c.name === get() ? 'true' : 'false'); b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); b.addEventListener('click', function(){ set(c.name); buzz(5); draw(); }); grid.appendChild(b); });
       var more = mk('button', 'cbig'); more.type = 'button'; var mi = icon({icon: 'dots'}, 'icmore'); mi.style.background = ''; more.appendChild(mi); more.appendChild(mk('span', null, 'Ещё'));
       more.addEventListener('click', function(){
         dialog('Все категории', function(b, close){
@@ -2018,7 +2154,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       });
       grid.appendChild(more);
     }
-    draw(); return grid;
+    draw(); catSortable(grid, kind, function(){ cats0 = orderedCats(kind); draw(); }); return grid;
   }
   function dayDialog(cur, onPick){
     dialog('Какого числа', function(b, close){
@@ -3563,7 +3699,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       bills.forEach(function(b){ if (b.paid && b.paidYM && b.paidYM !== CUR_YM) b.paid = false; });
       if (d.profile) profile = d.profile;
       if (d.invest) invest = d.invest;
-      cats.concat(incCats).forEach(function(c){ if ((!c.icon || c.icon === 'tag') && !c.iconSet) c.icon = guessIcon(c.name); });
+      cats.concat(incCats).forEach(function(c){ if (!c.iconSet){ var gi = guessIcon(c.name); if (gi !== 'tag' || !c.icon || c.icon === 'dots') c.icon = gi; } });
     }
   }
   function calcMonthly(){
@@ -3720,7 +3856,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
   $('setupX').addEventListener('click', function(){ setup.hide = true; renderAll(); toast('Шаги можно открыть в Настройках'); });
   $('setupOpen').addEventListener('click', setupSheet);
   $('limAdd').addEventListener('click', catSheet);
-  $('billAdd').addEventListener('click', newBillSheet);
+  $('billAdd').addEventListener('click', function(){ newBillSheet(); });
   $('bigCb').addEventListener('change', function(){ anNoBig = $('bigCb').checked; renderAnalysis(); });
   Array.prototype.forEach.call(document.querySelectorAll('#anPer button'), function(b){ b.addEventListener('click', function(){ anPer = b.getAttribute('data-p'); renderAnalysis(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#merchTabs button'), function(b){ b.addEventListener('click', function(){ anMerch = b.getAttribute('data-m'); renderAnalysis(); }); });
@@ -3762,6 +3898,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     setTimeout(function(){ show('Spend'); toast('143 операции за октябрь разобраны'); }, 1200);
   }
   function newBillSheet(b){
+    if (b && !b.name && !b.amt) b = null;
     var isNew = !b;
     openSheet(isNew ? 'Регулярный платёж' : 'Изменить платёж', function(body){
       var st = {kind: 'bill', day: b ? b.day : +TD.slice(8)};
@@ -3773,7 +3910,8 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       dayB.addEventListener('click', function(){ dayDialog(st.day, function(d){ st.day = d; drawDay(); }); }); drawDay();
       var dayW = field('Когда платить', dayB); body.appendChild(dayW);
       st.cat = b && b.cat ? b.cat : classify(b ? b.name : '').cat;
-      var catW = field('Категория', chips(cats.map(function(c){ return {value: c.name, label: c.name}; }), st.cat, function(v){ st.cat = v; })); body.appendChild(catW);
+      if (!cats.some(function(c){ return c.name === st.cat; })) st.cat = (orderedCats('exp')[0] || {}).name;
+      body.appendChild(mk('p', 'lbl', 'Категория')); body.appendChild(catPick('exp', function(){ return st.cat; }, function(v){ st.cat = v; }));
       var err = mk('p', 'err'); err.setAttribute('role', 'alert'); body.appendChild(err);
       var save = mk('button', 'btn wide', isNew ? 'Добавить' : 'Сохранить'); save.type = 'button';
       save.addEventListener('click', function(){
@@ -3785,7 +3923,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
         else subs.push({name: name, amt: Math.round(v), on: true});
         closeSheet(); renderAll(); toast(isNew ? 'Добавлено' : 'Сохранено');
       });
-      body.appendChild(save);
+      var bf = mk('div', 'addfoot'); bf.appendChild(save); body.appendChild(bf);
     });
   }
   function firstSpendAcc(){ var a = accounts.filter(function(x){ return !x.save; })[0] || accounts[0]; return a ? a.id : null; }
@@ -4217,8 +4355,9 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       });
       var tot = mk('div', 'accrow'); tot.appendChild(mk('div', 'row-main', 'Всего')); tot.lastChild.style.fontWeight = '600'; tot.appendChild(mk('div', 'amt', fmt(balanceNow()) + ' ₸')); box.appendChild(tot);
       body.appendChild(box);
-      var tr = mk('button', 'btn soft wide', 'Перевод между счетами'); tr.type = 'button'; tr.addEventListener('click', transferSheet);
+      var tr = mk('button', 'btn soft wide', 'Перевод между счетами'); tr.type = 'button'; tr.addEventListener('click', function(){ transferSheet(); });
       body.appendChild(tr);
+      if (partnerOn()){ var trp = mk('button', 'btn soft wide', 'Перевести партнёру'); trp.type = 'button'; trp.addEventListener('click', function(){ transferSheet({to: '@p'}); }); body.appendChild(trp); }
     });
   }
   function transferSheet(pre){
@@ -4226,7 +4365,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       var sp = accounts.filter(function(a){ return !a.save && !a.hidden; }), sv = accounts.filter(function(a){ return a.save; });
       var st = {from: (pre && pre.from) || (sp[0] || accounts[0]).id, to: (pre && pre.to) || ((sv[0] || sp[1] || accounts[1] || accounts[0])).id, toTouched: false};
       var PN = (profile.partner || 'Партнёр').split(' ')[0];
-      if (st.to === '@p' && !partnerOn()) st.to = (sv[0] || sp[1] || accounts[0]).id;
+      if (st.to === '@p' && !partnerOn() && !(pre && pre.to === '@p')) st.to = (sv[0] || sp[1] || accounts[0]).id;
       // карусель «банковских карт»: выбранная — та, что по центру; листается пальцем
       function cards(key){
         var row = mk('div', 'ccar'), timer = null;
@@ -4240,9 +4379,9 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
           b.addEventListener('click', function(){ b.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); });
           row.appendChild(b);
         });
-        if (key === 'to' && partnerOn()){
+        if (key === 'to'){
           var pb = mk('button', 'ccard pcard'); pb.type = 'button'; pb.dataset.acc = '@p';
-          pb.appendChild(mk('i', 'pav', PN.slice(0, 1))); pb.appendChild(mk('span', 'cname', PN)); pb.appendChild(mk('b', 'cbal', 'В семью')); pb.appendChild(mk('span', 'ctype', 'перевод партнёру'));
+          pb.appendChild(mk('i', 'pav', PN.slice(0, 1))); pb.appendChild(mk('span', 'cname', partnerOn() ? PN : 'Партнёру')); pb.appendChild(mk('b', 'cbal', partnerOn() ? 'В семью' : 'Нужна семья')); pb.appendChild(mk('span', 'ctype', 'перевод партнёру'));
           pb.addEventListener('click', function(){ pb.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'}); });
           row.insertBefore(pb, row.firstChild);
         }
@@ -4265,7 +4404,9 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       var recvWrap = field('Получите', recv), rateLine = mk('p', 'hint');
       function cf(){ return curOf(st.from); } function ct(){ return st.to === '@p' ? 'KZT' : curOf(st.to); }
       function upd(){
-        var diff = cf() !== ct(); recvWrap.hidden = !diff; rateLine.hidden = !diff;
+        var noFam = st.to === '@p' && !partnerOn(); go.textContent = noFam ? 'Подключить семью' : st.to === '@p' ? 'Перевести ' + PN : 'Перевести';
+        famLine.hidden = !noFam;
+        var diff = cf() !== ct() && !noFam; recvWrap.hidden = !diff; rateLine.hidden = !diff;
         amount.placeholder = '0 ' + sym(cf());
         if (diff){
           var rf = rate(cf()), rt = rate(ct());
@@ -4279,7 +4420,9 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       swapB.addEventListener('click', function(){ var t = st.from; st.from = st.to; st.to = t; st.toTouched = false; buzz(); redraw(); }); swapRow.appendChild(swapB);
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
       var go = mk('button', 'btn wide', 'Перевести'); go.type = 'button';
+      var famLine = mk('p', 'hint', 'Чтобы переводить партнёру, объединитесь в семью: деньги уйдут с вашего счёта и придут на его счёт в приложении.'); famLine.hidden = true;
       go.addEventListener('click', function(){
+        if (st.to === '@p' && !partnerOn()){ closeSheet(); setTimeout(function(){ syncSheet(); }, 350); return; }
         var v = num(amount.value);
         if (!(v > 0)){ err.textContent = 'Введите сумму'; return; }
         if (st.from === st.to){ err.textContent = 'Выберите разные счета'; return; }
@@ -4296,7 +4439,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       body.appendChild(mk('p', 'lbl', 'Откуда')); body.appendChild(fromRow); body.appendChild(swapRow);
       body.appendChild(mk('p', 'lbl', 'Куда')); body.appendChild(toRow);
       body.appendChild(amount); body.appendChild(quick); body.appendChild(recvWrap); body.appendChild(rateLine);
-      body.appendChild(err); body.appendChild(go);
+      body.appendChild(famLine); body.appendChild(err); body.appendChild(go);
       upd();
     });
   }
@@ -4538,7 +4681,15 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
   }
   function guessIcon(n){
     var s = String(n).toLowerCase();
-    var M = [[/ипотек|аренд|квартир|дом|ком\.?\s?усл|коммун|ремонт|мебел/, 'home'], [/подар|свадьб|праздн/, 'gift'], [/кафе|питан|еда|ресторан|обед|кофе|доставк/, 'cup'], [/такси|транспорт|авто|бензин|на работу|поезд|проезд|машин/, 'bus'], [/здоров|аптек|врач|уход|красот|спорт|эко/, 'heart'], [/дет|ребен|школ/, 'child'], [/перевод|долг|кредит|займ/, 'swap'], [/инвест|акци|облиг|дивид|процент|бонус|кэшб|кешб/, 'pct'], [/зарплат|прем|аванс|доход/, 'wallet'], [/подработ|бот|работ|бизнес|образован|документ/, 'case'], [/продукт|магазин|супермаркет/, 'basket'], [/отпуск|путешеств|герман|отдых|досуг|кино/, 'tag']];
+    var M = [[/такси/, 'taxi'], [/бензин|топлив|заправ|азс/, 'fuel'], [/авто|машин|парков|шиномонт/, 'car'], [/поезд|метро|электрич/, 'train'], [/транспорт|автобус|проезд|на работу/, 'bus'],
+      [/авиа|самол[её]т|перел[её]т/, 'plane'], [/отпуск|путешеств|туризм|поездк|герман|отдых/, 'globe'], [/моб|связь|телефон|сотов/, 'phone'], [/интернет|wi-?fi/, 'wifi'],
+      [/ком\.?\s?усл|коммун|электроэн|свет\b|газ\b/, 'bolt'], [/вода|водоснаб/, 'drop'], [/ремонт|инструмент|стройм/, 'tools'], [/ипотек|аренд|квартир|жиль|мебел|недвиж|дом/, 'home'], [/документ|налог|штраф|госпош|нотари/, 'book'], [/семь|семей/, 'heart'],
+      [/подар|свадьб|праздн/, 'gift'], [/кафе|ресторан|обед|кофе|доставк|питан|еда|фастфуд/, 'cup'], [/продукт|магазин|супермаркет/, 'basket'], [/одежд|обув|шопинг/, 'shirt'],
+      [/аптек|лекарств|таблет/, 'pill'], [/врач|клиник|больниц|стомат|медиц|анализ/, 'med'], [/спорт|фитнес|трениров|зал\b/, 'dumbbell'], [/красот|салон|парикмах|маник|космет|уход/, 'scissors'],
+      [/здоров/, 'heart'], [/живот|кошк|кот\b|собак|питом|ветерин/, 'paw'], [/дет|ребен|ребён|садик/, 'child'], [/образован|курс|учеб|универ|школ/, 'edu'], [/книг/, 'book'],
+      [/кино|театр|концерт|развлеч|досуг/, 'film'], [/игр/, 'game'], [/музык/, 'music'], [/подписк|сервис|облак/, 'cloud'], [/телевид|\bтв\b/, 'tv'],
+      [/кредит|долг|займ|рассроч/, 'card'], [/перевод/, 'swap'], [/вклад|депозит|процент|копилк|сбереж|накоп/, 'piggy'], [/инвест|акци|облиг|дивид/, 'chart'], [/бонус|кэшб|кешб/, 'pct'],
+      [/зарплат|прем|аванс|оклад/, 'wallet'], [/подработ|допзараб|бизнес|фриланс|работ/, 'case'], [/банк/, 'bank'], [/доход|продаж/, 'coin'], [/благотвор|помощ/, 'heart']];
     for (var i = 0; i < M.length; i++) if (M[i][0].test(s)) return M[i][1];
     return 'tag';
   }
@@ -4548,14 +4699,18 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     var list = $('catView'); list.textContent = ''; var kind = catViewKind;
     var since = isoOf(TDD - 365 * DAY), cnt = {}, sm = {};
     allOps().forEach(function(t){ if ((isExp(t) ? 'exp' : 'inc') !== kind) return; cnt[t.cat] = (cnt[t.cat] || 0) + 1; if (t.date >= MS) sm[t.cat] = (sm[t.cat] || 0) + t.amt; });
-    catList(kind).forEach(function(c){
-      var b = mk('button', 'acc'); b.type = 'button'; b.appendChild(icon(c, 'sm'));
-      var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', c.name));
-      m.appendChild(mk('div', 'row-meta', [(cnt[c.name] || 0) + ' ' + plural(cnt[c.name] || 0, 'операция', 'операции', 'операций'), sm[c.name] ? 'в ' + PREP[CM] + ' ' + fmt(sm[c.name]) + ' ₸' : '', kind === 'exp' && c.limit ? 'лимит ' + fmt(c.limit) + ' ₸' : ''].filter(Boolean).join(' · ')));
-      b.appendChild(m); b.appendChild(mk('span', 'go', '›'));
+    list.className = 'cgrid4 catgrid';
+    orderedCats(kind).forEach(function(c){
+      var b = mk('button', 'cbig ctile'); b.type = 'button'; b.dataset.cat = c.name;
+      var w = mk('span', 'cring'), used = sm[c.name] || 0;
+      if (kind === 'exp' && c.limit){ var p = Math.min(100, Math.round(used / c.limit * 100)); w.classList.add('lim'); if (used > c.limit) w.classList.add('over'); w.style.setProperty('--p', p); w.style.setProperty('--icc', colorOf(c)); }
+      w.appendChild(icon(c)); b.appendChild(w);
+      b.appendChild(mk('span', 'cname', c.name));
+      b.appendChild(mk('small', kind === 'exp' && c.limit && used > c.limit ? 'bad' : null, used ? short(used) + (kind === 'exp' && c.limit ? ' / ' + short(c.limit) : '') : (cnt[c.name] ? (cnt[c.name] + ' зап.') : '—')));
       b.addEventListener('click', function(){ catEdit(c, kind); }); list.appendChild(b);
     });
-    var add = mk('button', 'addrow', '+ Категория'); add.type = 'button'; add.style.marginTop = '10px'; add.addEventListener('click', function(){ catEdit(null, kind); }); list.appendChild(add);
+    var add = mk('button', 'cbig ctile'); add.type = 'button'; var ai = icon({icon: 'tag'}, 'icmore'); add.appendChild(ai); add.appendChild(mk('span', 'cname', 'Новая')); add.addEventListener('click', function(){ catEdit(null, kind); }); list.appendChild(add);
+    if (!list.sorter){ list.sorter = true; catSortable(list, function(){ return catViewKind; }, function(){ renderCatsView(); }); }
   }
   function catManager(){ show('Cats'); }
   function catManagerOld(){
@@ -4582,8 +4737,16 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       var st = {icon: c ? c.icon || 'tag' : 'tag'};
       var n = input('Название', null, c ? c.name : '');
       body.appendChild(field('Название', n));
-      var pick = mk('div', 'icpick');
-      Object.keys(ICONS).forEach(function(k){ var b = mk('button'); b.type = 'button'; b.setAttribute('aria-label', k); b.setAttribute('aria-pressed', k === st.icon ? 'true' : 'false'); b.appendChild(icon({icon: k, color: c ? c.color : 0}, 'sm')); b.addEventListener('click', function(){ st.icon = k; Array.prototype.forEach.call(pick.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); pick.appendChild(b); });
+      st.color = c ? c.color || 0 : 0;
+      var prev = mk('div', 'catprev'), pick = mk('div', 'icpick'), cols = mk('div', 'colpick');
+      function look(){ return {icon: st.icon, color: st.color, name: n.value.trim() || (c ? c.name : 'Новая')}; }
+      function drawPrev(){ prev.textContent = ''; prev.appendChild(icon(look())); prev.appendChild(mk('b', null, look().name));
+        Array.prototype.forEach.call(pick.children, function(x){ var i = x.querySelector('.ic'); if (i){ i.style.setProperty('--icc', colorOf(look())); i.classList.toggle('dk', st.color === 4); } }); }
+      Object.keys(ICONS).filter(function(k){ return k !== 'dots'; }).forEach(function(k){ var b = mk('button'); b.type = 'button'; b.setAttribute('aria-label', k); b.setAttribute('aria-pressed', k === st.icon ? 'true' : 'false'); b.appendChild(icon({icon: k, color: st.color, name: c ? c.name : ''}, 'sm')); b.addEventListener('click', function(){ st.icon = k; buzz(4); Array.prototype.forEach.call(pick.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); drawPrev(); }); pick.appendChild(b); });
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(function(ci){ var b = mk('button', 'cdot'); b.type = 'button'; b.setAttribute('aria-label', ci ? 'Цвет ' + ci : 'Цвет по названию'); b.setAttribute('aria-pressed', ci === st.color ? 'true' : 'false'); b.style.background = ci ? 'var(--c' + ci + ')' : 'conic-gradient(var(--c1),var(--c3),var(--c4),var(--c2),var(--c5),var(--c1))'; b.addEventListener('click', function(){ st.color = ci; buzz(4); Array.prototype.forEach.call(cols.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); drawPrev(); }); cols.appendChild(b); });
+      n.addEventListener('input', drawPrev);
+      body.insertBefore(prev, body.firstChild); drawPrev();
+      body.appendChild(field('Цвет', cols));
       body.appendChild(field('Значок', pick));
       var lim = input('0', 'numeric', c && c.limit ? fmt(c.limit) : '');
       if (kind === 'exp') body.appendChild(field('Лимит в месяц, ₸', lim));
@@ -4594,12 +4757,12 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
         name = name.charAt(0).toUpperCase() + name.slice(1);
         var list = catList(kind);
         if (list.some(function(x){ return x !== c && x.name.toLowerCase() === name.toLowerCase(); })){ err.textContent = 'Такая уже есть'; return; }
-        if (isNew){ c = {name: name, color: 0, icon: st.icon, keys: [name.toLowerCase()], limit: 0}; list.splice(list.length - 1, 0, c); }
+        if (isNew){ c = {name: name, color: st.color, icon: st.icon, keys: [name.toLowerCase()], limit: 0}; list.splice(list.length - 1, 0, c); }
         else if (c.name !== name){
           var old = c.name; allOps().forEach(function(t){ if (t.cat === old && (isExp(t) ? 'exp' : 'inc') === kind) t.cat = name; });
           Object.keys(rules).forEach(function(k){ if (rules[k] === old) rules[k] = name; }); c.name = name;
         }
-        c.icon = st.icon; c.iconSet = true; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; }
+        c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; }
         closeSheet(); renderAll(); toast('Сохранено');
       });
       body.appendChild(err); body.appendChild(sv);
