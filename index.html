@@ -709,12 +709,12 @@ body.locked .plus span,body.locked .fab span{transform:rotate(45deg)}
 .amt-big{display:flex;align-items:baseline;justify-content:center;gap:10px;width:100%;font:inherit;background:none;border:0;border-bottom:2px solid var(--line);padding:10px 0 8px;color:var(--ink);cursor:pointer;transition:border-color .2s}
 .amt-big.active{border-color:var(--gold)}
 .amt-big{cursor:text}
-.amt-in{font-family:var(--display);font-size:46px;font-weight:600;font-variant-numeric:lining-nums tabular-nums;line-height:1.1;field-sizing:content;width:auto;flex:0 1 auto;max-width:72%;min-width:1ch;text-align:center;background:none;border:0;outline:none;color:var(--ink);padding:0}
+.amt-in{font-family:var(--display);font-size:46px;font-weight:600;font-variant-numeric:lining-nums tabular-nums;line-height:1.1;field-sizing:content;width:auto;flex:0 1 auto;max-width:86%;min-width:1ch;text-align:center;transition:font-size .15s;background:none;border:0;outline:none;color:var(--ink);padding:0}
 .amt-in::placeholder{color:var(--deemph)}
 .calc-i{background:var(--bg);border:1px solid var(--line);border-radius:12px;width:46px;height:46px;display:grid;place-items:center;cursor:pointer;align-self:center;flex:none}
 .calc-i svg{stroke:var(--ink)!important}
 .calc-disp{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:6px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
-.calc-disp b{font-family:var(--display);font-size:40px;font-weight:600;line-height:1.1;overflow-wrap:anywhere;text-align:right}
+.calc-disp b{font-family:var(--display);font-size:var(--fs,40px);font-weight:600;line-height:1.1;overflow-wrap:anywhere;text-align:right}
 .calc-disp small{color:var(--muted);min-height:1.2em}
 .dlg .keypad{margin:0}
 .amt-big .cur{font-size:22px;font-weight:600;color:var(--mark)}
@@ -1024,6 +1024,16 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 .colpick{display:flex;flex-wrap:wrap;gap:8px}
 .cdot{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.4)}
 .cdot[aria-pressed="true"]{outline:2.5px solid var(--ink);outline-offset:2px}
+
+/* --- v4: окна --- */
+#sheetBody.swap{animation:sheetSwap .26s cubic-bezier(.2,.9,.25,1)}
+@keyframes sheetSwap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.toast{z-index:60}
+body.locked .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px)}
+body.locked .toast.show{transform:translate(-50%,0)}
+body.dlg-on .sheet{filter:brightness(.92)}
+.dlg-bg{backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.big-input{max-width:100%;min-width:0}
 </style>
 </head>
 <body>
@@ -1753,11 +1763,14 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 
   /* ---------- sheet ---------- */
   var lastFocus = null;
+  var sheetAt = 0;
   function openSheet(title, build, opt){
+    sheetAt = Date.now();
     lastFocus = document.activeElement;
     $('sheet').classList.toggle('full', !!(opt && opt.full));
     $('sheetTitle').textContent = title;
-    var body = $('sheetBody'); body.textContent = '';
+    var body = $('sheetBody'), was = $('sheet').classList.contains('show'); body.textContent = '';
+    body.classList.remove('swap'); if (was){ void body.offsetWidth; body.classList.add('swap'); try { $('sheet').scrollTop = 0; } catch (e) {} }
     $('backdrop').classList.add('show'); $('sheet').classList.add('show'); document.body.classList.add('locked');
     padKeys = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
   }
@@ -1767,7 +1780,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     setTimeout(function(){ if (!$('sheet').classList.contains('show')) $('sheet').classList.remove('full'); }, 400);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-  $('backdrop').addEventListener('click', closeSheet);
+  $('backdrop').addEventListener('click', function(){ if (Date.now() - sheetAt > 450 && !document.querySelector('.dlg-bg')) closeSheet(); });
   // поле ввода не прячется под клавиатурой
   document.addEventListener('focusin', function(e){ var el = e.target; if (!el || !el.matches || !el.matches('input,textarea') || el.type === 'checkbox') return; if (!el.closest('.sheet,.dlg')) return; setTimeout(function(){ try { el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (er) {} }, 320); });
   (function(){
@@ -1778,7 +1791,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     [sh.querySelector('.grab'), sh.querySelector('.sheet-head')].forEach(function(el){ el.addEventListener('pointerdown', start); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
   })();
   $('sheetClose').addEventListener('click', closeSheet);
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && $('sheet').classList.contains('show')) closeSheet(); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; var d = document.querySelectorAll('.dlg-bg:not(.closing) .dlg-x'); if (d.length){ d[d.length - 1].click(); return; } if ($('sheet').classList.contains('show')) closeSheet(); });
   function chips(options, current, onPick){
     var maxL = options.reduce(function(m, o){ return Math.max(m, String(o.label).length); }, 0);
     var box = mk('div', options.length <= 5 && (340 / options.length - 12) / 7.4 >= maxL ? 'chips segc' : 'chips scr');
@@ -2030,7 +2043,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
         eq.textContent = /[+−×÷]/.test(e) ? '= ' + fmt2(v) + ' ' + sym(curOf(st.acc)) : '';
         addBtn.disabled = !(v > 0);
       }
-      shown.addEventListener('input', amtSync);
+      shown.addEventListener('input', function(){ amtSync(); fitAmt(shown); });
       shown.addEventListener('focus', function(){ amt.classList.add('active'); });
       shown.addEventListener('blur', function(){ amt.classList.remove('active'); var e = normExpr(shown.value); if (e && !/[+−×÷]/.test(e) && e.indexOf(',') === -1) shown.value = fmt(+e); });
       shown.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); shown.blur(); } });
@@ -2038,11 +2051,11 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
         shown.blur();
         dialog('Калькулятор', function(b, close){
           var disp = mk('div', 'calc-disp'), dv = mk('b'), de = mk('small'); disp.appendChild(dv); disp.appendChild(de); b.appendChild(disp);
-          function show(expr, v){ dv.textContent = expr ? expr.replace(/\d+/g, function(d){ return fmt(+d); }) : '0'; de.textContent = /[+−×÷]/.test(expr) ? '= ' + fmt2(v) : ''; }
+          function show(expr, v){ dv.textContent = expr ? expr.replace(/\d+/g, function(d){ return fmt(+d); }) : '0'; dv.style.setProperty('--fs', fitFs(dv.textContent, 40)); de.textContent = /[+−×÷]/.test(expr) ? '= ' + fmt2(v) : ''; }
           var start = normExpr(shown.value);
           var pad = keypad(show, function(v){
             shown.value = v > 0 ? (Math.round(v) === v ? fmt(v) : String(Math.round(v * 100) / 100).replace('.', ',')) : '';
-            amtSync(); padKeys = formKeys; close(); buzz(8);
+            amtSync(); fitAmt(shown); padKeys = formKeys; close(); buzz(8);
           }, {form: true, expr: start});
           b.appendChild(pad); show(start, calcExpr(start));
           padKeys = {press: function(k){ if (document.body.contains(pad)) pad.press(k); }, ok: function(){ if (document.body.contains(pad)) pad.querySelector('.key.ok').click(); else formKeys.ok(); }};
@@ -2075,13 +2088,16 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
   }
   function addStep(c, kind, who){ addSheet(who || 'me', kind, c); }
   // всплывающее окно поверх формы (выбор счёта, даты, категории)
+  function fitFs(s, base){ var n = String(s || '').length; return (n <= 8 ? base : n <= 11 ? Math.round(base * .78) : n <= 15 ? Math.round(base * .6) : n <= 20 ? Math.round(base * .48) : Math.round(base * .4)) + 'px'; }
+  function fitAmt(inp){ inp.style.fontSize = fitFs(inp.value, 46); }
   function dialog(title, build){
     var ov = mk('div', 'dlg-bg'), card = mk('div', 'dlg'); ov.appendChild(card);
     card.appendChild(mk('h3', null, title));
     var body = mk('div', 'dlg-body'); card.appendChild(body);
     var cl = mk('button', 'link', 'Отмена'); cl.type = 'button'; cl.className = 'link dlg-x';
-    function close(){ ov.classList.remove('show'); setTimeout(function(){ ov.remove(); }, 200); }
-    cl.addEventListener('click', close); ov.addEventListener('click', function(e){ if (e.target === ov) close(); });
+    function close(){ ov.classList.remove('show'); ov.classList.add('closing'); document.body.classList.toggle('dlg-on', document.querySelectorAll('.dlg-bg:not(.closing)').length > 0); setTimeout(function(){ ov.remove(); }, 200); }
+    document.body.classList.add('dlg-on');
+    var at = Date.now(); cl.addEventListener('click', close); ov.addEventListener('click', function(e){ if (e.target === ov && Date.now() - at > 450) close(); });
     card.appendChild(cl); document.body.appendChild(ov); build(body, close);
     requestAnimationFrame(function(){ ov.classList.add('show'); });
     return close;
@@ -2089,7 +2105,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
   function calcDialog(start, onDone){
     dialog('Калькулятор', function(b, close){
       var disp = mk('div', 'calc-disp'), dv = mk('b'), de = mk('small'); disp.appendChild(dv); disp.appendChild(de); b.appendChild(disp);
-      function show(expr, v){ dv.textContent = expr ? expr.replace(/\d+/g, function(d){ return fmt(+d); }) : '0'; de.textContent = /[+−×÷]/.test(expr) ? '= ' + fmt2(v) : ''; }
+      function show(expr, v){ dv.textContent = expr ? expr.replace(/\d+/g, function(d){ return fmt(+d); }) : '0'; dv.style.setProperty('--fs', fitFs(dv.textContent, 40)); de.textContent = /[+−×÷]/.test(expr) ? '= ' + fmt2(v) : ''; }
       var keep = padKeys;
       var pad = keypad(show, function(v){ padKeys = keep; close(); buzz(8); onDone(v); }, {form: true, expr: start});
       b.appendChild(pad); show(start, calcExpr(start));
@@ -2105,11 +2121,11 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
     ci.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 6h8v3H8zM8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg>';
     var eq = mk('small', 'eq'); box.appendChild(inp); box.appendChild(cur); box.appendChild(ci); w.appendChild(box); w.appendChild(eq);
     function sync(){ var e = normExpr(inp.value), v = calcExpr(e); box.classList.toggle('empty', !e); eq.textContent = /[+−×÷]/.test(e) ? '= ' + fmt2(v) : ''; if (onChange) onChange(v); }
-    inp.addEventListener('input', sync);
+    inp.addEventListener('input', function(){ sync(); fitAmt(inp); });
     inp.addEventListener('focus', function(){ box.classList.add('active'); });
     inp.addEventListener('blur', function(){ box.classList.remove('active'); var e = normExpr(inp.value); if (e && !/[+−×÷]/.test(e) && e.indexOf(',') === -1) inp.value = fmt(+e); });
     inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); inp.blur(); } });
-    ci.addEventListener('click', function(){ inp.blur(); calcDialog(normExpr(inp.value), function(v){ inp.value = v > 0 ? (Math.round(v) === v ? fmt(v) : String(Math.round(v * 100) / 100).replace('.', ',')) : ''; sync(); }); });
+    ci.addEventListener('click', function(){ inp.blur(); calcDialog(normExpr(inp.value), function(v){ inp.value = v > 0 ? (Math.round(v) === v ? fmt(v) : String(Math.round(v * 100) / 100).replace('.', ',')) : ''; sync(); fitAmt(inp); }); });
     w.value = function(){ return calcExpr(normExpr(inp.value)); }; w.focusIn = function(){ inp.focus(); }; w.setCur = function(c){ cur.textContent = c; };
     return w;
   }
@@ -2205,7 +2221,7 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       else if (/[+−×÷]/.test(k)){ if (expr && !/[+−×÷]$/.test(expr)) expr += k; else if (expr) expr = expr.slice(0, -1) + k; }
       else if (k === '='){ var r = calcExpr(expr); expr = r ? String(Math.round(r * 100) / 100).replace('.', ',') : ''; }
       else if (k === ','){ var last = expr.split(/[+−×÷]/).pop(); if (last.indexOf(',') === -1) expr += (last ? '' : '0') + ','; }
-      else if (expr.replace(/[^\d]/g, '').length < 14) expr += k;
+      else { var lastN = expr.split(/[+−×÷]/).pop().replace(/[^\d]/g, ''); if (lastN.length + k.length <= 12) expr += k; else buzz([8, 30, 8]); }
       onChange(expr, calcExpr(expr));
     }
     (opt.form ? [['÷', '×', '−', '+'], ['7', '8', '9', '⌫'], ['4', '5', '6', '='], ['1', '2', '3', 'C'], ['000', '0', ',', 'ok']] : [['÷', '×', '−', '+'], ['7', '8', '9', '⌫'], ['4', '5', '6', '='], ['1', '2', '3', 'more'], ['000', '0', ',', 'ok']]).forEach(function(r){
@@ -4066,9 +4082,10 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
       var st = tileDrag; if (!st) return; tileDrag = null; clearTimeout(st.timer);
       el.classList.remove('lift'); if (st.ghost) st.ghost.remove();
       if (st.active){ if (st.target){ st.target.classList.remove('target'); transferSheet({from: a.id, to: st.target.dataset.acc}); } return; }
-      if (!st.moved && e.type === 'pointerup') accountSheet(a);
+      if (!st.moved && e.type === 'pointerup') el._tap = Date.now();
     }
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('click', function(){ if (el._tap && Date.now() - el._tap < 900){ el._tap = 0; accountSheet(a); } });
   }
   function accountSheet(a){
     openSheet(a.name, function(body){
