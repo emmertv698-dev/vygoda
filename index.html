@@ -3408,7 +3408,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       items.forEach(function(a){
         var li = mk('li'), b = mk('button', 'row'); b.type = 'button';
         b.appendChild(mk('div', 'av', gname.slice(0, 2).toUpperCase()));
-        var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', a.name)); m.appendChild(mk('div', 'row-meta', a.live ? 'обновляется сам' : 'нажмите, чтобы изменить'));
+        var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', a.name)); m.appendChild(mk('div', 'row-meta', a.live ? 'обновляется сам' : a.op ? 'куплено ' + shortDate(a.date) + (a.value !== a.paid ? ' за ' + fmt(a.paid) + ' ₸' : '') : 'нажмите, чтобы изменить'));
         b.appendChild(m); b.appendChild(mk('div', 'amt' + (gname === 'Долги' ? ' neg' : ''), (gname === 'Долги' ? '−' : '') + fmt(assetVal(a)) + ' ₸'));
         b.addEventListener('click', function(){ assetSheet(a); });
         li.appendChild(b); ul.appendChild(li);
@@ -3434,6 +3434,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       if (isNew) body.appendChild(field('Что это', chips(['Деньги','Инвестиции','Имущество','Долги'].map(function(x){ return {value:x, label:x}; }), st.group, function(x){ st.group = x; })));
       body.appendChild(field('Название', n));
       body.appendChild(field(isNew ? 'Сумма, ₸ (для долга: сколько осталось)' : (a.group === 'Долги' ? 'Осталось выплатить' : 'Стоит сейчас'), v));
+      if (a && a.op) body.appendChild(mk('p', 'hint', 'Куплено ' + shortDate(a.date) + ' за ' + fmt(a.paid) + ' ₸ — из категории «Покупка недвижимости». Укажите, сколько стоит сейчас.'));
       body.appendChild(err);
       var save = mk('button', 'btn wide', 'Сохранить'); save.type = 'button';
       save.addEventListener('click', function(){
@@ -3444,7 +3445,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
         closeSheet(); renderAll(); toast('Сохранено');
       });
       body.appendChild(save);
-      if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ assets.splice(assets.indexOf(a), 1); closeSheet(); renderAll(); }); body.appendChild(del); }
+      if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ if (a.op){ var t = allOps().filter(function(x){ return x.id === a.op; })[0]; if (t) t.noAsset = true; } assets.splice(assets.indexOf(a), 1); closeSheet(); renderAll(); }); body.appendChild(del); }
     });
   }
 
@@ -3634,7 +3635,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
     return fixed;
   }
   // порядок категорий как в прежнем приложении + «Спорт», которого не было в выгрузке (по ней не было трат)
-  var CAT_ORDER1 = ['Кредиты', 'Транспорт', 'Питание на работе', 'Продукты', 'Уход', 'Такси', 'Здоровье', 'Досуг', 'Дом', 'Кафе', 'Образование', 'Подарки', 'Семья', 'Спорт', 'Моб интернет', 'На работу', 'Германия', 'Долговые обязательства', 'Инвестиции', 'Одежда', 'Инна', 'Продукты Новый год', 'Наша свадьба', 'Отпуск', 'Питомцы', 'Подписки', 'Документы', 'Ипотека', 'Покупка недвижимости (и другие крупные покупки)', 'Ком.услуги', 'Бот'];
+  var CAT_ORDER1 = ['Кредиты', 'Транспорт', 'Питание на работе', 'Продукты', 'Уход', 'Такси', 'Здоровье', 'Досуг', 'Дом', 'Кафе', 'Образование', 'Подарки', 'Семья', 'Спорт', 'Моб интернет', 'На работу', 'Германия', 'Долговые обязательства', 'Инвестиции', 'Одежда', 'Инна', 'Продукты Новый год', 'Наша свадьба', 'Отпуск', 'Питомцы', 'Подписки', 'Документы', 'Ипотека', 'Покупка недвижимости', 'Ком.услуги', 'Бот'];
   function fixCats2(){
     if (profile.catFix2 || !cats.some(function(c){ return c.name === 'Моб интернет'; }) || !cats.some(function(c){ return c.name === 'Инна'; })) return;
     if (!cats.some(function(c){ return c.name === 'Спорт'; })) cats.push({name: 'Спорт', code: 'СП', color: 0, icon: 'dumbbell', limit: 0, base: 0, keys: ['спорт', 'зал', 'фитнес', 'бассейн', 'тренаж']});
@@ -3670,6 +3671,30 @@ body.dlg-on .sheet{filter:brightness(.92)}
     if (moved || added){ recolorCats(); save(); }
     return moved;
   }
+  // «Покупка недвижимости» — отдельная категория, каждая покупка в ней попадает в «Активы → Имущество»
+  function fixCats3(){
+    var LONG = 'Покупка недвижимости (и другие крупные покупки)', SH = 'Покупка недвижимости', c = cats.filter(function(x){ return x.name === LONG; })[0], has = cats.filter(function(x){ return x.name === SH; })[0];
+    if (c && !has){ c.name = SH; has = c; }
+    else if (c && has){ cats.splice(cats.indexOf(c), 1); }
+    allOps().forEach(function(t){ if (t.cat === LONG){ t.cat = SH; if (t.name === LONG) t.name = SH; } });
+    if (!has){ has = {name: SH, code: 'НД', color: 0, icon: 'home', limit: 0, base: 0, keys: ['недвижим', 'квартир', 'дом под', 'участок', 'гараж']}; cats.splice(Math.max(0, cats.length - 1), 0, has); }
+    if (has.keys && has.keys.some(function(k){ return /и другие крупные/.test(k); })) has.keys = ['недвижим', 'квартир', 'участок', 'гараж'];
+    if (has.asset == null){ has.asset = 'Имущество'; has.icon = has.iconSet ? has.icon : 'home'; }
+    fbLast();
+  }
+  function assetCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; return c && c.asset ? c : null; }
+  function syncAssetOps(){
+    var ops = {}, ch = false;
+    allOps().forEach(function(t){ if (isExp(t) && !t.noAsset && assetCat(t.cat)) ops[t.id] = t; });
+    assets = assets.filter(function(a){ if (!a.op || ops[a.op]) return true; ch = true; return false; });
+    Object.keys(ops).forEach(function(id){
+      var t = ops[id], a = assets.filter(function(x){ return x.op === id; })[0];
+      if (t.once == null){ t.once = true; ch = true; }
+      if (!a){ assets.push({id: 'ao_' + id, group: assetCat(t.cat).asset, name: t.name && t.name !== t.cat ? t.name : 'Недвижимость', value: t.amt, paid: t.amt, date: t.date, op: id}); ch = true; }
+      else if (a.paid !== t.amt){ if (a.value === a.paid) a.value = t.amt; a.paid = t.amt; a.date = t.date; ch = true; }
+    });
+    return ch;
+  }
   async function syRestore(){
     var r = await syReq({a: 'restore'});
     syApplying = true;
@@ -3678,7 +3703,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       var H = {}; tx = []; hist = [];
       (r.ops || []).forEach(function(o){ var t; try { t = JSON.parse(o.d); } catch (e) { return; } if (famOp({id: o.id, m: SY.mid}, t, H)) return; delete t.accName; if (t.ftr){ if (!transfers.some(function(x){ return x.id === t.id; })) transfers.push(t); } else if (t.date === TD && isExp(t)) tx.push(t); else hist.push(t); });
       SY.h = {}; SY.since = 0; var w = myWire(); Object.keys(w).forEach(function(id){ H[id] = hsh(w[id]); }); SY.h = H; SY.sh = null; SY.ah = null; sySave();
-      fixCats1(true); fixCats2(); repairCats();
+      fixCats1(true); fixCats2(); fixCats3(); repairCats();
       renderAll();
     } finally { syApplying = false; }
     return (r.ops || []).length;
@@ -3874,7 +3899,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ var i = reminders.indexOf(r); reminders.splice(i, 1); closeSheet(); renderAll(); toast('Удалено', function(){ reminders.splice(i, 0, r); renderAll(); }); }); body.appendChild(del); }
     });
   }
-  function renderAll(){ migrateGoals(); bigCache = null; onceCache = null; applyPayday(); calcNov(); calcMonthly(); renderSettings(); renderHome(); renderBudget(); renderAnalysis(); renderAccounts(); renderGoals(); renderFamily(); renderCatsView(); renderRemind(); renderPartner(); renderInvest(); renderAssets(); save(); }
+  function renderAll(){ migrateGoals(); syncAssetOps(); bigCache = null; onceCache = null; applyPayday(); calcNov(); calcMonthly(); renderSettings(); renderHome(); renderBudget(); renderAnalysis(); renderAccounts(); renderGoals(); renderFamily(); renderCatsView(); renderRemind(); renderPartner(); renderInvest(); renderAssets(); save(); }
 
   /* ---------- events ---------- */
   $('fab').addEventListener('click', function(){ addSheet('me', 'exp'); });
@@ -4855,6 +4880,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       body.appendChild(field('Значок', pick));
       var lim = input('0', 'numeric', c && c.limit ? fmt(c.limit) : '');
       if (kind === 'exp') body.appendChild(field('Лимит в месяц, ₸', lim));
+      var asT = null; if (kind === 'exp'){ asT = toggle('Покупки попадают в «Активы» (имущество)', c && c.asset); body.appendChild(asT); }
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
       var sv = mk('button', 'btn wide', 'Сохранить'); sv.type = 'button';
       sv.addEventListener('click', function(){
@@ -4867,7 +4893,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
           var old = c.name; allOps().forEach(function(t){ if (t.cat === old && (isExp(t) ? 'exp' : 'inc') === kind) t.cat = name; });
           Object.keys(rules).forEach(function(k){ if (rules[k] === old) rules[k] = name; }); c.name = name;
         }
-        c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; }
+        c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; c.asset = asT && asT.input.checked ? 'Имущество' : false; }
         closeSheet(); renderAll(); toast('Сохранено');
       });
       body.appendChild(err); body.appendChild(sv);
@@ -5314,7 +5340,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       recolorCats();
     }
   }
-  if (REAL){ var cf1 = fixCats1(); fixCats2(); cf1 += repairCats(); if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
+  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
   show('Home');
   renderAll();
   $('foot').textContent = REAL ? 'Данные хранятся в этом браузере · сделайте резервную копию в настройках' : 'Демо-данные';
