@@ -3629,9 +3629,46 @@ body.dlg-on .sheet{filter:brightness(.92)}
     });
     ['Подработка', 'Проценты', 'Подарки'].forEach(function(n){ if (!used['i|' + ({'Подработка': 'Допзаработок ч', 'Проценты': 'Проценты по вкладу', 'Подарки': 'Подарок'})[n]]) return; if (allOps().some(function(t){ return !isExp(t) && t.cat === n; })) return; incCats = incCats.filter(function(c){ return c.name !== n; }); });
     if (used['e|Такси']) cats.forEach(function(c){ if (c.name === 'Транспорт' && c.keys) c.keys = c.keys.filter(function(k){ return !/такси|яндекс|yandex/.test(k); }); });
-    profile.catFix1 = true;
+    profile.catFix1 = true; fbLast();
     if (fixed){ recolorCats(); save(); }
     return fixed;
+  }
+  // порядок категорий как в прежнем приложении + «Спорт», которого не было в выгрузке (по ней не было трат)
+  var CAT_ORDER1 = ['Кредиты', 'Транспорт', 'Питание на работе', 'Продукты', 'Уход', 'Такси', 'Здоровье', 'Досуг', 'Дом', 'Кафе', 'Образование', 'Подарки', 'Семья', 'Спорт', 'Моб интернет', 'На работу', 'Германия', 'Долговые обязательства', 'Инвестиции', 'Одежда', 'Инна', 'Продукты Новый год', 'Наша свадьба', 'Отпуск', 'Питомцы', 'Подписки', 'Документы', 'Ипотека', 'Покупка недвижимости (и другие крупные покупки)', 'Ком.услуги', 'Бот'];
+  function fixCats2(){
+    if (profile.catFix2 || !cats.some(function(c){ return c.name === 'Моб интернет'; }) || !cats.some(function(c){ return c.name === 'Инна'; })) return;
+    if (!cats.some(function(c){ return c.name === 'Спорт'; })) cats.push({name: 'Спорт', code: 'СП', color: 0, icon: 'dumbbell', limit: 0, base: 0, keys: ['спорт', 'зал', 'фитнес', 'бассейн', 'тренаж']});
+    var pos = {}; CAT_ORDER1.forEach(function(n, i){ pos[n] = i; });
+    cats = cats.map(function(c, i){ return {c: c, k: pos[c.name] != null ? pos[c.name] : 1000 + i}; }).sort(function(a, b){ return a.k - b.k; }).map(function(x){ return x.c; });
+    profile.catFix2 = true; recolorCats(); save();
+  }
+  // каждая операция — в своей категории: ничего не «проваливается» в «Прочее»
+  function fbLast(){
+    [[cats, 'Прочее'], [incCats, 'Другое']].forEach(function(p){ var l = p[0], i = l.findIndex(function(c){ return c.name === p[1]; }); if (i !== -1 && i !== l.length - 1) l.push(l.splice(i, 1)[0]); });
+  }
+  function repairCats(){
+    var moved = 0, added = 0, low = function(s){ return String(s || '').trim().toLowerCase(); };
+    function find(kind, n){ var l = kind === 'exp' ? cats : incCats, k = low(n); if (k === 'такси') k = 'такси'; for (var i = 0; i < l.length; i++) if (low(l[i].name) === k) return l[i].name; return null; }
+    function add(kind, n){
+      var l = kind === 'exp' ? cats : incCats;
+      var item = kind === 'exp' ? {name: n, code: n.slice(0, 2).toUpperCase(), color: 0, icon: guessIcon(n), limit: 0, base: 0, keys: [n.toLowerCase()]} : {name: n, color: 0, icon: guessIcon(n)};
+      l.splice(Math.max(0, l.length - 1), 0, item); added++; return n;
+    }
+    var known = {}; CAT_ORDER1.forEach(function(n){ known[low(n)] = n; }); known['другое'] = null;
+    allOps().forEach(function(t){
+      if (t.partner) return;
+      var kind = isExp(t) ? 'exp' : 'inc', fb = kind === 'exp' ? 'Прочее' : 'Другое';
+      // 1) категория операции есть, а в списке её нет — добавляю, чтобы не показывалась как «Прочее»
+      if (t.cat && t.cat !== fb && !find(kind, t.cat)){ add(kind, t.cat); return; }
+      // 2) в «Прочем» лежит операция, у которой название = категория из старого приложения
+      if (t.cat === fb && t.name && low(t.name) !== low(fb)){
+        var to = find(kind, t.name) || (kind === 'exp' && known[low(t.name)] ? add(kind, known[low(t.name)]) : null);
+        if (to && to !== fb){ t.cat = to; moved++; }
+      }
+    });
+    fbLast();
+    if (moved || added){ recolorCats(); save(); }
+    return moved;
   }
   async function syRestore(){
     var r = await syReq({a: 'restore'});
@@ -3641,7 +3678,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       var H = {}; tx = []; hist = [];
       (r.ops || []).forEach(function(o){ var t; try { t = JSON.parse(o.d); } catch (e) { return; } if (famOp({id: o.id, m: SY.mid}, t, H)) return; delete t.accName; if (t.ftr){ if (!transfers.some(function(x){ return x.id === t.id; })) transfers.push(t); } else if (t.date === TD && isExp(t)) tx.push(t); else hist.push(t); });
       SY.h = {}; SY.since = 0; var w = myWire(); Object.keys(w).forEach(function(id){ H[id] = hsh(w[id]); }); SY.h = H; SY.sh = null; SY.ah = null; sySave();
-      fixCats1(true);
+      fixCats1(true); fixCats2(); repairCats();
       renderAll();
     } finally { syApplying = false; }
     return (r.ops || []).length;
@@ -4239,8 +4276,8 @@ body.dlg-on .sheet{filter:brightness(.92)}
     return r.charAt(0).toUpperCase() + r.slice(1);
   }
   function buildOps(rows, map, opt){
-    var out = [], bad = 0, dup = 0, seen = {}, newE = {}, newI = {};
-    allOps().forEach(function(t){ seen[t.date + '|' + t.amt + '|' + (isExp(t) ? 'e' : 'i')] = (seen[t.date + '|' + t.amt + '|' + (isExp(t) ? 'e' : 'i')] || 0) + 1; });
+    var out = [], bad = 0, dup = 0, seen = {}, newE = {}, newI = {}, fixes = [], byKey = {};
+    allOps().forEach(function(t){ if (t.partner) return; var k = t.date + '|' + t.amt + '|' + (isExp(t) ? 'e' : 'i'); seen[k] = (seen[k] || 0) + 1; (byKey[k] = byKey[k] || []).push(t); });
     rows.forEach(function(r){
       var date = parseDate(r[map.date]);
       var amt = null, kind = 'exp';
@@ -4263,13 +4300,20 @@ body.dlg-on .sheet{filter:brightness(.92)}
       var cat = mapCat(rawCat, kind, note), rc = String(rawCat || '').trim();
       if (rc && !catList(kind).some(function(c){ return c.name === cat; })){ if (opt.newCats) (kind === 'exp' ? newE : newI)[cat] = 1; else cat = kind === 'exp' ? 'Прочее' : 'Другое'; }
       var key = date + '|' + Math.round(amt) + '|' + (kind === 'exp' ? 'e' : 'i');
-      if (seen[key] && opt.skipDup){ seen[key]--; dup++; return; }
+      if (seen[key] && opt.skipDup){
+        seen[key]--; dup++;
+        var ex = byKey[key] || [], same = ex.filter(function(x){ return x.cat === cat; })[0];
+        if (same){ ex.splice(ex.indexOf(same), 1); return; }
+        var fb = kind === 'exp' ? 'Прочее' : 'Другое', w = ex.filter(function(x){ return x.cat === fb; })[0] || ex[0];
+        if (w && rc && cat !== fb){ ex.splice(ex.indexOf(w), 1); fixes.push({t: w, cat: cat, name: w.name === w.cat ? cat : null}); }
+        return;
+      }
       var t = {id: 'i' + out.length + '_' + Date.now(), date: date, type: kind, cat: cat, amt: Math.round(amt), name: (note || String(rawCat || cat)).slice(0, 60), time: parseTime(r[map.date]), who: 'me', user: true, imp: true};
       t.name = t.name.charAt(0).toUpperCase() + t.name.slice(1);
       if (map.acc !== -1){ var ra = String(r[map.acc] || '').trim().toLowerCase(); var am = accounts.filter(function(a){ return a.name.toLowerCase() === ra; })[0]; if (am) t.acc = am.id; }
       out.push(t);
     });
-    return {ops: out, bad: bad, dup: dup, newE: Object.keys(newE), newI: Object.keys(newI)};
+    return {ops: out, bad: bad, dup: dup, newE: Object.keys(newE), newI: Object.keys(newI), fixes: fixes};
   }
   async function readFileRows(file){
     var name = file.name.toLowerCase();
@@ -4376,6 +4420,8 @@ body.dlg-on .sheet{filter:brightness(.92)}
         err.textContent = '';
         built = buildOps(data, map, opt);
         res.textContent = '';
+        go.textContent = 'Загрузить';
+        if (!built.ops.length && built.fixes.length){ res.appendChild(mk('b', null, 'Новых операций нет')); res.appendChild(document.createTextNode('Но у ' + built.fixes.length + ' уже загруженных категория отличается от файла — верну как в файле.')); go.textContent = 'Исправить категории'; go.disabled = false; pv.textContent = ''; return; }
         if (!built.ops.length){ if (built.dup){ res.appendChild(mk('b', null, 'Всё это уже загружено')); res.appendChild(document.createTextNode('Повторов: ' + built.dup + '. Новых операций нет.')); } else { res.appendChild(mk('b', null, 'Не нашёл операций')); res.appendChild(document.createTextNode('Укажите, где дата и где сумма')); } go.disabled = true; pv.textContent = ''; return; }
         go.disabled = false;
         var ds = built.ops.map(function(t){ return t.date; }).sort(), ne = built.ops.filter(isExp).length;
@@ -4386,6 +4432,14 @@ body.dlg-on .sheet{filter:brightness(.92)}
       }
       refresh();
       go.addEventListener('click', function(){
+        var fx = built.fixes || [];
+        fx.forEach(function(f){ f.old = f.t.cat; f.oldN = f.t.name; f.t.cat = f.cat; if (f.name) f.t.name = f.name; });
+        if (!built.ops.length){
+          built.newE.forEach(function(n){ if (!cats.some(function(c){ return c.name === n; })) cats.splice(cats.length - 1, 0, {name: n, code: n.slice(0, 2).toUpperCase(), color: 0, icon: guessIcon(n), limit: 0, base: 0, keys: [n.toLowerCase()], imp: true}); });
+          built.newI.forEach(function(n){ if (!incCats.some(function(c){ return c.name === n; })) incCats.splice(incCats.length - 1, 0, {name: n, color: 0, icon: guessIcon(n), imp: true}); });
+          repairCats(); recolorCats(); closeSheet(); renderAll();
+          toast('Категории исправлены: ' + fx.length, function(){ fx.forEach(function(f){ f.t.cat = f.old; f.t.name = f.oldN; }); renderAll(); }); return;
+        }
         var ops = built.ops; hist = hist.concat(ops); setup.imp = true; setTimeout(function(){ recolorCats(); renderAll(); }, 0);
         built.newE.forEach(function(n){ if (!cats.some(function(c){ return c.name === n; })) cats.splice(cats.length - 1, 0, {name: n, code: n.slice(0, 2).toUpperCase(), color: 0, icon: guessIcon(n), limit: 0, base: 0, keys: [n.toLowerCase()], imp: true}); });
         built.newI.forEach(function(n){ if (!incCats.some(function(c){ return c.name === n; })) incCats.splice(incCats.length - 1, 0, {name: n, color: 0, icon: guessIcon(n), imp: true}); });
@@ -5260,7 +5314,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       recolorCats();
     }
   }
-  if (REAL){ var cf1 = fixCats1(); if (cf1) setTimeout(function(){ toast('Вернул ваши категории: Такси, Моб интернет, Ком.услуги и др. (' + cf1 + ' операций)'); }, 900); }
+  if (REAL){ var cf1 = fixCats1(); fixCats2(); cf1 += repairCats(); if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
   show('Home');
   renderAll();
   $('foot').textContent = REAL ? 'Данные хранятся в этом браузере · сделайте резервную копию в настройках' : 'Демо-данные';
