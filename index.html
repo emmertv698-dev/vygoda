@@ -421,6 +421,8 @@ h2{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:.005
 .lnk-it.r{flex-direction:row-reverse;text-align:right}
 .lnk-it .ic{flex:none;width:28px;height:28px}.lnk-it .ic svg{width:15px;height:15px}
 .lnk-it[aria-pressed="true"]{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 12%,var(--surface));box-shadow:0 0 0 3px color-mix(in srgb,var(--mark) 22%,transparent);transform:translateX(4px)}
+.lnk-n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--mark);color:var(--accent-ink,#fff);font-size:11px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.lnk-it{position:relative}
 .lnk-it.linked{border-color:color-mix(in srgb,var(--mark) 45%,var(--line))}
 .lnk-it.armed{animation:lnkPulse 1.2s infinite}
 .lnk-it.new{border-style:dashed;color:var(--mark);justify-content:center}
@@ -3230,8 +3232,8 @@ body.dlg-on .sheet{filter:brightness(.92)}
     var card = $('linkCard'), pc = partnerCats(); card.hidden = !(partnerOn() || pops.length) || !pc.length && !partnerOn();
     if (card.hidden) return;
     var L = catLinks(), pn = whoName('p2').split(' ')[0], box = $('linkBox'); box.textContent = '';
-    linkSel = linkSel.filter(function(n){ return cats.some(function(c){ return c.name === n; }); });
-    $('linkHint').textContent = linkSel.length ? 'Теперь нажмите категорию ' + pn + ' справа — или «+ Создать у ' + pn + '», если похожей нет' : 'Выберите одну или несколько своих категорий слева, затем — категорию ' + pn + ' справа. Его траты будут видны в ваших категориях.';
+    linkSel = linkSel.filter(function(n){ return cats.some(function(c){ return c.name === n; }); }).slice(0, 1);
+    $('linkHint').textContent = linkSel.length ? 'Отметьте справа все категории ' + pn + ', которые относятся к «' + linkSel[0] + '». Повторное нажатие убирает связь. Готово — нажмите «' + linkSel[0] + '» ещё раз' : 'Нажмите свою категорию слева, затем отметьте справа одну или несколько категорий ' + pn + ' — их траты будут видны в вашей.';
     var left = mk('div', 'lnk-col'), right = mk('div', 'lnk-col');
     left.appendChild(mk('div', 'lnk-h', 'Мои')); right.appendChild(mk('div', 'lnk-h', pn));
     var linkedMine = {}; Object.keys(L).forEach(function(p){ L[p].forEach(function(m){ linkedMine[m] = 1; }); });
@@ -3239,14 +3241,18 @@ body.dlg-on .sheet{filter:brightness(.92)}
     cats.forEach(function(c){
       var b = mk('button', 'lnk-it' + (linkedMine[c.name] ? ' linked' : '')); b.type = 'button'; b.setAttribute('aria-pressed', linkSel.indexOf(c.name) !== -1 ? 'true' : 'false');
       b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); leftEls[c.name] = b;
-      b.addEventListener('click', function(){ var i = linkSel.indexOf(c.name); if (i === -1) linkSel.push(c.name); else linkSel.splice(i, 1); buzz(8); renderLinks(); });
+      var nl = Object.keys(L).filter(function(p){ return L[p][0] === c.name; }).length; if (nl) b.appendChild(mk('i', 'lnk-n', String(nl)));
+      b.addEventListener('click', function(){ linkSel = linkSel[0] === c.name ? [] : [c.name]; buzz(8); renderLinks(); if (linkSel.length && !renderLinks.tip){ renderLinks.tip = true; toast('Теперь отметьте её категории справа — можно несколько'); } });
       left.appendChild(b);
     });
     pc.forEach(function(c){
-      var b = mk('button', 'lnk-it r' + (L[c.name] ? ' linked' : '') + (linkSel.length ? ' armed' : '')); b.type = 'button';
+      var b = mk('button', 'lnk-it r' + (L[c.name] ? ' linked' : '') + (linkSel.length ? ' armed' : '')); b.type = 'button'; b.setAttribute('aria-pressed', linkSel.length && L[c.name] && L[c.name][0] === linkSel[0] ? 'true' : 'false');
       b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); rightEls[c.name] = b;
       b.addEventListener('click', function(){
-        if (linkSel.length){ var prev = L[c.name]; L[c.name] = linkSel.slice(); linkSel = []; buzz([10, 30, 10]); renderAll(); toast('«' + c.name + '» ' + pn + ' = ' + L[c.name].join(', '), function(){ if (prev) L[c.name] = prev; else delete L[c.name]; renderAll(); }); return; }
+        if (linkSel.length){ var prev = L[c.name], sel = linkSel[0];
+          if (prev && prev[0] === sel){ delete L[c.name]; buzz(6); renderAll(); return; }
+          L[c.name] = [sel]; buzz([10, 30, 10]); renderAll();
+          toast('«' + c.name + '» → ' + sel, function(){ if (prev) L[c.name] = prev; else delete L[c.name]; renderAll(); }); return; }
         if (L[c.name]) openSheet('«' + c.name + '» у ' + pn, function(body){
           body.appendChild(mk('p', 'lead', 'Показывается у вас как: ' + L[c.name].join(', ')));
           var un = mk('button', 'btn danger', 'Убрать связь'); un.type = 'button'; un.addEventListener('click', function(){ delete L[c.name]; closeSheet(); renderAll(); toast('Связь убрана'); }); body.appendChild(un);
@@ -3600,6 +3606,33 @@ body.dlg-on .sheet{filter:brightness(.92)}
     if (navigator.share){ navigator.share({text: txt}).catch(function(e){ if (!e || e.name !== 'AbortError') manual(); }); return; }
     try { navigator.clipboard.writeText(txt).then(ok, manual); } catch (e) { manual(); }
   }
+
+  /* ---------- возврат исходных категорий после первого импорта (такси отдельно от транспорта и т.п.) ---------- */
+  var CATFIX1 = {"Такси":[2,19,84,[86,87],[93,94],[137,138],141,152,193,223,300,390,394,436,546,555,565,573,592,619,621,[625,626],631,651,688,712,768,776,779,785,790,806,809,814,817,829,833,842,850,860,870,882,884,[888,889],893,898,919,926,933,940,942,967,[979,980],985,989,[991,992],1005,1016,1026,[1031,1032],1043,1059,1064,1075,1081,[1084,1085],1093,1097,1107,1116,1125,1131,1134,1141,1144,1151,1167,1172,[1175,1177],1199,1203,1217,1221,1223,1229,1235,1242,1250,1259,1271,1275,1287,1301,1316,1321,[1336,1337],1343,1349,1353,1361,1369,1386,1405,1413],"Ком.услуги":[[11,12],28,55,67,83],"На работу":[53,1015,1164],"Моб интернет":[81,271,361,434,525,680,1324],"Отпуск":[154,[159,161],165,167,170,174,181,185,[188,189],[191,192],455],"Покупка недвижимости (и другие крупные покупки)":[204],"Досуг":[571,782,854,974,1037,1071,1090],"Продукты Новый год":[878,887,[891,892],[900,904],951],"Уход":[1087],"Семья":[1138,1162],"Допзаработок ч":[[1421,1422],1425,1427,1429,[1441,1442],1446,1449,[1456,1460],1466,[1468,1472],1474,1477,[1480,1486],[1488,1489]],"Проценты по вкладу":[[1423,1424],[1432,1433],[1438,1439],1443,1445,[1452,1453],[1462,1463],1473,1476,1487,[1491,1492],[1497,1498],[1504,1505],[1508,1509],[1518,1521],1530,1539,1544],"Подарок":[1430,1461,[1511,1513],1534,1543,1545]};
+  var CATFIX1_OLD = {"Такси":["Транспорт"],"Ком.услуги":["Дом"],"На работу":["Транспорт"],"Моб интернет":["Дом"],"Отпуск":["Транспорт","Кафе","Дом"],"Покупка недвижимости (и другие крупные покупки)":["Прочее"],"Досуг":["Дом"],"Продукты Новый год":["Продукты"],"Уход":["Продукты"],"Семья":["Транспорт","Дом"],"Допзаработок ч":["Подработка"],"Проценты по вкладу":["Проценты"],"Подарок":["Подарки"]};
+  function fixCats1(force){
+    if (profile.catFix1 && !force) return 0;
+    var want = {}; Object.keys(CATFIX1).forEach(function(c){ CATFIX1[c].forEach(function(r){ var a = typeof r === 'number' ? r : r[0], b = typeof r === 'number' ? r : r[1]; for (var n = a; n <= b; n++) want[n] = c; }); });
+    var fixed = 0, used = {};
+    allOps().forEach(function(t){
+      var m = /^i(\d+)_17947312589\d\d$/.exec(t.id || ''); if (!m) return;
+      var c = want[+m[1]]; if (!c || t.cat === c || (CATFIX1_OLD[c] || []).indexOf(t.cat) === -1) return;
+      if (t.name === t.cat) t.name = c;
+      t.cat = c; used[(isExp(t) ? 'e|' : 'i|') + c] = 1; fixed++;
+    });
+    Object.keys(used).forEach(function(k){
+      var inc = k.charAt(0) === 'i', n = k.slice(2), list = inc ? incCats : cats;
+      if (list.some(function(c){ return c.name === n; })) return;
+      var item = inc ? {name: n, color: 0, icon: guessIcon(n)} : {name: n, code: n.slice(0, 2).toUpperCase(), color: 0, icon: n === 'Такси' ? 'taxi' : guessIcon(n), limit: 0, base: 0, keys: n === 'Такси' ? ['такси', 'яндекс', 'yandex', 'indrive', 'индрайв'] : [n.toLowerCase()]};
+      var at = inc ? list.length - 1 : (function(){ var i = list.findIndex(function(c){ return c.name === (n === 'Такси' ? 'Транспорт' : n === 'Моб интернет' || n === 'Ком.услуги' ? 'Дом' : 'Прочее'); }); return i === -1 ? list.length - 1 : i + 1; })();
+      list.splice(Math.max(0, at), 0, item);
+    });
+    ['Подработка', 'Проценты', 'Подарки'].forEach(function(n){ if (!used['i|' + ({'Подработка': 'Допзаработок ч', 'Проценты': 'Проценты по вкладу', 'Подарки': 'Подарок'})[n]]) return; if (allOps().some(function(t){ return !isExp(t) && t.cat === n; })) return; incCats = incCats.filter(function(c){ return c.name !== n; }); });
+    if (used['e|Такси']) cats.forEach(function(c){ if (c.name === 'Транспорт' && c.keys) c.keys = c.keys.filter(function(k){ return !/такси|яндекс|yandex/.test(k); }); });
+    profile.catFix1 = true;
+    if (fixed){ recolorCats(); save(); }
+    return fixed;
+  }
   async function syRestore(){
     var r = await syReq({a: 'restore'});
     syApplying = true;
@@ -3608,6 +3641,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       var H = {}; tx = []; hist = [];
       (r.ops || []).forEach(function(o){ var t; try { t = JSON.parse(o.d); } catch (e) { return; } if (famOp({id: o.id, m: SY.mid}, t, H)) return; delete t.accName; if (t.ftr){ if (!transfers.some(function(x){ return x.id === t.id; })) transfers.push(t); } else if (t.date === TD && isExp(t)) tx.push(t); else hist.push(t); });
       SY.h = {}; SY.since = 0; var w = myWire(); Object.keys(w).forEach(function(id){ H[id] = hsh(w[id]); }); SY.h = H; SY.sh = null; SY.ah = null; sySave();
+      fixCats1(true);
       renderAll();
     } finally { syApplying = false; }
     return (r.ops || []).length;
@@ -5226,6 +5260,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       recolorCats();
     }
   }
+  if (REAL){ var cf1 = fixCats1(); if (cf1) setTimeout(function(){ toast('Вернул ваши категории: Такси, Моб интернет, Ком.услуги и др. (' + cf1 + ' операций)'); }, 900); }
   show('Home');
   renderAll();
   $('foot').textContent = REAL ? 'Данные хранятся в этом браузере · сделайте резервную копию в настройках' : 'Демо-данные';
