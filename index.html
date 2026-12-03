@@ -1036,6 +1036,41 @@ body.locked .toast.show{transform:translate(-50%,0)}
 body.dlg-on .sheet{filter:brightness(.92)}
 .dlg-bg{backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .big-input{max-width:100%;min-width:0}
+/* касания без синей подсветки; рамка фокуса — только с клавиатуры */
+html,body,*{-webkit-tap-highlight-color:transparent}
+*:focus:not(:focus-visible){outline:none}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* окно-страница: на весь экран, без шторки */
+.sheet-head .back{display:none}
+.sheet.page{top:0;bottom:0;height:100%;max-height:none;border-radius:0;padding:calc(env(safe-area-inset-top) + 4px) 14px calc(10px + env(safe-area-inset-bottom));gap:6px;opacity:0;visibility:hidden;transform:translate(calc(-50% + 36px),0);transition:transform .26s cubic-bezier(.2,.9,.25,1),opacity .2s ease,visibility 0s linear .26s;display:flex;flex-direction:column;overflow:hidden}
+.sheet.page.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:transform .26s cubic-bezier(.2,.9,.25,1),opacity .2s ease,visibility 0s}
+.sheet.page .grab,.sheet.page #sheetClose{display:none}
+.sheet.page .sheet-head{justify-content:flex-start;gap:6px;min-height:48px;touch-action:auto}
+.sheet.page .sheet-head .back{display:grid;place-items:center;flex:none;width:42px;height:42px;margin-left:-8px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.sheet.page .sheet-head .back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sheet.page .sheet-head .back:active{background:var(--tint)}
+.sheet.page .sheet-head h2{font-size:20px}
+.sheet.page #sheetBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;gap:10px !important;padding-bottom:4px}
+.sheet.page #sheetBody > *{flex-shrink:0}
+.sheet-tabs{flex:none}
+.sheet-tabs[hidden]{display:none}
+.sheet.page .addfoot .btn{flex:1;font-size:17px;padding:16px}
+/* выбор периода «с — по» */
+.cal-d.in{background:var(--tint);border-radius:6px}
+.cal-d.edge{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.rng-lbl{display:flex;gap:8px}
+.rng-lbl span{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.rng-lbl span b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.rng-lbl span.on{border-color:var(--accent)}
+/* выводы анализа */
+.ins{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ins li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.ins li i{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:14px;background:var(--tint)}
+.ins li.bad i{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.ins li.good i{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.ins li b{font-weight:600}
+.mf-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:4px 0 2px}
+.mf-bar i{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -1047,7 +1082,8 @@ body.dlg-on .sheet{filter:brightness(.92)}
 <div class="backdrop" id="backdrop"></div>
 <div class="sheet" tabindex="-1" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="grab" aria-hidden="true"></div>
-  <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="x" type="button" id="sheetClose" aria-label="Закрыть">×</button></div>
+  <div class="sheet-head"><button class="back" type="button" id="sheetBack" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="sheetTitle"></h2><button class="x" type="button" id="sheetClose" aria-label="Закрыть">×</button></div>
+  <div class="seg sheet-tabs" id="sheetTabs" role="tablist" hidden></div>
   <div id="sheetBody" style="display:flex;flex-direction:column;gap:14px"></div>
 </div>
 
@@ -1081,6 +1117,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
         <button type="button" data-per="week" aria-pressed="false">Неделя</button>
         <button type="button" data-per="month" aria-pressed="true">Месяц</button>
         <button type="button" data-per="year" aria-pressed="false">Год</button>
+        <button type="button" data-per="custom" aria-pressed="false" aria-haspopup="dialog">Период</button>
       </div>
       <div class="pnav">
         <button class="arrow" type="button" id="prevP" aria-label="Предыдущий период">‹</button>
@@ -1153,6 +1190,10 @@ body.dlg-on .sheet{filter:brightness(.92)}
     </div></div>
     <label class="check" id="bigWrap" hidden><input type="checkbox" id="bigCb" checked><span id="bigTxt"></span></label>
     <div class="facts" id="anFacts"></div>
+    <div class="card" id="insCard">
+      <h2>Главное</h2>
+      <ul class="ins" id="anIns"></ul>
+    </div>
     <div class="card" data-an="exp">
       <h2 id="spTitle">Расходы</h2>
       <p class="lead" id="spLead"></p>
@@ -1665,8 +1706,29 @@ body.dlg-on .sheet{filter:brightness(.92)}
     return out;
   }
   function spentToday(){ return tx.filter(function(t){ return paidByMe(t) && !t.bill; }).reduce(function(s, t){ return s + t.amt; }, 0); }
-  function billsTotal(){ return bills.reduce(function(s, b){ return s + b.amt; }, 0); }
-  function billsLeft(){ return bills.reduce(function(s, b){ return s + (b.paid ? 0 : b.amt); }, 0); }
+  // регулярный платёж действует до месяца b.until включительно; без until — бессрочно
+  function billOn(b, ym){ return !b.until || (ym || CUR_YM) <= b.until; }
+  function billsAct(){ return bills.filter(function(b){ return billOn(b); }); }
+  function billsTotal(){ return billsAct().reduce(function(s, b){ return s + b.amt; }, 0); }
+  function billsLeft(){ return billsAct().reduce(function(s, b){ return s + (b.paid ? 0 : b.amt); }, 0); }
+  // неоплаченные платежи в ближайшие n дней (до даты дохода, её не включая): {b, i — через сколько дней, amt}; просроченные — на сегодня
+  function billsAhead(n){
+    var out = [], end = TDD + n * DAY;
+    bills.forEach(function(b){
+      for (var k = 0; k < 3; k++){
+        var dt = new Date(Date.UTC(CY, CM + k, 1)), yy = dt.getUTCFullYear(), mm = dt.getUTCMonth();
+        if (!billOn(b, yy + '-' + pad(mm + 1))) continue;
+        if (k === 0 && b.paid) continue;
+        var dms = Date.UTC(yy, mm, Math.min(b.day, new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate()));
+        if (dms >= end) continue;
+        out.push({b: b, i: Math.max(0, Math.round((dms - TDD) / DAY)), amt: b.amt});
+      }
+    });
+    return out;
+  }
+  // операции, которые и есть оплата регулярного платежа: в темп трат не входят, чтобы не считать дважды
+  function untilName(ym, nom){ var m = +ym.slice(5) - 1, y = ym.slice(0, 4); return (nom ? NOM[m].toLowerCase() : GEN[m]) + (+y !== CY || nom ? ' ' + y : ''); }
+  function isBillOp(t){ if (t.bill) return true; var n = (t.name || '').toLowerCase(); return !!n && bills.some(function(b){ return b.name && b.name.toLowerCase() === n; }); }
   /* ---------- валюты ---------- */
   var CURS = {KZT: '₸', USD: '$', EUR: '€', RUB: '₽', CNY: '¥'};
   var rates = {KZT: 1}, ratesDate = '', ratesAt = '';
@@ -1717,7 +1779,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
   function monthSpentMine(){ return novExp().reduce(function(s, t){ return paidByMe(t) ? s + t.amt : s; }, 0); }
   function dailyLimit(){
     var B = monthBudget();
-    if (!B) return (spendable() + spentToday() - billsLeft()) / daysToPay();
+    if (!B) return (spendable() + spentToday() - billsAhead(daysToPay()).reduce(function(s, x){ return s + x.amt; }, 0)) / daysToPay();
     var rest = B - (monthSpentMine() - spentToday()) - billsLeft();
     return Math.max(0, rest) / (MONTH_DAYS - TODAY + 1);
   }
@@ -1769,9 +1831,13 @@ body.dlg-on .sheet{filter:brightness(.92)}
   function openSheet(title, build, opt){
     sheetAt = Date.now();
     lastFocus = document.activeElement;
-    $('sheet').classList.toggle('full', !!(opt && opt.full));
+    var sh = $('sheet'), page = !!(opt && opt.page), was = sh.classList.contains('show');
+    if (!was && sh.classList.contains('page') !== page){ sh.style.transition = 'none'; sh.classList.toggle('page', page); void sh.offsetWidth; sh.style.transition = ''; }
+    else sh.classList.toggle('page', page);
+    sh.classList.toggle('full', !!(opt && opt.full));
     $('sheetTitle').textContent = title;
-    var body = $('sheetBody'), was = $('sheet').classList.contains('show'); body.textContent = '';
+    $('sheetTabs').textContent = ''; $('sheetTabs').hidden = true;
+    var body = $('sheetBody'); body.textContent = '';
     body.classList.remove('swap'); if (was){ void body.offsetWidth; body.classList.add('swap'); try { $('sheet').scrollTop = 0; } catch (e) {} }
     $('backdrop').classList.add('show'); $('sheet').classList.add('show'); document.body.classList.add('locked');
     padKeys = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
@@ -1787,12 +1853,13 @@ body.dlg-on .sheet{filter:brightness(.92)}
   document.addEventListener('focusin', function(e){ var el = e.target; if (!el || !el.matches || !el.matches('input,textarea') || el.type === 'checkbox') return; if (!el.closest('.sheet,.dlg')) return; setTimeout(function(){ try { el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (er) {} }, 320); });
   (function(){
     var sh = $('sheet'), sy = 0, dy = 0, on = false;
-    function start(e){ if (e.target.closest && e.target.closest('button') && e.target.id !== 'sheetTitle') return; sy = e.clientY; dy = 0; on = true; sh.classList.add('drag'); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} }
+    function start(e){ if (sh.classList.contains('page')) return; if (e.target.closest && e.target.closest('button') && e.target.id !== 'sheetTitle') return; sy = e.clientY; dy = 0; on = true; sh.classList.add('drag'); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} }
     function move(e){ if (!on) return; dy = Math.max(0, e.clientY - sy); sh.style.transform = 'translate(-50%,' + dy + 'px)'; }
     function end(){ if (!on) return; on = false; sh.classList.remove('drag'); sh.style.transform = ''; if (dy > 90){ buzz(); closeSheet(); } }
     [sh.querySelector('.grab'), sh.querySelector('.sheet-head')].forEach(function(el){ el.addEventListener('pointerdown', start); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
   })();
   $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetBack').addEventListener('click', closeSheet);
   document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; var d = document.querySelectorAll('.dlg-bg:not(.closing) .dlg-x'); if (d.length){ d[d.length - 1].click(); return; } if ($('sheet').classList.contains('show')) closeSheet(); });
   function chips(options, current, onPick){
     var maxL = options.reduce(function(m, o){ return Math.max(m, String(o.label).length); }, 0);
@@ -1942,21 +2009,21 @@ body.dlg-on .sheet{filter:brightness(.92)}
   function catHint(){ var p = mk('p', 'lbl'); p.appendChild(document.createTextNode('Категория ')); p.appendChild(mk('small', 'lbl-h', 'удерживайте значок, чтобы переставить')); return p; }
   // одно окно: категория лентой сверху + калькулятор; без лишних экранов
   // форма записи: всё на одном экране, как у привычных приложений — сумма, счёт, категория, дата, заметка, «Добавить»
-  function addSheet(presetWho, kind, presetCat){
+  function addSheet(presetWho, kind, presetCat, keep){
     if (typeof presetWho !== 'string') presetWho = 'me';
     kind = kind === 'inc' ? 'inc' : 'exp';
     if (kidOf(presetWho) && !presetCat) presetCat = catOf('Дети');
     var cats0 = orderedCats(kind);
     openSheet(kind === 'inc' ? 'Новый доход' : 'Новый расход', function(body){
       body.classList.add('addform');
-      var st = {cat: (presetCat || cats0[0]).name, who: presetWho, date: addSess.date || TD, acc: lastAcc};
-      var seg = mk('div', 'seg');
-      [['exp', 'Расход'], ['inc', 'Доход'], ['tr', 'Перевод']].forEach(function(o){
-        var b = mk('button', null, o[1]); b.type = 'button'; b.setAttribute('aria-pressed', o[0] === kind ? 'true' : 'false');
-        b.addEventListener('click', function(){ if (o[0] === 'tr') transferSheet(null); else if (o[0] !== kind) addSheet(presetWho, o[0]); });
+      var st = {cat: (presetCat || cats0[0]).name, who: presetWho, date: keep && keep.date || addSess.date || TD, acc: keep && keep.acc || lastAcc};
+      // вкладки Расходы / Доходы — в шапке страницы
+      var seg = $('sheetTabs'); seg.hidden = false; seg.setAttribute('aria-label', 'Что добавляем');
+      [['exp', 'Расходы'], ['inc', 'Доходы']].forEach(function(o){
+        var b = mk('button', null, o[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', o[0] === kind ? 'true' : 'false'); b.setAttribute('aria-pressed', o[0] === kind ? 'true' : 'false');
+        b.addEventListener('click', function(){ if (o[0] !== kind){ buzz(5); addSheet(presetWho, o[0], null, {amt: shown.value, date: st.date, acc: st.acc}); } });
         seg.appendChild(b);
       });
-      body.appendChild(seg);
       if (addSess.n){ var okl = mk('div', 'okline'); okl.appendChild(mk('b', null, '✓ Записано: ' + addSess.n)); okl.appendChild(document.createTextNode((kind === 'inc' ? '+' : '−') + fmt(addSess.sum) + ' ₸')); body.appendChild(okl); }
       // сумма
       var amt = mk('div', 'amt-big empty');
@@ -1975,7 +2042,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       });
       drawAcc(); body.appendChild(accRow);
       // категории: 7 частых + «Ещё»
-      body.appendChild(catHint());
+      body.appendChild(mk('p', 'lbl', 'Категория'));
       var grid = mk('div', 'cgrid4');
       function drawGrid(){
         grid.textContent = '';
@@ -2025,16 +2092,18 @@ body.dlg-on .sheet{filter:brightness(.92)}
         body.appendChild(mk('p', 'lbl', 'На кого'));
         var wb = chips(whoOptions().map(function(o){ return {value: o.value, label: o.value === 'p2' ? whoName('p2') : o.label}; }), st.who, function(v){ st.who = v; }); body.appendChild(wb);
       }
-      // заметка + подсказки из истории этой категории
-      body.appendChild(mk('p', 'lbl', 'Заметка'));
-      var note = input(kind === 'inc' ? 'Откуда' : 'Где или на что', null); body.appendChild(note);
-      var tags = mk('div', 'tagrow');
+      // частые названия (из истории этой категории), затем комментарий
+      var tagL = mk('p', 'lbl', 'Частые названия'), tags = mk('div', 'tagrow');
+      var note = input(kind === 'inc' ? 'Откуда пришли деньги' : 'Где или на что', null);
       function drawTags(){
         tags.textContent = ''; var cnt = {};
         allOps().forEach(function(t){ if (t.cat === st.cat && t.name && t.name !== t.cat && (isExp(t) ? 'exp' : 'inc') === kind) cnt[t.name] = (cnt[t.name] || 0) + 1; });
-        Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; }).slice(0, 10).forEach(function(n){ var b = mk('button', 'tagc', n); b.type = 'button'; b.addEventListener('click', function(){ note.value = n; buzz(4); Array.prototype.forEach.call(tags.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); tags.appendChild(b); });
+        Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; }).slice(0, 10).forEach(function(n){ var b = mk('button', 'tagc', n); b.type = 'button'; b.setAttribute('aria-pressed', note.value === n ? 'true' : 'false'); b.addEventListener('click', function(){ note.value = n; buzz(4); Array.prototype.forEach.call(tags.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); tags.appendChild(b); });
+        tagL.hidden = !tags.children.length;
       }
-      drawTags(); body.appendChild(tags);
+      drawTags(); body.appendChild(tagL); body.appendChild(tags);
+      body.appendChild(mk('p', 'lbl', 'Комментарий')); body.appendChild(note);
+      note.addEventListener('input', function(){ Array.prototype.forEach.call(tags.children, function(x){ x.setAttribute('aria-pressed', x.textContent === note.value ? 'true' : 'false'); }); });
       var err = mk('p', 'err'); err.setAttribute('role', 'alert'); body.appendChild(err);
       // сумма: обычный ввод с цифровой клавиатуры; калькулятор — отдельным окном по значку
       function normExpr(s){ return String(s || '').replace(/[\s\u00a0]/g, '').replace(/\./g, ',').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷').replace(/[^\d,+−×÷]/g, ''); }
@@ -2063,11 +2132,10 @@ body.dlg-on .sheet{filter:brightness(.92)}
           padKeys = {press: function(k){ if (document.body.contains(pad)) pad.press(k); }, ok: function(){ if (document.body.contains(pad)) pad.querySelector('.key.ok').click(); else formKeys.ok(); }};
         }).dlgCalc = true;
       });
-      // низ: «Ещё» и «Добавить»
+      // низ: большая кнопка «Добавить»
       var foot = mk('div', 'addfoot');
-      var moreB = mk('button', 'btn soft', 'Ещё'); moreB.type = 'button'; moreB.setAttribute('aria-label', 'Сохранить и добавить ещё');
       var addBtn = mk('button', 'btn', 'Добавить'); addBtn.type = 'button'; addBtn.disabled = true;
-      foot.appendChild(moreB); foot.appendChild(addBtn);
+      foot.appendChild(addBtn);
       function save(more){
         var v = amtV();
         if (!(v > 0)){ err.textContent = 'Введите сумму'; shown.focus(); buzz([10, 30, 10]); return; }
@@ -2082,11 +2150,11 @@ body.dlg-on .sheet{filter:brightness(.92)}
         closeSheet(); saveOp(o, kind);
       }
       addBtn.addEventListener('click', function(){ save(false); });
-      moreB.addEventListener('click', function(){ save(true); });
       body.appendChild(foot);
+      if (keep && keep.amt){ shown.value = keep.amt; amtSync(); fitAmt(shown); }
       var formKeys = {press: function(k){ if (/^\d$/.test(k)){ shown.value += k; amtSync(); } }, ok: function(){ save(false); }};
       padKeys = formKeys;
-    }, {full: true});
+    }, {page: true});
   }
   function addStep(c, kind, who){ addSheet(who || 'me', kind, c); }
   // всплывающее окно поверх формы (выбор счёта, даты, категории)
@@ -2182,8 +2250,8 @@ body.dlg-on .sheet{filter:brightness(.92)}
     });
   }
   function toggle(label, on){ var l = mk('label', 'check'), c = mk('input'); c.type = 'checkbox'; c.checked = !!on; l.appendChild(c); l.appendChild(mk('span', null, label)); l.input = c; return l; }
-  function calendarInto(box, sel, onPick){
-    var m = {y: +sel.slice(0, 4), mo: +sel.slice(5, 7) - 1};
+  function calendarInto(box, sel, onPick, opt){
+    var m = {y: +sel.slice(0, 4), mo: +sel.slice(5, 7) - 1}, mark = opt && opt.mark;
     function draw(){
       box.textContent = '';
       var hd = mk('div', 'cal-h'), pv = mk('button', 'arrow', '‹'), nx = mk('button', 'arrow', '›'); pv.type = nx.type = 'button';
@@ -2195,11 +2263,12 @@ body.dlg-on .sheet{filter:brightness(.92)}
       ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(w){ g.appendChild(mk('span', 'cal-w', w)); });
       var off = (new Date(Date.UTC(m.y, m.mo, 1)).getUTCDay() + 6) % 7, dim = new Date(Date.UTC(m.y, m.mo + 1, 0)).getUTCDate();
       for (var i = 0; i < off; i++) g.appendChild(mk('span'));
-      for (var d = 1; d <= dim; d++){ (function(d){ var iso = m.y + '-' + ('0' + (m.mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), b = mk('button', 'cal-d' + (iso === TD ? ' today' : ''), String(d)); b.type = 'button'; b.setAttribute('aria-pressed', iso === sel ? 'true' : 'false'); if (iso > TD) b.disabled = true; b.addEventListener('click', function(){ onPick(iso); }); g.appendChild(b); })(d); }
+      for (var d = 1; d <= dim; d++){ (function(d){ var iso = m.y + '-' + ('0' + (m.mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), mk_ = mark ? mark(iso) : '', b = mk('button', 'cal-d' + (iso === TD ? ' today' : '') + (mk_ ? ' ' + mk_ : ''), String(d)); b.type = 'button'; b.setAttribute('aria-pressed', mark ? (mk_ === 'edge' ? 'true' : 'false') : iso === sel ? 'true' : 'false'); if (iso > TD) b.disabled = true; b.addEventListener('click', function(){ onPick(iso); }); g.appendChild(b); })(d); }
       box.appendChild(g);
       swipe(g, {left: function(){ if (!isCur){ m.mo++; if (m.mo > 11){ m.mo = 0; m.y++; } draw(); } }, right: function(){ m.mo--; if (m.mo < 0){ m.mo = 11; m.y--; } draw(); }});
     }
     draw();
+    return {draw: draw};
   }
   // калькулятор: + − × ÷ с приоритетом, запятая для валют
   function calcExpr(expr){
@@ -2448,7 +2517,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
 
   /* ---------- ГЛАВНАЯ ---------- */
   var view = {kind: 'exp', per: 'month', off: 0, open: null, lv: 'cat', more: 0};
-  var PREV_NAME = {day: 'ко вчера', week: 'к прошлой неделе', month: 'к прошлому месяцу', year: 'к прошлому году'};
+  var PREV_NAME = {day: 'ко вчера', week: 'к прошлой неделе', month: 'к прошлому месяцу', year: 'к прошлому году', custom: 'к такому же сроку до этого'};
   function range(per, off){
     var s, e, label;
     if (per === 'day'){ s = TDD + off * DAY; e = s + DAY; var d = new Date(s); label = off === 0 ? 'Сегодня' : off === -1 ? 'Вчера' : d.getUTCDate() + ' ' + GEN[d.getUTCMonth()] + (d.getUTCFullYear() !== CY ? ' ' + d.getUTCFullYear() : ''); }
@@ -2458,12 +2527,42 @@ body.dlg-on .sheet{filter:brightness(.92)}
       label = a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() + '–' + b.getUTCDate() + ' ' + GEN[b.getUTCMonth()] : a.getUTCDate() + ' ' + SHM[a.getUTCMonth()] + ' – ' + b.getUTCDate() + ' ' + SHM[b.getUTCMonth()];
     }
     else if (per === 'month'){ var m = CM + off, y = CY + Math.floor(m / 12); m = ((m % 12) + 12) % 12; s = Date.UTC(y, m, 1); e = Date.UTC(y, m + 1, 1); label = NOM[m] + (y !== CY ? ' ' + y : ''); }
+    else if (per === 'custom'){
+      // свой период «с — по»: стрелки листают на ту же длину
+      var cs = Date.parse(view.cs || MS), ce = Date.parse(view.ce || TD), len = Math.round((ce - cs) / DAY) + 1;
+      s = cs + off * len * DAY; e = s + len * DAY; label = rngLabel(isoOf(s), isoOf(e - DAY));
+    }
     else { var yy = CY + off; s = Date.UTC(yy, 0, 1); e = Date.UTC(yy + 1, 0, 1); label = yy + ' год'; }
     return {s: isoOf(s), e: isoOf(e), label: label};
   }
+  function rngLabel(a, b){
+    var A = new Date(Date.parse(a)), B = new Date(Date.parse(b)), ya = A.getUTCFullYear(), yb = B.getUTCFullYear();
+    if (a === b) return A.getUTCDate() + ' ' + GEN[A.getUTCMonth()] + (ya !== CY ? ' ' + ya : '');
+    if (ya === yb && A.getUTCMonth() === B.getUTCMonth()) return A.getUTCDate() + '–' + B.getUTCDate() + ' ' + GEN[B.getUTCMonth()] + (yb !== CY ? ' ' + yb : '');
+    return A.getUTCDate() + ' ' + SHM[A.getUTCMonth()] + (ya !== yb ? ' ' + ya : '') + ' – ' + B.getUTCDate() + ' ' + SHM[B.getUTCMonth()] + (yb !== CY || ya !== yb ? ' ' + yb : '');
+  }
+  // выбор периода в календаре: первое касание — «с», второе — «по»
+  function periodDialog(){
+    var st = {a: view.cs || MS, b: view.ce || TD, step: 0};
+    dialog('Период', function(b, close){
+      var lbl = mk('div', 'rng-lbl'), la = mk('span'), lb = mk('span'); lbl.appendChild(la); lbl.appendChild(lb); b.appendChild(lbl);
+      function dl(iso){ return (+iso.slice(8)) + ' ' + GEN[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4); }
+      function drawL(){ la.innerHTML = ''; la.appendChild(document.createTextNode('с')); la.appendChild(mk('b', null, dl(st.a))); lb.innerHTML = ''; lb.appendChild(document.createTextNode('по')); lb.appendChild(mk('b', null, st.step === 1 ? 'выберите' : dl(st.b))); la.className = st.step === 0 ? 'on' : ''; lb.className = st.step === 1 ? 'on' : ''; }
+      var box = mk('div', 'cal'); b.appendChild(box);
+      var hint = mk('p', 'hint', 'Нажмите на первый день, затем на последний'); b.appendChild(hint);
+      var cal = calendarInto(box, st.b, function(iso){
+        if (st.step === 0){ st.a = iso; st.b = iso; st.step = 1; }
+        else { if (iso < st.a){ st.b = st.a; st.a = iso; } else st.b = iso; st.step = 0; }
+        buzz(5); drawL(); cal.draw(); go.disabled = st.step === 1;
+      }, {mark: function(iso){ return iso === st.a || iso === st.b ? 'edge' : iso > st.a && iso < st.b ? 'in' : ''; }});
+      var go = mk('button', 'btn wide', 'Показать'); go.type = 'button';
+      go.addEventListener('click', function(){ view.per = 'custom'; view.cs = st.a; view.ce = st.b; view.off = 0; view.open = null; close(); renderHome(); });
+      b.appendChild(go); drawL();
+    });
+  }
   var donutKey = '';
   function donut(host, groups, total, kind){
-    var key = kind + view.per + view.off, animate = key !== donutKey; donutKey = key;
+    var key = kind + view.per + view.off + (view.per === 'custom' ? view.cs + view.ce : ''), animate = key !== donutKey; donutKey = key;
     var prevTotal = host._t; host._t = total;
     host.textContent = '';
     var R = 80, C = 2 * Math.PI * R, svg = el('svg', {viewBox: '0 0 210 210', role: 'img', 'aria-label': (kind === 'inc' ? 'Доходы' : 'Расходы') + ' по категориям'});
@@ -2614,7 +2713,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
     Array.prototype.forEach.call(document.querySelectorAll('#perTabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-per') === view.per ? 'true' : 'false'); });
     var r = range(view.per, view.off);
     $('pLabel').textContent = r.label;
-    $('nextP').disabled = view.off >= 0;
+    $('nextP').disabled = view.off >= 0 || (view.per === 'custom' && r.e > TD && view.off >= 0);
     $('prevP').disabled = range(view.per, view.off - 1).e <= firstDate();
 
     $('scopeSw').hidden = !(partnerOn() || pops.length); if ($('scopeSw').hidden) view.sc = 'me';
@@ -2634,13 +2733,13 @@ body.dlg-on .sheet{filter:brightness(.92)}
 
     // сравнение с тем же отрезком прошлого периода
     var pr = range(view.per, view.off - 1), pe = pr.e;
-    if (view.off === 0){ var span = (Date.parse(TD) + DAY - Date.parse(r.s)); pe = isoOf(Math.min(Date.parse(pr.e), Date.parse(pr.s) + span)); }
+    if (view.off === 0 && view.per !== 'custom'){ var span = (Date.parse(TD) + DAY - Date.parse(r.s)); pe = isoOf(Math.min(Date.parse(pr.e), Date.parse(pr.s) + span)); }
     var prevTotal = allOps().reduce(function(s, t){ return (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= pr.s && t.date < pe ? s + t.amt : s; }, 0);
     var cmp = $('cmp'); cmp.textContent = '';
     if (prevTotal && total){
       var d = Math.round((total - prevTotal) / prevTotal * 100);
       cmp.appendChild(mk('b', null, d === 0 ? '= ' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%'));
-      cmp.appendChild(document.createTextNode(' ' + PREV_NAME[view.per] + (view.off === 0 && view.per !== 'day' ? ', за те же дни' : '')));
+      cmp.appendChild(document.createTextNode(' ' + PREV_NAME[view.per] + (view.off === 0 && view.per !== 'day' && view.per !== 'custom' ? ', за те же дни' : '')));
     }
     Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-lv') === view.lv ? 'true' : 'false'); });
     var fl = (view.flt || []).filter(function(n){ return catList(view.kind).some(function(c){ return c.name === n; }); });
@@ -2672,12 +2771,12 @@ body.dlg-on .sheet{filter:brightness(.92)}
 
     var bl = $('billList'); bl.textContent = '';
     $('billsTotal').textContent = billsLeft() ? 'осталось ' + fmt(billsLeft()) + ' ₸' : 'всё оплачено';
-    bills.slice().sort(function(a, b){ return a.day - b.day; }).forEach(function(b){
-      var row = mk('button', 'bill' + (b.paid ? ' paid' : '')); row.type = 'button';
+    bills.slice().sort(function(a, b){ return (billOn(a) ? 0 : 1) - (billOn(b) ? 0 : 1) || a.day - b.day; }).forEach(function(b){
+      var on = billOn(b), row = mk('button', 'bill' + (b.paid || !on ? ' paid' : '')); row.type = 'button';
       row.addEventListener('click', function(){ billSheet(b); });
       var d = mk('div', 'date'); d.appendChild(mk('b', null, String(b.day))); d.appendChild(mk('span', null, SHM[b.day >= TODAY ? CM : (CM + 1) % 12]));
       var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', b.name));
-      m.appendChild(mk('div', 'row-meta', b.paid ? 'оплачено' : b.day === TODAY ? 'сегодня' : 'через ' + days(b.day > TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day)));
+      m.appendChild(mk('div', 'row-meta', !on ? 'закончился · последний — ' + untilName(b.until, true) : (b.paid ? 'оплачено' : b.day === TODAY ? 'сегодня' : 'через ' + days(b.day > TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day)) + (b.until ? ' · до ' + untilName(b.until) : '')));
       row.appendChild(d); row.appendChild(m); row.appendChild(mk('div', 'amt', fmt(b.amt) + ' ₸'));
       bl.appendChild(row);
     });
@@ -2688,20 +2787,22 @@ body.dlg-on .sheet{filter:brightness(.92)}
     var spent = spentToday(), last = TODAY - 1 + daysToPay() - 1;
     // темп: обычные дни этого месяца и последних 60 дней, без разовых покупок и регулярных платежей
     var monthOps = novExp().filter(function(t){ return paidByMe(t); }), onceM = monthOps.filter(isOnce);
-    var normM = monthOps.reduce(function(s, t){ return isOnce(t) || t.bill ? s : s + t.amt; }, 0) / TODAY;
+    var normM = monthOps.reduce(function(s, t){ return isOnce(t) || isBillOp(t) ? s : s + t.amt; }, 0) / TODAY;
     var s60 = isoOf(TDD - 60 * DAY), hasHist = allOps().some(function(t){ return t.date < s60; });
-    var norm60 = allOps().reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.date >= s60 && t.date < TD && !isOnce(t) && !t.bill ? s + t.amt : s; }, 0) / 60;
+    var norm60 = allOps().reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.date >= s60 && t.date < TD && !isOnce(t) && !isBillOp(t) ? s + t.amt : s; }, 0) / 60;
     var pace = hasHist ? (normM + norm60) / 2 : normM;
-    $('fcOnce').textContent = onceM.length ? 'Темп ≈ ' + fmt(round100(pace)) + ' ₸ в день · крупные траты не учитываются: ' + fmtList(onceM) : 'Темп ≈ ' + fmt(round100(pace)) + ' ₸ в день';
+    // предстоящие неоплаченные платежи до даты дохода вычитаются в свой день; в темпе их нет
+    var nDays = daysToPay(), ahead = billsAhead(nDays), aheadSum = ahead.reduce(function(s, x){ return s + x.amt; }, 0);
+    $('fcOnce').textContent = 'Темп ≈ ' + fmt(round100(pace)) + ' ₸ в день, без регулярных платежей' + (aheadSum ? ' · платежи до дохода: ' + fmt(aheadSum) + ' ₸ (' + ahead.length + ')' : '') + (onceM.length ? ' · крупные траты не учитываются: ' + fmtList(onceM) : '');
     var bal = [], b = spendable() + spentToday() + NOV_SUM;
     for (var d = 1; d < TODAY; d++){ b -= NOV[d - 1]; bal.push(b); }
     var balToday = spendable(); bal.push(balToday);
-    var fc = []; for (var k = TODAY; k <= last + 1; k++) fc.push(balToday - pace * (k - TODAY));
-    var end = fc[fc.length - 1], margin = end - billsLeft(), safe = (balToday - billsLeft()) / Math.max(1, daysToPay());
+    var fc = []; for (var k = TODAY; k <= last + 1; k++){ var j = k - TODAY, due = ahead.reduce(function(s, x){ return x.i <= j ? s + x.amt : s; }, 0); fc.push(balToday - pace * j - due); }
+    var end = fc[fc.length - 1], margin = end, safe = (balToday - aheadSum) / Math.max(1, nDays);
     var lead = $('fcLead');
     if (margin >= 0){ lead.className = 'lead'; lead.textContent = 'Хватит, запас ≈ ' + fmt(round100(margin)) + ' ₸'; }
     else { lead.className = 'lead bad'; lead.textContent = 'Не хватит ≈ ' + fmt(round100(-margin)) + ' ₸ · до ' + fmt(Math.max(0, round100(safe))) + ' ₸ в день'; }
-    lineChart($('chartForecast'), {actual: bal, forecast: fc, max: Math.max(100000, Math.ceil((spendable() + spentToday() + NOV_SUM) / 100000) * 100000), ref: billsLeft(), refLabel: 'платежи', endLabel: '≈ ' + fmt(round100(Math.max(0, end))) + ' ₸',
+    lineChart($('chartForecast'), {actual: bal, forecast: fc, max: Math.max(100000, Math.ceil((spendable() + spentToday() + NOV_SUM) / 100000) * 100000), endLabel: '≈ ' + fmt(round100(Math.max(0, end))) + ' ₸',
       ticks: [[0, '1 ' + SHM[CM]], [TODAY - 1, String(TODAY)], [last, String(new Date(Date.parse(MS) + last * DAY).getUTCDate())]], label: 'Остаток по дням и прогноз до предполагаемой даты дохода', name: function(i, f){ var dd = new Date(Date.parse(MS) + i * DAY); return dd.getUTCDate() + ' ' + GEN[dd.getUTCMonth()] + (f ? ', прогноз' : ''); }});
 
     var box = $('catBars'), limSum = 0, spSum = 0; box.textContent = '';
@@ -2732,7 +2833,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
     });
     $('subsTotal').textContent = fmt(subsOn()) + ' ₸/мес';
     $('subsYear').textContent = subsCut() ? 'Экономия ' + fmt(subsCut() * 12) + ' ₸ в год' : fmt(subsOn() * 12) + ' ₸ в год';
-    var bs = bills.reduce(function(s, b){ return s + b.amt; }, 0) + subsOn(); countUp($('billsSum'), bs); $('billsSub').textContent = bills.length + ' ' + plural(bills.length, 'платёж', 'платежа', 'платежей') + ' · ' + subs.filter(function(s){ return s.on; }).length + ' подписок' + (billsLeft() ? ' · осталось оплатить ' + fmt(billsLeft()) + ' ₸' : '');
+    var ba = billsAct(), bs = ba.reduce(function(s, b){ return s + b.amt; }, 0) + subsOn(); countUp($('billsSum'), bs); $('billsSub').textContent = ba.length + ' ' + plural(ba.length, 'платёж', 'платежа', 'платежей') + ' · ' + subs.filter(function(s){ return s.on; }).length + ' подписок' + (billsLeft() ? ' · осталось оплатить ' + fmt(billsLeft()) + ' ₸' : '');
 
   }
   var MSH = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
@@ -2861,6 +2962,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       facts = [[fmt(round1000(aE2)), 'расход/мес'], [fmt(round1000(median(usedE))), 'медиана/мес'], [fmt(round100(aE2 / 30.4)), 'в день']];
     }
     facts.forEach(function(x){ var c = mk('div', 'fact'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); f.appendChild(c); });
+    renderInsights(isM, full, all);
 
     // главный график
     $('spLegend').hidden = isM;
@@ -2994,6 +3096,68 @@ body.dlg-on .sheet{filter:brightness(.92)}
     // --- показываем только выбранный вид
     Array.prototype.forEach.call(document.querySelectorAll('#viewSpend [data-an]'), function(x){ if (x.dataset.an !== anKind) x.hidden = true; });
     $('bigWrap').hidden = $('bigWrap').hidden || anKind === 'inc';
+  }
+  // обязательные траты: жильё, связь, кредиты, здоровье, дети, продукты и регулярные платежи; в настройках категории можно поменять
+  var MUST_RE = /дом|жиль|квартир|аренд|ипотек|кредит|долг|коммун|ком\.|связ|интернет|моб|телефон|здоров|аптек|лекар|дет|школ|сад|образов|учёб|учеб|страх|налог|продукт|проезд/i;
+  function mustCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; if (c && typeof c.must === 'boolean') return c.must; return MUST_RE.test(name || ''); }
+  function isMust(t){ return isBillOp(t) || mustCat(t.cat); }
+  // короткие выводы простыми словами
+  function renderInsights(isM, full, all){
+    var box = $('anIns'); box.textContent = '';
+    function add(cls, ic, parts){ var li = mk('li', cls || ''); li.appendChild(mk('i', null, ic)); var sp = mk('span'); parts.forEach(function(p){ if (typeof p === 'string') sp.appendChild(document.createTextNode(p)); else sp.appendChild(p); }); li.appendChild(sp); box.appendChild(li); return li; }
+    function B(t){ return mk('b', null, t); }
+    function pc(a, b){ return b ? Math.round((a - b) / b * 100) : 0; }
+    // текущий отрезок и такой же до него
+    var cs, ce, ps, pe, nM, word;
+    if (isM){ cs = MS; ce = TD; ps = PM_S; pe = PM_E; nM = 1; word = 'к тем же дням ' + GEN[PREV_M]; }
+    else if (full.length){
+      nM = full.length; cs = full[0] + '-01'; ce = isoOf(Date.parse(MS) - DAY);
+      var pd = new Date(Date.UTC(+full[0].slice(0, 4), +full[0].slice(5) - 1 - nM, 1)); ps = isoOf(pd.getTime()); pe = isoOf(Date.parse(cs) - DAY);
+      word = nM === 1 ? 'к предыдущему месяцу' : 'к предыдущим ' + nM + ' ' + plural(nM, 'месяцу', 'месяцам', 'месяцам');
+    } else { box.appendChild(mk('li', 'hint', 'Пока мало данных для выводов')); return; }
+    var E = all.filter(function(t){ return isExp(t) && paidByMe(t); });
+    function sumBy(s0, e0, f){ return E.reduce(function(s, t){ return t.date >= s0 && t.date <= e0 && (!f || f(t)) ? s + t.amt : s; }, 0); }
+    function catSums(s0, e0){ var o = {}; E.forEach(function(t){ if (t.date >= s0 && t.date <= e0) o[t.cat] = (o[t.cat] || 0) + t.amt; }); return o; }
+    var cur = sumBy(cs, ce), prev = sumBy(ps, pe);
+    if (!cur){ box.appendChild(mk('li', 'hint', 'За этот период расходов нет')); return; }
+    // 1. что выросло
+    if (prev){
+      var d = pc(cur, prev), diff = cur - prev;
+      if (Math.abs(d) < 3) add('', '=', ['Расходы почти не изменились ', word, ': ', B(fmt(round100(cur / nM)) + ' ₸'), nM > 1 ? ' в месяц.' : '.']);
+      else add(d > 0 ? 'bad' : 'good', d > 0 ? '▲' : '▼', ['Расходы ', d > 0 ? 'выросли' : 'снизились', ' на ', B(Math.abs(d) + '%'), ' (', (diff > 0 ? '+' : '−') + fmt(round100(Math.abs(diff) / nM)) + ' ₸' + (nM > 1 ? ' в месяц' : ''), ') ', word, '.']);
+      var cc = catSums(cs, ce), pp = catSums(ps, pe), ch = Object.keys(cc).concat(Object.keys(pp)).filter(function(k, i, a){ return a.indexOf(k) === i; }).map(function(k){ return {n: k, d: (cc[k] || 0) - (pp[k] || 0), p: pp[k] || 0}; });
+      var up = ch.filter(function(x){ return x.d >= 3000 * nM && (!x.p || x.d / x.p >= .1); }).sort(function(a, b){ return b.d - a.d; }).slice(0, 2);
+      var down = ch.filter(function(x){ return -x.d >= 3000 * nM && x.p && -x.d / x.p >= .1; }).sort(function(a, b){ return a.d - b.d; }).slice(0, 1);
+      if (up.length){ var pu = ['Больше всего выросли: ']; up.forEach(function(x, i){ if (i) pu.push(', '); pu.push(B(x.n)); pu.push(' +' + fmt(round100(x.d / nM)) + ' ₸' + (x.p ? ' (+' + pc(x.p + x.d, x.p) + '%)' : ' — раньше не было')); }); pu.push(nM > 1 ? ' в месяц.' : '.'); add('bad', '↑', pu); }
+      if (down.length) add('good', '↓', ['Меньше стало: ', B(down[0].n), ' −' + fmt(round100(-down[0].d / nM)) + ' ₸' + (nM > 1 ? ' в месяц' : '') + ' (−' + Math.abs(pc(down[0].p + down[0].d, down[0].p)) + '%).']);
+    } else add('', 'i', ['Сравнить пока не с чем: за прошлый такой же срок записей нет.']);
+    // 2. обязательные против гибких
+    var must = sumBy(cs, ce, isMust), flex = cur - must, mp = Math.round(must / cur * 100);
+    var li = add('', '⚖', ['Обязательные траты — ', B(mp + '%'), ' (' + fmt(round100(must / nM)) + ' ₸' + (nM > 1 ? '/мес' : '') + '), гибкие — ', B((100 - mp) + '%'), ' (' + fmt(round100(flex / nM)) + ' ₸' + (nM > 1 ? '/мес' : '') + '). ', mp >= 70 ? 'Почти всё уходит на необходимое — экономить сложно, важнее подушка.' : 'Гибкие траты — то, что можно сократить.']);
+    var bar = mk('div', 'mf-bar'), b1 = mk('i'), b2 = mk('i'); b1.style.width = mp + '%'; b1.style.background = 'var(--c3)'; b2.style.width = (100 - mp) + '%'; b2.style.background = 'var(--c2)'; bar.appendChild(b1); bar.appendChild(b2); li.lastChild.appendChild(bar);
+    // 3. сколько удаётся откладывать
+    var inc, exp;
+    if (isM){ var v = []; for (var k = 1; k <= 6; k++){ var dd = new Date(Date.UTC(CY, CM - k, 1)), ym = dd.getUTCFullYear() + '-' + pad(dd.getUTCMonth() + 1), ii = monthSum('inc', ym), xx = monthSum('exp', ym, true); if (ii || xx) v.push([ii, xx]); } inc = v.reduce(function(s, x){ return s + x[0]; }, 0) / Math.max(1, v.length); exp = v.reduce(function(s, x){ return s + x[1]; }, 0) / Math.max(1, v.length); }
+    else { inc = all.reduce(function(s, t){ return !isExp(t) && t.date >= cs && t.date <= ce ? s + t.amt : s; }, 0) / nM; exp = cur / nM; }
+    if (inc){
+      var sv = inc - exp, sr = Math.round(sv / inc * 100), when = isM ? ' (в среднем за последние месяцы)' : '';
+      if (sv >= 0) add(sr >= 10 ? 'good' : '', '₸', ['Удаётся откладывать ', B(sr + '%'), ' дохода — ≈ ' + fmt(round1000(sv)) + ' ₸ в месяц' + when + '. ', sr >= 20 ? 'Отличный уровень.' : sr >= 10 ? 'Хорошо; цель — 20%.' : 'Стоит стремиться хотя бы к 10%.']);
+      else add('bad', '!', ['Расходы больше доходов на ', B(fmt(round1000(-sv)) + ' ₸'), ' в месяц' + when + ' — деньги уходят из накоплений.']);
+    }
+    // 4. где можно сэкономить: гибкие категории выше своей обычной суммы
+    var tips = [], hist0 = new Date(Date.UTC(+cs.slice(0, 4), +cs.slice(5, 7) - 1 - 6, 1)), hs = isoOf(hist0.getTime()), he = isoOf(Date.parse(cs) - DAY);
+    var ccur = catSums(cs, ce);
+    Object.keys(ccur).filter(function(n){ return !mustCat(n); }).forEach(function(n){
+      var ms = []; for (var k = 0; k < 6; k++){ var a = new Date(Date.UTC(hist0.getUTCFullYear(), hist0.getUTCMonth() + k, 1)), ym = a.getUTCFullYear() + '-' + pad(a.getUTCMonth() + 1); if (ym + '-01' > he) break; ms.push(E.reduce(function(s, t){ return t.cat === n && t.date.slice(0, 7) === ym && !isBillOp(t) ? s + t.amt : s; }, 0)); }
+      var nz = ms.filter(function(x){ return x > 0; }), usual = nz.length >= 2 ? median(nz) : 0, now = isM ? ccur[n] / TODAY * MONTH_DAYS : ccur[n] / nM;
+      if (usual && now - usual >= 5000) tips.push({n: n, now: now, usual: usual, gain: now - usual});
+    });
+    tips.sort(function(a, b){ return b.gain - a.gain; }).slice(0, 2).forEach(function(x){ add('', '✂', [B(x.n), ': ' + (isM ? 'идёт к ' : '') + fmt(round1000(x.now)) + ' ₸ в месяц, обычно ' + fmt(round1000(x.usual)) + ' ₸. Вернуться к обычному — ', B('−' + fmt(round1000(x.gain)) + ' ₸'), ' в месяц.']); });
+    if (!tips.length){
+      var fl = Object.keys(ccur).filter(function(n){ return !mustCat(n); }).sort(function(a, b){ return ccur[b] - ccur[a]; })[0];
+      if (fl && ccur[fl] / nM >= 10000){ var g = round1000(ccur[fl] / nM * .2); add('', '✂', ['Самая большая гибкая трата — ', B(fl), ' (' + fmt(round1000(ccur[fl] / nM)) + ' ₸' + (nM > 1 ? '/мес' : '') + '). Минус 20% здесь — ≈ ', B(fmt(g) + ' ₸'), ' в месяц, ' + fmt(g * 12) + ' ₸ в год.']); }
+    }
+    if (subsOn() >= 3000) add('', '↻', ['Подписки — ', B(fmt(subsOn()) + ' ₸ в месяц'), ' (' + fmt(subsOn() * 12) + ' ₸ в год). Проверьте, всеми ли пользуетесь.']);
   }
   function renderOnce(from){
     var list = allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= TD && (isBig(t) || isOnce(t)); }).sort(function(a, b){ return b.amt - a.amt; });
@@ -3834,7 +3998,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
   function remDue(r){ var n = remNext(r); return remOverdue(r) || (n && n <= TD); }
   function remWhen(r){ var n = remOverdue(r) ? null : remNext(r); return remOverdue(r) ? 'просрочено' : !n ? 'выполнено' : n === TD ? 'сегодня' : n === isoOf(TDD + DAY) ? 'завтра' : shortDate(n); }
   function remRule(r){ return r.rep === 'once' ? 'один раз' : r.rep === 'week' ? 'каждую ' + WDF[r.wd] : 'каждый месяц, ' + r.day + '-го'; }
-  function billsSoon(){ return bills.filter(function(b){ if (b.paid) return false; var dl = b.day >= TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day; return dl <= 3; }).sort(function(a, b){ return ((a.day - TODAY + 31) % 31) - ((b.day - TODAY + 31) % 31); }); }
+  function billsSoon(){ return bills.filter(function(b){ if (b.paid || !billOn(b)) return false; var dl = b.day >= TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day; return dl <= 3; }).sort(function(a, b){ return ((a.day - TODAY + 31) % 31) - ((b.day - TODAY + 31) % 31); }); }
   function remDone(r){ var prev = r.doneOn; r.doneOn = remOverdue(r) ? TD : (remNext(r) || TD); renderAll(); toast('Готово: ' + r.text, function(){ r.doneOn = prev; renderAll(); }); }
   function remRow(r, box){
     var due = remDue(r), row = mk('div', 'remrow' + (due ? ' due' : ''));
@@ -3994,7 +4158,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
   });
   Array.prototype.forEach.call(document.querySelectorAll('.kind button'), function(b){ b.addEventListener('click', function(){ view.kind = b.getAttribute('data-kind'); view.open = null; renderHome(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#anKind button'), function(b){ b.addEventListener('click', function(){ anKind = b.getAttribute('data-k'); renderAnalysis(); window.scrollTo({top: 0, behavior: 'smooth'}); }); });
-  Array.prototype.forEach.call(document.querySelectorAll('#perTabs button'), function(b){ b.addEventListener('click', function(){ view.per = b.getAttribute('data-per'); view.off = 0; view.open = null; renderHome(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('#perTabs button'), function(b){ b.addEventListener('click', function(){ if (b.getAttribute('data-per') === 'custom'){ periodDialog(); return; } view.per = b.getAttribute('data-per'); view.off = 0; view.open = null; renderHome(); }); });
   $('prevP').addEventListener('click', function(){ view.off--; view.open = null; renderHome(); });
   $('nextP').addEventListener('click', function(){ if (view.off < 0){ view.off++; view.open = null; renderHome(); } });
   function demoPush(){
@@ -4014,13 +4178,19 @@ body.dlg-on .sheet{filter:brightness(.92)}
     var isNew = !b;
     openSheet(isNew ? 'Регулярный платёж' : 'Изменить платёж', function(body){
       var st = {kind: 'bill', day: b ? b.day : +TD.slice(8)};
-      if (isNew) body.appendChild(chips([{value: 'bill', label: 'Платёж'}, {value: 'sub', label: 'Подписка'}], 'bill', function(v){ st.kind = v; dayW.hidden = v === 'sub'; }));
+      if (isNew) body.appendChild(chips([{value: 'bill', label: 'Платёж'}, {value: 'sub', label: 'Подписка'}], 'bill', function(v){ st.kind = v; dayW.hidden = untW.hidden = v === 'sub'; }));
       var n = input('Например, Интернет', null, b ? b.name : ''); body.appendChild(field('Название', n));
       var a = amtBox(b ? b.amt : 0); body.appendChild(field('Сумма', a));
       var dayB = mk('button', 'selrow'); dayB.type = 'button';
       function drawDay(){ dayB.textContent = ''; dayB.appendChild(mk('span', 'sl', 'Каждый месяц')); var r = mk('span', 'sv'); r.appendChild(mk('b', null, st.day + '-го числа')); r.appendChild(mk('span', 'go', '›')); dayB.appendChild(r); }
       dayB.addEventListener('click', function(){ dayDialog(st.day, function(d){ st.day = d; drawDay(); }); }); drawDay();
       var dayW = field('Когда платить', dayB); body.appendChild(dayW);
+      // срок: до какого месяца (включительно) или бессрочно
+      st.until = b && b.until ? b.until : null;
+      var untB = mk('button', 'selrow'); untB.type = 'button';
+      function drawUnt(){ untB.textContent = ''; untB.appendChild(mk('span', 'sl', 'Последний платёж')); var r = mk('span', 'sv'); r.appendChild(mk('b', null, st.until ? NOM[+st.until.slice(5) - 1] + ' ' + st.until.slice(0, 4) : 'Бессрочно')); r.appendChild(mk('span', 'go', '›')); untB.appendChild(r); }
+      untB.addEventListener('click', function(){ untilDialog(st.until, function(v){ st.until = v; drawUnt(); }); }); drawUnt();
+      var untW = field('До какого месяца', untB); body.appendChild(untW);
       st.cat = b && b.cat ? b.cat : classify(b ? b.name : '').cat;
       if (!cats.some(function(c){ return c.name === st.cat; })) st.cat = (orderedCats('exp')[0] || {}).name;
       body.appendChild(mk('p', 'lbl', 'Категория')); body.appendChild(catPick('exp', function(){ return st.cat; }, function(v){ st.cat = v; }));
@@ -4030,12 +4200,32 @@ body.dlg-on .sheet{filter:brightness(.92)}
         var name = n.value.trim(), v = a.value();
         if (!name){ err.textContent = 'Введите название'; return; }
         if (!(v > 0)){ err.textContent = 'Введите сумму'; return; }
-        if (!isNew){ b.name = name; b.amt = Math.round(v); b.day = st.day; b.cat = st.cat; }
-        else if (st.kind === 'bill') bills.push({id: 'b' + Date.now(), name: name, amt: Math.round(v), day: st.day, paid: false, cat: st.cat});
+        if (!isNew){ b.name = name; b.amt = Math.round(v); b.day = st.day; b.cat = st.cat; if (st.until) b.until = st.until; else delete b.until; }
+        else if (st.kind === 'bill'){ var nb = {id: 'b' + Date.now(), name: name, amt: Math.round(v), day: st.day, paid: false, cat: st.cat}; if (st.until) nb.until = st.until; bills.push(nb); }
         else subs.push({name: name, amt: Math.round(v), on: true});
         closeSheet(); renderAll(); toast(isNew ? 'Добавлено' : 'Сохранено');
       });
       var bf = mk('div', 'addfoot'); bf.appendChild(save); body.appendChild(bf);
+    });
+  }
+  // выбор месяца окончания платежа
+  function untilDialog(cur, onPick){
+    dialog('До какого месяца', function(b, close){
+      var y = cur ? +cur.slice(0, 4) : CY;
+      var inf = mk('button', 'pick' + (!cur ? ' on' : '')); inf.type = 'button'; inf.appendChild(mk('span', 'radio')); var it = mk('span', 'svt'); it.appendChild(mk('b', null, 'Бессрочно')); it.appendChild(mk('small', null, 'платить каждый месяц, пока не удалите')); inf.appendChild(it);
+      inf.addEventListener('click', function(){ onPick(null); buzz(6); close(); }); b.appendChild(inf);
+      var box = mk('div', 'cal'); b.appendChild(box);
+      function draw(){
+        box.textContent = '';
+        var hd = mk('div', 'cal-h'), pv = mk('button', 'arrow', '‹'), nx = mk('button', 'arrow', '›'); pv.type = nx.type = 'button'; pv.setAttribute('aria-label', 'Предыдущий год'); nx.setAttribute('aria-label', 'Следующий год');
+        pv.disabled = y <= CY; pv.addEventListener('click', function(){ if (y > CY){ y--; draw(); } }); nx.addEventListener('click', function(){ y++; draw(); });
+        hd.appendChild(pv); hd.appendChild(mk('b', null, String(y))); hd.appendChild(nx); box.appendChild(hd);
+        var g = mk('div', 'cal-g'); g.style.gridTemplateColumns = 'repeat(4,1fr)';
+        MSH.forEach(function(n, i){ var ym = y + '-' + pad(i + 1), x = mk('button', 'cal-d', n); x.type = 'button'; x.setAttribute('aria-pressed', ym === cur ? 'true' : 'false'); x.setAttribute('aria-label', NOM[i] + ' ' + y); if (ym < CUR_YM) x.disabled = true; x.addEventListener('click', function(){ onPick(ym); buzz(6); close(); }); g.appendChild(x); });
+        box.appendChild(g);
+      }
+      draw();
+      b.appendChild(mk('p', 'hint', 'Выбранный месяц — последний, в котором нужно платить. Удобно для кредита или рассрочки.'));
     });
   }
   function firstSpendAcc(){ var a = accounts.filter(function(x){ return !x.save; })[0] || accounts[0]; return a ? a.id : null; }
@@ -4050,7 +4240,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
         body.appendChild(un);
       } else {
         var st = {acc: accounts.some(function(a){ return a.id === b.acc; }) ? b.acc : firstSpendAcc(), date: TD};
-        body.appendChild(mk('p', 'hint', 'Каждый месяц ' + b.day + '-го числа'));
+        body.appendChild(mk('p', 'hint', 'Каждый месяц ' + b.day + '-го числа' + (b.until ? ', до ' + untilName(b.until) + ' включительно' : ', бессрочно')));
         var amt = amtBox(b.amt, function(){ return curOf(st.acc); }); body.appendChild(amt);
         body.appendChild(accPick(function(){ return st.acc; }, function(v){ st.acc = v; amt.setCur(curOf(v)); }));
         body.appendChild(mk('p', 'lbl', 'Дата оплаты')); body.appendChild(datePick(function(){ return st.date; }, function(v){ st.date = v; }));
@@ -4880,7 +5070,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
       body.appendChild(field('Значок', pick));
       var lim = input('0', 'numeric', c && c.limit ? fmt(c.limit) : '');
       if (kind === 'exp') body.appendChild(field('Лимит в месяц, ₸', lim));
-      var asT = null; if (kind === 'exp'){ asT = toggle('Покупки попадают в «Активы» (имущество)', c && c.asset); body.appendChild(asT); }
+      var asT = null, muT = null; if (kind === 'exp'){ asT = toggle('Покупки попадают в «Активы» (имущество)', c && c.asset); body.appendChild(asT); muT = toggle('Обязательная трата (жильё, связь, кредиты) — для анализа', mustCat(c ? c.name : n.value)); body.appendChild(muT); }
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
       var sv = mk('button', 'btn wide', 'Сохранить'); sv.type = 'button';
       sv.addEventListener('click', function(){
@@ -4893,7 +5083,7 @@ body.dlg-on .sheet{filter:brightness(.92)}
           var old = c.name; allOps().forEach(function(t){ if (t.cat === old && (isExp(t) ? 'exp' : 'inc') === kind) t.cat = name; });
           Object.keys(rules).forEach(function(k){ if (rules[k] === old) rules[k] = name; }); c.name = name;
         }
-        c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; c.asset = asT && asT.input.checked ? 'Имущество' : false; }
+        c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; c.asset = asT && asT.input.checked ? 'Имущество' : false; if (muT){ if (muT.input.checked === MUST_RE.test(c.name)) delete c.must; else c.must = muT.input.checked; } }
         closeSheet(); renderAll(); toast('Сохранено');
       });
       body.appendChild(err); body.appendChild(sv);
