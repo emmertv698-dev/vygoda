@@ -5540,6 +5540,22 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   refreshRates(false).then(function(ok){ if (ok) renderAll(); });
 })();
 </script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script>
+// автообновление: новая версия скачивается в фоне и применяется сама, без ручного закрытия приложения
+if ('serviceWorker' in navigator) (function(){
+  var sw = navigator.serviceWorker, had = !!sw.controller, pending = false, done = false;
+  function busy(){ var sh = document.getElementById('sheet'); return (sh && sh.classList.contains('show')) || document.querySelector('.dlg-bg'); }
+  function reload(){ if (done) return; if (busy() && document.visibilityState === 'visible'){ pending = true; return; } done = true; location.reload(); }
+  sw.addEventListener('controllerchange', function(){ if (had) reload(); had = true; });
+  // если в момент обновления открыта форма — ждём, пока её закроют (введённое не пропадёт)
+  setInterval(function(){ if (pending && !busy()) reload(); }, 1500);
+  sw.register('sw.js', {updateViaCache: 'none'}).then(function(reg){
+    function check(){ try { reg.update(); } catch (e) {} }
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); else if (pending) reload(); });
+    window.addEventListener('online', check);
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
