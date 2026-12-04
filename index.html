@@ -3863,6 +3863,28 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (has.asset == null){ has.asset = 'Имущество'; has.icon = has.iconSet ? has.icon : 'home'; }
     fbLast();
   }
+  // разовое исправление: коммуналку, которую старая «смена категории для всех с тем же названием» унесла в «Дом», возвращаю в «Ком.услуги»
+  var KOMM_RE = /ком\.?\s*усл|коммун|жкх/i;
+  function fixCats4(){
+    if (profile.catFix4) return 0;
+    var low = function(x){ return String(x || '').trim().toLowerCase(); };
+    var tgt = cats.filter(function(c){ return c.name !== 'Дом' && KOMM_RE.test(c.name); })[0];
+    var ids = {}; (CATFIX1['Ком.услуги'] || []).forEach(function(r){ var a = typeof r === 'number' ? r : r[0], b = typeof r === 'number' ? r : r[1]; for (var n = a; n <= b; n++) ids[n] = 1; });
+    var hit = allOps().filter(function(t){
+      if (t.partner || !isExp(t) || t.cat !== 'Дом') return false;
+      var m = /^i(\d+)_17947312589\d\d$/.exec(t.id || '');
+      return KOMM_RE.test(t.name || '') || (m && ids[+m[1]]);
+    });
+    if (hit.length && !tgt){ tgt = {name: 'Ком.услуги', code: 'КУ', color: 0, icon: 'bolt', limit: 0, base: 0, keys: ['ком.услуги', 'коммунал']}; var di = cats.findIndex(function(c){ return c.name === 'Дом'; }); cats.splice(di === -1 ? Math.max(0, cats.length - 1) : di + 1, 0, tgt); }
+    hit.forEach(function(t){ t.cat = tgt.name; delete t.rule; });
+    // запомненное правило «Ком.услуги → Дом» больше не нужно
+    Object.keys(rules).forEach(function(k){ if (rules[k] === 'Дом' && KOMM_RE.test(k)) delete rules[k]; });
+    if (tgt) bills.forEach(function(b){ if (b.cat === 'Дом' && KOMM_RE.test(b.name || '')) b.cat = tgt.name; });
+    profile.catFix4 = true; fbLast();
+    if (hit.length) recolorCats();
+    save();
+    return hit.length;
+  }
   function assetCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; return c && c.asset ? c : null; }
   function syncAssetOps(){
     var ops = {}, ch = false;
@@ -5547,7 +5569,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       recolorCats();
     }
   }
-  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
+  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); var cf4 = fixCats4();
+    if (cf4) setTimeout(function(){ toast('Вернул в «Ком.услуги» из «Дома»: ' + cf4 + ' ' + plural(cf4, 'операция', 'операции', 'операций')); }, 900);
+    else if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
   show('Home');
   renderAll();
   $('foot').textContent = REAL ? 'Данные хранятся в этом браузере · сделайте резервную копию в настройках' : 'Демо-данные';
