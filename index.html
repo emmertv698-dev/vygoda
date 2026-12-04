@@ -2347,12 +2347,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var amount = amtBox(t.amt, function(){ return curOf(st.acc); }); body.appendChild(amount);
       var accR = accPick(function(){ return st.acc; }, function(v){ st.acc = v; amount.setCur(curOf(v)); }); body.appendChild(accR);
       body.appendChild(mk('p', 'lbl', 'Категория'));
-      var lab = toggle('Запомнить «' + t.name + '» в новой категории', true); lab.hidden = true;
-      body.appendChild(catPick(kind, function(){ return st.cat; }, function(v){ st.cat = v; lab.hidden = v === t.cat; }));
+      body.appendChild(catPick(kind, function(){ return st.cat; }, function(v){ st.cat = v; }));
       body.appendChild(mk('p', 'lbl', 'Дата')); body.appendChild(datePick(function(){ return st.date; }, function(v){ st.date = v; }));
       if (kind === 'exp' && whoOptions().length > 1) body.appendChild(field('На кого', chips(whoOptions(), st.who, function(v){ st.who = v; })));
       var name = input('Название', null, t.name); body.appendChild(field('Заметка', name));
-      var cb = lab.input; body.appendChild(lab);
       var onceCb = null;
       if (kind === 'exp'){ var ol = toggle('Крупная разовая покупка — не влияет на прогноз', isOnce(t)); onceCb = ol.input; body.appendChild(ol); }
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
@@ -2363,20 +2361,15 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         if (!(v > 0)){ err.textContent = 'Проверьте сумму'; return; }
         if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > TD){ err.textContent = 'Дата не может быть в будущем'; return; }
         var before = {amt: t.amt, name: t.name, date: t.date, time: t.time, cat: t.cat, who: t.who, acc: t.acc};
-        var changed = st.cat !== t.cat, wasTx = tx.indexOf(t) !== -1;
+        var wasTx = tx.indexOf(t) !== -1;
         var nm = name.value.trim() || t.name; nm = nm.charAt(0).toUpperCase() + nm.slice(1);
         t.amt = Math.round(v); t.name = nm; t.date = d; t.time = time.value || t.time; t.cat = st.cat; t.who = st.who; t.acc = st.acc;
         if (onceCb){ var auto = (function(){ var keep = t.once; delete t.once; var a = isOnce(t); t.once = keep; return a; })(); if (onceCb.checked !== auto) t.once = onceCb.checked; else delete t.once; onceCache = null; }
         if (kidOf(t.who) && !t.kidCat) t.kidCat = 'Другое';
         if (wasTx && d !== TD){ removeOp(t); t.user = true; hist.push(t); }
         else if (!wasTx && isExp(t) && d === TD){ removeOp(t); delete t.user; delete t.imp; tx.push(t); }
-        var moved = 0;
-        if (cb.checked && changed){
-          rules[t.name.toLowerCase()] = st.cat;
-          allOps().forEach(function(o){ if (o !== t && isExp(o) === isExp(t) && o.name.toLowerCase() === t.name.toLowerCase() && o.cat !== st.cat){ o.cat = st.cat; o.rule = true; moved++; } });
-        }
         closeSheet(); renderAll();
-        toast(moved ? 'Исправлено, и ещё ' + moved + ' ' + plural(moved, 'операция', 'операции', 'операций') + ' «' + t.name + '»' : 'Исправлено', function(){
+        toast('Исправлено', function(){
           for (var k in before) t[k] = before[k];
           if (tx.indexOf(t) === -1 && isExp(t) && t.date === TD){ removeOp(t); tx.push(t); }
           else if (tx.indexOf(t) !== -1 && t.date !== TD){ removeOp(t); t.user = true; hist.push(t); }
