@@ -3885,6 +3885,35 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     save();
     return hit.length;
   }
+  // разовое исправление №2: старая загрузка раскидала коммуналку и мобильную связь в «Дом» — возвращаю по названию записи
+  var KOMM_NAME = /^(свет|вода|тепло|газ)(?![а-яё])|электр|водоснаб|водокан|отоплен|ком\.?\s*усл|коммун|жкх|мусор|вывоз|лифт|ксж|(^|\s)оси($|\s)|алсеко|квартплат|домофон|канализ|горяч|холодн/i;
+  var MOB_NAME = /моб|интернет|связь|сотов|телефон|билайн|beeline|kcell|tele2|теле2|altel|алтел|казахтелеком|megaline|мегалайн/i;
+  function fixCats5(){
+    if (profile.catFix5) return 0;
+    var low = function(x){ return String(x || '').trim().toLowerCase(); };
+    function catBy(re, def, icon){
+      var c = cats.filter(function(x){ return x.name !== 'Дом' && re.test(x.name); })[0];
+      if (c) return c;
+      c = {name: def, code: def.slice(0, 2).toUpperCase(), color: 0, icon: icon, limit: 0, base: 0, keys: [def.toLowerCase()]};
+      var di = cats.findIndex(function(x){ return x.name === 'Дом'; }); cats.splice(di === -1 ? Math.max(0, cats.length - 1) : di + 1, 0, c); return c;
+    }
+    var byName = {}; cats.forEach(function(c){ if (c.name !== 'Дом') byName[low(c.name)] = c; });
+    var moved = 0, komm = null, mob = null;
+    allOps().forEach(function(t){
+      if (t.partner || !isExp(t) || t.cat !== 'Дом') return;
+      var n = low(t.name), to = null;
+      if (byName[n]) to = byName[n];                                            // название = другая ваша категория
+      else if (MOB_NAME.test(n)) to = mob || (mob = catBy(/моб|интернет|связь/i, 'Моб интернет', 'phone'));
+      else if (KOMM_NAME.test(n)) to = komm || (komm = catBy(/ком\.?\s*усл|коммун/i, 'Ком.услуги', 'bolt'));
+      if (to){ t.cat = to.name; delete t.rule; moved++; }
+    });
+    Object.keys(rules).forEach(function(k){ if (rules[k] === 'Дом' && (byName[k] || MOB_NAME.test(k) || KOMM_NAME.test(k))) delete rules[k]; });
+    bills.forEach(function(b){ if (b.cat !== 'Дом') return; var n = low(b.name); var to = byName[n] || (MOB_NAME.test(n) ? cats.filter(function(x){ return x.name !== 'Дом' && /моб|интернет|связь/i.test(x.name); })[0] : KOMM_NAME.test(n) ? cats.filter(function(x){ return x.name !== 'Дом' && /ком\.?\s*усл|коммун/i.test(x.name); })[0] : null); if (to) b.cat = to.name; });
+    profile.catFix5 = true; fbLast();
+    if (moved) recolorCats();
+    save();
+    return moved;
+  }
   function assetCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; return c && c.asset ? c : null; }
   function syncAssetOps(){
     var ops = {}, ch = false;
@@ -5569,8 +5598,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       recolorCats();
     }
   }
-  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); var cf4 = fixCats4();
-    if (cf4) setTimeout(function(){ toast('Вернул в «Ком.услуги» из «Дома»: ' + cf4 + ' ' + plural(cf4, 'операция', 'операции', 'операций')); }, 900);
+  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); var cf4 = fixCats4() + fixCats5();
+    if (cf4) setTimeout(function(){ toast('Вернул из «Дома» в свои категории: ' + cf4 + ' ' + plural(cf4, 'операция', 'операции', 'операций')); }, 900);
     else if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
   show('Home');
   renderAll();
