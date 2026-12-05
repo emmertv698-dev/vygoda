@@ -1074,7 +1074,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 /* значки категорий: приглушённый круг, белый плотный силуэт */
 .ic.gl{--icb:color-mix(in oklab,var(--icc,var(--c0)) 80%,#1b2026);background:var(--icb);background-image:none;box-shadow:none;color:#fff}
 .ic.gl.dk{color:#fff}
-.ic.gl svg{width:52% !important;height:52% !important;filter:none;overflow:visible}
+.ic.gl svg{width:58% !important;height:58% !important;filter:none;overflow:visible}
 .ic svg .f{fill:currentColor;stroke:currentColor;stroke-width:.6;stroke-linejoin:round;opacity:1}
 .ic svg .b{fill:var(--icb,var(--surface));stroke:none}
 .ic svg .s{fill:none;stroke:currentColor;stroke-width:2.2}
@@ -1085,6 +1085,75 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .bc-top .ic.gl{--icb:color-mix(in srgb,#fff 22%,var(--g,var(--c1)));background:var(--icb)!important;color:#fff}
 .ic.gl.icmore{--icb:var(--bg);background:var(--bg);color:var(--muted)}
 .ic.gl.icmore svg{width:46% !important;height:46% !important}
+/* калькулятор во весь экран */
+.dlg-bg.full{padding:0;place-items:stretch center;background:var(--surface)}
+.dlg-bg.full .dlg{width:min(440px,100vw);height:100dvh;max-height:none;border-radius:0;box-shadow:none;transform:none;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(12px + env(safe-area-inset-bottom));gap:12px;overflow:hidden}
+.dlg-bg.full .dlg h3{font-size:20px}
+.dlg-bg.full .dlg-body{flex:1;display:flex;flex-direction:column;min-height:0}
+.dlg-bg.full .calc-disp{flex:1;justify-content:flex-end;padding-bottom:16px;margin-bottom:14px}
+.dlg-bg.full .calc-disp b{font-size:var(--fs,56px)}
+.dlg-bg.full .calc-disp small{font-size:18px}
+.dlg-bg.full .keypad{gap:10px}
+.dlg-bg.full .keypad .key{height:clamp(58px,10.5dvh,86px);font-size:30px;border-radius:18px}
+.dlg-bg.full .keypad .key.ok{font-size:28px}
+.dlg-bg.full .dlg-x{align-self:center;font-size:16px;padding:10px 24px}
+/* форма добавления: цветная шапка с вкладками, без лишних рамок */
+.sheet.page{padding:0 0 calc(10px + env(safe-area-inset-bottom));gap:0;background:var(--bg)}
+.sheet.page .sheet-head{background:var(--head);color:var(--head-ink);padding:calc(env(safe-area-inset-top) + 6px) 14px 2px;margin:0}
+.sheet.page .sheet-head h2{color:var(--head-ink);font-family:inherit;font-weight:600}
+.sheet.page .sheet-head .back{color:var(--head-ink);margin-left:-6px}
+.sheet.page .sheet-head .back:active{background:rgba(255,255,255,.12)}
+.sheet.page .sheet-tabs{background:var(--head);border-radius:0 0 26px 26px;padding:0 24px 0;gap:0;margin:0;overflow:visible}
+.sheet.page .sheet-tabs button{background:none!important;box-shadow:none!important;border-radius:0;color:color-mix(in srgb,var(--head-ink) 55%,transparent);font-size:16px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;padding:12px 4px 12px;border-bottom:3px solid transparent}
+.sheet.page .sheet-tabs button[aria-pressed="true"]{color:var(--head-ink);border-bottom-color:var(--head-ink)}
+.sheet.page #sheetBody{padding:14px 18px 4px;gap:12px !important}
+.sheet.page .addform .lbl{margin:8px 0 0;font-size:14px}
+.sheet.page .amt-big{border-bottom-width:2px;padding:6px 0 6px;width:auto;align-self:center;min-width:60%}
+.sheet.page .calc-i{background:none;border:0;width:40px;height:40px}
+.sheet.page .calc-i svg{width:30px!important;height:30px!important}
+.sheet.page .selrow{background:none;border:0;border-radius:0;padding:4px 0}
+.sheet.page .selrow .sl{font-size:14px}
+.sheet.page .cgrid4{gap:14px 4px}
+.sheet.page .cbig small{display:none}
+.sheet.page .cbig span{font-size:14px}
+.sheet.page .dates{gap:4px}
+.sheet.page .dchip{background:none;border:0;border-radius:12px;padding:6px 4px}
+.sheet.page .dchip b{font-size:18px;font-weight:500}
+.sheet.page .dchip span{font-size:15px;color:var(--ink)}
+.sheet.page .dchip[aria-pressed="true"]{background:var(--mark);color:#fff}
+.sheet.page .dchip[aria-pressed="true"] span{color:#fff}
+.sheet.page .dcal{background:none;border:0;width:48px}
+.sheet.page .tagrow{gap:8px}
+.sheet.page .addfoot{background:linear-gradient(transparent,var(--bg) 35%);padding:12px 0 2px}
+.sheet.page .addfoot .btn{border-radius:999px;max-width:340px;margin:0 auto}
+.sheet.page .seg:not(.sheet-tabs){background:none;border:1px solid var(--line)}
+/* главная: свёрнутая диаграмма */
+.dmini{display:none;flex-direction:column;gap:12px;padding:6px 0 0;cursor:pointer}
+.dmbar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;background:var(--bg)}
+.dmbar i{display:block;height:100%;min-width:3px}
+.dmbar i.empty{flex:1;background:var(--line)}
+.dmrow{position:relative;display:flex;justify-content:center;align-items:center;min-height:52px}
+.dmrow b{font-family:var(--display);font-size:26px;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+.plus.mini{position:absolute;right:0;top:50%;transform:translateY(-50%);width:48px;height:48px}
+.dmin .dmini{display:flex}
+.dmin .donut-wrap,.dmin .swipe-hint{display:none}
+.dmin .cmp{margin-top:-6px}
+/* счета: компактный список — вся картина на одном экране */
+.bcards.compact{gap:0;perspective:none}
+.bcards.compact .bcard{min-height:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:11px 2px;border-radius:0;background:none!important;color:var(--ink);box-shadow:none!important;transform:none!important;border-top:1px solid var(--line);animation:none}
+.bcards.compact .bcard:first-child{border-top:0}
+.bcards.compact .bcard::before,.bcards.compact .bcard::after,.bcards.compact .bc-chip,.bcards.compact .bc-spark,.bcards.compact .bc-foot,.bcards.compact .bc-cur,.bcards.compact .bc-shine{display:none}
+.bcards.compact .bc-top{grid-column:1;grid-row:1 / span 2;gap:12px}
+.bcards.compact .bc-top .ic.gl{--icb:color-mix(in oklab,var(--g,var(--c1)) 80%,#1b2026);background:var(--icb)!important;width:40px;height:40px}
+.bcards.compact .bc-name b{font-size:16px}
+.bcards.compact .bc-name small{color:var(--muted);opacity:1}
+.bcards.compact .bc-mid{grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
+.bcards.compact .bc-bal{font-size:18px;text-shadow:none;white-space:nowrap}
+.bcards.compact .bc-kzt{grid-column:2;grid-row:2;margin:0;text-align:right;color:var(--muted);opacity:1}
+.bcards.compact .bcard.hid{filter:none;opacity:.55}
+.bcards.compact .bcard.lift{background:var(--tint)!important;transform:none}
+.bcards.compact .bcard.target{box-shadow:inset 0 0 0 2px var(--gold)!important;border-radius:12px}
+.bcards.compact .bcard.addt{border:0;border-top:1px solid var(--line);min-height:48px;display:flex;color:var(--accent);font-weight:600;justify-content:flex-start;padding-left:54px}
 </style>
 </head>
 <body>
@@ -1137,6 +1206,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         <button class="arrow" type="button" id="prevP" aria-label="Предыдущий период">‹</button>
         <b id="pLabel"></b>
         <button class="arrow" type="button" id="nextP" aria-label="Следующий период">›</button>
+      </div>
+      <div class="dmini" id="dMini" role="button" tabindex="0" aria-label="Развернуть диаграмму">
+        <div class="dmbar" id="dmBar" aria-hidden="true"></div>
+        <div class="dmrow"><b id="dmTot"></b><button class="plus mini" type="button" id="plusMini" aria-label="Добавить"><span>+</span></button></div>
       </div>
       <div class="donut-wrap">
         <div class="donut" id="donut"></div>
@@ -1277,8 +1350,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       <button class="btn soft" type="button" id="accConv">Курсы валют</button>
     </div>
     <div class="card">
+      <div class="card-head"><h2>Мои счета</h2>
+        <div class="ltabs" id="accView" role="group" aria-label="Вид счетов"><button type="button" data-v="list">Список</button><button type="button" data-v="cards">Карточки</button></div>
+      </div>
       <div class="bcards" id="accList"></div>
-      <p class="hintline">Нажмите на карту — подробности · удерживайте и перетащите на другую — перевод</p>
+      <p class="hintline">Нажмите на счёт — подробности · удерживайте и перетащите на другой — перевод</p>
     </div>
     <div class="card">
       <h2>Исправления и переводы</h2>
@@ -1486,63 +1562,63 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   ];
   // значки категорий: плотные силуэты на сетке 24×24; слои: f — белая заливка, b — вырез цветом круга, s — белая линия, k — линия-вырез
   var ICONS = {
-    basket: [['f', 'M3.5 10h17l-1.7 8.6a2 2 0 0 1-2 1.6H7.2a2 2 0 0 1-2-1.6z'], ['s', 'M8 10l3-5.5M16 10l-3-5.5'], ['k', 'M9.5 13.5v3M14.5 13.5v3']],
-    cup: [['f', 'M4 8.5h12v5.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'], ['s', 'M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2.5M12 3v2.5M4 21.5h12']],
-    bus: [['f', 'M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'], ['b', 'M6.5 6h11v5h-11z'], ['b', 'M8 16.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M16 16.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['s', 'M7 19v2M17 19v2']],
+    basket: [['f', 'M14.6 2.5h1.8v2.2c.8.5 1.3 1.3 1.3 2.3V10h-4.4V7c0-1 .5-1.8 1.3-2.3z'], ['f', 'M6.2 9.8c-.6-1.8.3-3.8 2.2-4.6 1.8-.7 3.7 0 4.5 1.6l.4 3z'], ['k', 'M2.5 10h19'], ['f', 'M2.8 10.2h18.4l-.9 2H3.7z'], ['f', 'M4.2 12.8h15.6l-1.4 6.6a2 2 0 0 1-2 1.6H7.6a2 2 0 0 1-2-1.6z'], ['k', 'M9 15v3M12 15v3M15 15v3']],
+    cup: [['f', 'M4 8.5h12v5.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'], ['s', 'M16 10h1.5a2.5 2.5 0 0 1 0 5H16M3 21.3h14'], ['s', 'M7.5 2.5c-.8 1 .8 2 0 3.5M11.5 2.5c-.8 1 .8 2 0 3.5'], ['k', 'M7 11.5v2.5']],
+    bus: [['f', 'M6 2.5h12a2.5 2.5 0 0 1 2.5 2.5v12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5A2.5 2.5 0 0 1 6 2.5z'], ['b', 'M5.8 7h5.7v5H5.8zM12.5 7h5.7v5h-5.7z'], ['k', 'M9 4.6h6'], ['b', 'M7.6 16.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M16.4 16.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['k', 'M10.5 15.5h3'], ['s', 'M7 19v2M17 19v2M3.5 6.5H2v3M20.5 6.5H22v3']],
     child: [['f', 'M12 2.5v8h8a8 8 0 0 0-8-8z'], ['f', 'M3.5 10.5h17a5.5 5.5 0 0 1-5.5 5.5H9a5.5 5.5 0 0 1-5.5-5.5z'], ['k', 'M3 10.5h18'], ['s', 'M3.5 10.5V8a2 2 0 0 0-2-2'], ['f', 'M8 21.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16 21.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4']],
-    home: [['f', 'M12 3.2 3 11h2.5v9.5h13V11H21z'], ['b', 'M10 20.5v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5z']],
-    heart: [['f', 'M12 21l-7-7c-1.5-1.5-3-3.2-3-5.5A5.5 5.5 0 0 1 7.5 3c1.8 0 3 .5 4.5 2 1.5-1.5 2.7-2 4.5-2A5.5 5.5 0 0 1 22 8.5c0 2.3-1.5 4-3 5.5z']],
+    home: [['f', 'M15.5 4h2.5v4.2l-2.5-2.1z'], ['f', 'M12 2.8 2.5 11h2.8v9.7h13.4V11h2.8z'], ['b', 'M7.5 12.5h3v3h-3z'], ['b', 'M13 20.7v-6a1 1 0 0 1 1-1h1.5a1 1 0 0 1 1 1v6z'], ['k', 'M9 12.5v3M7.5 14h3']],
+    heart: [['f', 'M12 21l-7-7c-1.5-1.5-3-3.2-3-5.5A5.5 5.5 0 0 1 7.5 3c1.8 0 3 .5 4.5 2 1.5-1.5 2.7-2 4.5-2A5.5 5.5 0 0 1 22 8.5c0 2.3-1.5 4-3 5.5z'], ['k', 'M5 11.2h3.2l1.6-2.7 2.4 5 1.7-3h5']],
     swap: [['s', 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4']],
     dots: [['f', 'M5.5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18.5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4']],
-    wallet: [['f', 'M3 7.5h16a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], ['f', 'M4.5 6.5 15 3a1 1 0 0 1 1.3 1v2.5z'], ['b', 'M15.5 12H21v4.5h-5.5a2.25 2.25 0 0 1 0-4.5z'], ['f', 'M16 15.25a1 1 0 1 0 0-2 1 1 0 0 0 0 2']],
-    'case': [['f', 'M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'], ['s', 'M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'], ['k', 'M3 12.5h18']],
+    wallet: [['f', 'M5 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v2H5.5a1 1 0 0 1 0-2H5z'], ['f', 'M3 6.5A2 2 0 0 0 5 8.5h14a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], ['b', 'M15 12h6v5h-6a2.5 2.5 0 0 1 0-5z'], ['f', 'M15.6 15.6a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2']],
+    'case': [['f', 'M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'], ['s', 'M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'], ['k', 'M3 12.5h18'], ['b', 'M10.5 11h3v3.2h-3z']],
     pct: [['s', 'M18.5 5.5l-13 13'], ['f', 'M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6']],
-    gift: [['f', 'M3 8h18v4H3z'], ['f', 'M4.5 13h15v8h-15z'], ['k', 'M12 8v13'], ['s', 'M12 8S10.5 3.5 8 3.5a2.25 2.25 0 0 0 0 4.5M12 8s1.5-4.5 4-4.5a2.25 2.25 0 0 1 0 4.5']],
+    gift: [['f', 'M3 8h18v4H3z'], ['f', 'M4.5 13h15v8h-15z'], ['k', 'M12 8v13M3 12.5h18'], ['f', 'M12 8C11 5.5 9.6 3.5 7.8 3.5a2.3 2.3 0 0 0-.3 4.5zM12 8c1-2.5 2.4-4.5 4.2-4.5a2.3 2.3 0 0 1 .3 4.5z'], ['b', 'M8.1 6.6a0.8 0.8 0 1 0 0-1.6 0.8 0.8 0 0 0 0 1.6M15.9 6.6a0.8 0.8 0 1 0 0-1.6 0.8 0.8 0 0 0 0 1.6']],
     tag: [['f', 'M3 4.5v6.6a1 1 0 0 0 .3.7l9.4 9.4a1 1 0 0 0 1.4 0l6.6-6.6a1 1 0 0 0 0-1.4L11.3 3.8a1 1 0 0 0-.7-.3H4a1 1 0 0 0-1 1z'], ['b', 'M7.5 9.1a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2']],
     cash: [['f', 'M2.5 6h19v12h-19z'], ['k', 'M12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2'], ['b', 'M6 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2M18 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2']],
-    car: [['f', 'M4.5 11l1.8-4.6A2 2 0 0 1 8.2 5h7.6a2 2 0 0 1 1.9 1.4L19.5 11H20a1.5 1.5 0 0 1 1.5 1.5V17h-19v-4.5A1.5 1.5 0 0 1 4 11z'], ['b', 'M7 10.5l1.2-3.2c.1-.2.3-.3.6-.3h6.4c.3 0 .5.1.6.3l1.2 3.2z'], ['b', 'M6.5 15.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M17.5 15.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['f', 'M5 17h3v2.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM16 17h3v2.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1z']],
-    taxi: [['f', 'M4.5 11l1.8-4.6A2 2 0 0 1 8.2 5h7.6a2 2 0 0 1 1.9 1.4L19.5 11H20a1.5 1.5 0 0 1 1.5 1.5V17h-19v-4.5A1.5 1.5 0 0 1 4 11z'], ['b', 'M7 10.5l1.2-3.2c.1-.2.3-.3.6-.3h6.4c.3 0 .5.1.6.3l1.2 3.2z'], ['b', 'M6.5 15.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M17.5 15.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['f', 'M5 17h3v2.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM16 17h3v2.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1z'], ['f', 'M9.5 5V3h5v2z']],
+    car: [['f', 'M4.5 11l1.8-4.6A2 2 0 0 1 8.2 5h7.6a2 2 0 0 1 1.9 1.4L19.5 11H20a1.5 1.5 0 0 1 1.5 1.5V17h-19v-4.5A1.5 1.5 0 0 1 4 11z'], ['b', 'M7 10.5l1.2-3.2c.1-.2.3-.3.6-.3h6.4c.3 0 .5.1.6.3l1.2 3.2z'], ['b', 'M6.4 15.1a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M17.6 15.1a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6'], ['k', 'M9.5 14.5h5'], ['f', 'M5 17h3v2.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM16 17h3v2.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1z'], ['s', 'M3.2 10.2 4.6 11M20.8 10.2 19.4 11']],
+    taxi: [['f', 'M4.5 11l1.8-4.6A2 2 0 0 1 8.2 5h7.6a2 2 0 0 1 1.9 1.4L19.5 11H20a1.5 1.5 0 0 1 1.5 1.5V17h-19v-4.5A1.5 1.5 0 0 1 4 11z'], ['b', 'M7 10.5l1.2-3.2c.1-.2.3-.3.6-.3h6.4c.3 0 .5.1.6.3l1.2 3.2z'], ['b', 'M6.4 15.1a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M17.6 15.1a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6'], ['k', 'M9.5 14.5h5'], ['f', 'M5 17h3v2.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM16 17h3v2.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1z'], ['s', 'M3.2 10.2 4.6 11M20.8 10.2 19.4 11'], ['f', 'M9 2.5h6v2.6H9z'], ['b', 'M10 3.2h1.3v1.2H10zM12.6 3.2h1.3v1.2h-1.3z']],
     fuel: [['f', 'M4 4.5A1.5 1.5 0 0 1 5.5 3h7A1.5 1.5 0 0 1 14 4.5V21H4z'], ['f', 'M2.5 20h13v1.5h-13z'], ['b', 'M6 5.5h6v4H6z'], ['s', 'M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3']],
     train: [['f', 'M7 2.5h10a3 3 0 0 1 3 3V14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5.5a3 3 0 0 1 3-3z'], ['b', 'M6.5 5.5h4.5v4H6.5zM13 5.5h4.5v4H13z'], ['b', 'M8 14.7a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M16 14.7a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['s', 'M8 17l-2 4.5M16 17l2 4.5']],
-    plane: [['f', 'M12 2c.9 0 1.6.7 1.6 1.6v5.1l7.9 4.7v2.3l-7.9-2.6v4.6l2.6 2v1.8L12 20.4l-4.2 1.1v-1.8l2.6-2v-4.6l-7.9 2.6v-2.3l7.9-4.7V3.6C10.4 2.7 11.1 2 12 2z']],
+    plane: [['f', 'M12 2c.9 0 1.6.7 1.6 1.6v5.1l7.9 4.7v2.3l-7.9-2.6v4.6l2.6 2v1.8L12 20.4l-4.2 1.1v-1.8l2.6-2v-4.6l-7.9 2.6v-2.3l7.9-4.7V3.6C10.4 2.7 11.1 2 12 2z'], ['b', 'M12 5.9a0.7 0.7 0 1 0 0-1.4 0.7 0.7 0 0 0 0 1.4'], ['k', 'M15.6 11.4v1.8M18.2 13v1.6M8.4 11.4v1.8M5.8 13v1.6']],
     globe: [['f', 'M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19'], ['k', 'M2.5 12h19M12 2.5a14 14 0 0 1 0 19M12 2.5a14 14 0 0 0 0 19']],
-    phone: [['f', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z'], ['k', 'M10.5 18.5h3']],
+    phone: [['f', 'M8 1.8h8a2.2 2.2 0 0 1 2.2 2.2v16a2.2 2.2 0 0 1-2.2 2.2H8A2.2 2.2 0 0 1 5.8 20V4A2.2 2.2 0 0 1 8 1.8z'], ['b', 'M7.6 5h8.8v12H7.6z'], ['k', 'M10.8 3.3h2.4'], ['b', 'M12 20.4a0.9 0.9 0 1 0 0-1.8 0.9 0.9 0 0 0 0 1.8']],
     wifi: [['s', 'M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0M1.8 8.5a14.5 14.5 0 0 1 20.4 0'], ['f', 'M12 21a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4']],
     bolt: [['f', 'M13.5 2 4.5 13.5H11L10 22l9-11.5h-6.5z']],
-    drop: [['f', 'M12 2.5s7 7.3 7 12a7 7 0 0 1-14 0c0-4.7 7-12 7-12z']],
+    drop: [['f', 'M12 2.5s7 7.3 7 12a7 7 0 0 1-14 0c0-4.7 7-12 7-12z'], ['k', 'M8.7 14.5a3.4 3.4 0 0 0 2.8 3.3']],
     tools: [['f', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z']],
     bulb: [['f', 'M12 2a7 7 0 0 0-4.2 12.6c.7.5 1.2 1.3 1.2 2.2v.2h6v-.2c0-.9.5-1.7 1.2-2.2A7 7 0 0 0 12 2z'], ['s', 'M9 19.5h6M10.5 22h3']],
-    shirt: [['f', 'M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z']],
+    shirt: [['f', 'M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z'], ['k', 'M8.5 2.8a3.6 3.6 0 0 0 7 0M6 10V7.5M18 10V7.5'], ['k', 'M13.5 12h2.5v2.5h-2.5z']],
     pill: [['f', 'M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z'], ['k', 'M8.5 8.5l7 7']],
     med: [['f', 'M10 3h4a1 1 0 0 1 1 1v5h5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-5v5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-5H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h5V4a1 1 0 0 1 1-1z']],
     dumbbell: [['f', 'M5 6.5h3v11H5zM16 6.5h3v11h-3zM2 9h2.5v6H2zM19.5 9H22v6h-2.5z'], ['s', 'M8 12h8']],
-    scissors: [['f', 'M6 9.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M6 21.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4'], ['b', 'M6 7.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M6 19.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6'], ['s', 'M20.5 4 8.3 16.2M14.3 14.3l6.2 6.2M8.3 7.8 12 11.5']],
+    scissors: [['f', 'M3 2.5h3.2v19a1.6 1.6 0 0 1-3.2 0z'], ['s', 'M6.2 5H9M6.2 8H9M6.2 11H9M6.2 14H9'], ['f', 'M13 20.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 20.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6'], ['b', 'M13 18.7a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M19 18.7a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['s', 'M13.9 14.6 18.5 3M18.1 14.6 13.5 3']],
     paw: [['f', 'M4.8 12.7a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4M9 8a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4M15 8a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4M19.2 12.7a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4M12 11.5c-2.8 0-5.4 3.4-5.4 6 0 1.7 1.3 2.6 2.8 2.6 1.1 0 1.7-.6 2.6-.6s1.5.6 2.6.6c1.5 0 2.8-.9 2.8-2.6 0-2.6-2.6-6-5.4-6z']],
-    edu: [['f', 'M1.5 9.5 12 4.5l10.5 5L12 14.5z'], ['f', 'M6 12.3v3.9c0 1.5 2.7 3.3 6 3.3s6-1.8 6-3.3v-3.9l-6 2.9z'], ['s', 'M21.5 10v5.5']],
-    book: [['f', 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15.5H6.5A2.5 2.5 0 0 0 4 20z'], ['s', 'M4 19.5A2.5 2.5 0 0 0 6.5 22H20']],
+    edu: [['f', 'M1.5 9.5 12 4.5l10.5 5L12 14.5z'], ['f', 'M6 12.3v3.9c0 1.5 2.7 3.3 6 3.3s6-1.8 6-3.3v-3.9l-6 2.9z'], ['s', 'M12 9.5l8 2v4'], ['f', 'M19 15.3h2l.5 3.2h-3z']],
+    book: [['f', 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15.5H6.5A2.5 2.5 0 0 0 4 20z'], ['k', 'M8 6.5h8M8 9.5h6'], ['f', 'M14 17v5l1.7-1.3 1.7 1.3v-5z'], ['s', 'M4 19.5A2.5 2.5 0 0 0 6.5 22H12']],
     film: [['f', 'M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4z'], ['k', 'M14.5 7v2M14.5 11v2M14.5 15v2']],
     game: [['f', 'M7 7h10a4.8 4.8 0 0 1 4.7 5.9l-.9 3.9a2.5 2.5 0 0 1-4.3 1L15 16H9l-1.5 1.8a2.5 2.5 0 0 1-4.3-1l-.9-3.9A4.8 4.8 0 0 1 7 7z'], ['k', 'M7.5 10v4M5.5 12h4'], ['b', 'M15.5 11.9a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2M17.8 14.3a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2']],
     music: [['f', 'M6.5 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6'], ['f', 'M9.5 5.5 20 3.5V7L9.5 9z'], ['s', 'M9.5 18V6M20 16V4']],
-    tv: [['f', 'M3.5 6.5h17A1.5 1.5 0 0 1 22 8v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18V8a1.5 1.5 0 0 1 1.5-1.5z'], ['s', 'M8 2.5l4 4 4-4M8 22h8']],
+    tv: [['f', 'M3.5 6h17A1.5 1.5 0 0 1 22 7.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 17.5v-10A1.5 1.5 0 0 1 3.5 6z'], ['b', 'M4 8h13v9H4z'], ['b', 'M19.3 10.2a0.7 0.7 0 1 0 0-1.4 0.7 0.7 0 0 0 0 1.4M19.3 12.7a0.7 0.7 0 1 0 0-1.4 0.7 0.7 0 0 0 0 1.4'], ['s', 'M8 2l4 4 4-4M8 21.5h8']],
     cloud: [['f', 'M17.5 19.5H8.5a6.5 6.5 0 1 1 6.2-8.5h2.8a4.25 4.25 0 1 1 0 8.5z']],
     card: [['f', 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'], ['k', 'M2 9.5h20'], ['b', 'M5.5 14h4.5v1.8H5.5z']],
-    bank: [['f', 'M2.5 9.5 12 3.5l9.5 6z'], ['f', 'M4.5 10.5h3V18h-3zM10.5 10.5h3V18h-3zM16.5 10.5h3V18h-3z'], ['f', 'M2.5 19h19v2h-19z']],
-    piggy: [['f', 'M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.2 3.2 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z'], ['b', 'M16 11a1 1 0 1 0 0-2 1 1 0 0 0 0 2'], ['s', 'M2 8v1a2 2 0 0 0 2 2h1']],
+    bank: [['f', 'M2.5 9 12 3l9.5 6z'], ['b', 'M12 8.1a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4'], ['f', 'M3.5 9.6h17v1.4h-17z'], ['f', 'M5 12h2.6v6.3H5zM10.7 12h2.6v6.3h-2.6zM16.4 12H19v6.3h-2.6z'], ['f', 'M3.5 19h17v1.3h-17zM2.5 20.8h19V22h-19z']],
+    piggy: [['f', 'M13 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4'], ['f', 'M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.2 3.2 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V5.2a3.8 3.8 0 0 0-2.4 1.3H11a6 6 0 0 0-6 6v-.5a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z'], ['b', 'M16.2 11a1 1 0 1 0 0-2 1 1 0 0 0 0 2'], ['k', 'M10 9.5h3.5'], ['s', 'M2 8v1a2 2 0 0 0 2 2h1']],
     chart: [['s', 'M3 21h18'], ['s', 'M4 16l5-5 4 4 6-6'], ['f', 'M14.5 5.5h6.5V12z']],
     coin: [['f', 'M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19'], ['k', 'M8.5 8h7M8.5 10.7h7M12 10.7V17']],
     star: [['f', 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z']],
     food: [['s', 'M6 2.5V8a2 2 0 0 0 4 0V2.5M8 2.5v19'], ['f', 'M17.5 2.5a.5.5 0 0 1 .5.5v18a1 1 0 0 1-2 0v-7h-2V8c0-3 1.5-5.5 3.5-5.5z']],
-    store: [['f', 'M4.5 3.5h15L21 9.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z'], ['f', 'M4.5 13.5h15v7.5h-15z'], ['b', 'M10 21v-4.5h4V21z']],
+    store: [['f', 'M4.5 3h15L21 9.2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z'], ['k', 'M9 3.3 8.2 9.2M15 3.3l.8 5.9M12 3.3v5.9'], ['f', 'M4.5 13.4h15V21h-15z'], ['b', 'M6.5 15h5v3.8h-5z'], ['b', 'M13.5 21v-6h3.5v6z'], ['k', 'M7.5 17.7l2.5-2']],
     family: [['f', 'M7.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M16.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'], ['f', 'M3.5 20v-6.5a4 4 0 0 1 8 0V20zM12.5 13.5a4 4 0 0 1 8 0V20h-8z'], ['k', 'M12 15.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8M9 21.5v-2a3 3 0 0 1 6 0v2z'], ['b', 'M12 15.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8M9 21.5v-2a3 3 0 0 1 6 0v2z'], ['f', 'M12 15.2a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2M9.3 21.5v-2a2.7 2.7 0 0 1 5.4 0v2z']],
     office: [['f', 'M4 4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17H4z'], ['f', 'M14 9h5a1 1 0 0 1 1 1v11h-6z'], ['b', 'M6.5 6h1.8v1.8H6.5zM9.7 6h1.8v1.8H9.7zM6.5 9.5h1.8v1.8H6.5zM9.7 9.5h1.8v1.8H9.7zM6.5 13h1.8v1.8H6.5zM9.7 13h1.8v1.8H9.7zM16 12h2v1.8h-2zM16 15.5h2v1.8h-2z'], ['f', 'M2.5 20.5h19V22h-19z']],
-    coins: [['f', 'M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12'], ['k', 'M15 21.2a6.2 6.2 0 1 0 0-12.4 6.2 6.2 0 0 0 0 12.4'], ['f', 'M15 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12'], ['k', 'M12.5 12.5h5M12.5 14.6h5M15 14.6v4']],
+    coins: [['f', 'M2.5 6.5c0-1.7 2.7-3 6-3s6 1.3 6 3v2c0 1.7-2.7 3-6 3s-6-1.3-6-3z'], ['k', 'M2.5 6.6c0 1.6 2.7 2.9 6 2.9s6-1.3 6-2.9'], ['f', 'M2.5 10.5v2c0 1.7 2.7 3 6 3l1-.1v-3.9l-1 .1c-3.3 0-6-1.3-6-3z'], ['f', 'M2.5 14.5v2c0 1.7 2.7 3 6 3l1-.1v-3.9l-1 .1c-3.3 0-6-1.3-6-3z'], ['k', 'M15.5 22.1a6.6 6.6 0 1 0 0-13.2 6.6 6.6 0 0 0 0 13.2'], ['f', 'M15.5 21.5a6 6 0 1 0 0-12 6 6 0 0 0 0 12'], ['k', 'M13 13h5M13 15.1h5M15.5 15.1v4']],
     handheart: [['f', 'M12 11.5 8.7 8.3c-.7-.7-1.4-1.5-1.4-2.6A2.6 2.6 0 0 1 9.9 3c.9 0 1.4.3 2.1 1 .7-.7 1.2-1 2.1-1a2.6 2.6 0 0 1 2.6 2.7c0 1.1-.7 1.9-1.4 2.6z'], ['f', 'M2 13.5h3.5V21H2z'], ['s', 'M6.5 15h3.8a2 2 0 0 1 2 2H14l4.7-2.4a1.5 1.5 0 0 1 1.6 2.5L15 20.5H6.5']],
-    balloon: [['f', 'M12 15.5c3.2 0 6-3 6-6.7S15.2 2 12 2 6 5.1 6 8.8s2.8 6.7 6 6.7z'], ['f', 'M12 15l-1.3 2h2.6z'], ['s', 'M12 17c0 2-2 2.5-1 4.7']],
+    balloon: [['f', 'M12 15.5c3.2 0 6-3 6-6.7S15.2 2 12 2 6 5.1 6 8.8s2.8 6.7 6 6.7z'], ['k', 'M9.2 7.2a3.3 3.3 0 0 1 2-2.3'], ['f', 'M12 15l-1.3 2h2.6z'], ['s', 'M12 17c0 2-2 2.5-1 4.7']],
     rings: [['s', 'M9 19.5a5 5 0 1 0 0-10 5 5 0 0 0 0 10M15 19.5a5 5 0 1 0 0-10 5 5 0 0 0 0 10'], ['f', 'M9.5 3h5L12 7z']],
-    luggage: [['f', 'M5.5 7h13A1.5 1.5 0 0 1 20 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7z'], ['s', 'M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7M8 20v1.5M16 20v1.5'], ['k', 'M9 10.5v6M15 10.5v6']],
-    receipt: [['f', 'M5 2h14v20l-2.3-1.5-2.4 1.5-2.3-1.5-2.3 1.5-2.4-1.5L5 22z'], ['k', 'M8.5 7.5h7M8.5 11h7M8.5 14.5h4']],
+    luggage: [['f', 'M5.5 7h13A1.5 1.5 0 0 1 20 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7z'], ['s', 'M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7M8 20v1.5M16 20v1.5'], ['k', 'M8.5 7v13M15.5 7v13'], ['b', 'M10.5 12.5h3v2h-3z']],
+    receipt: [['f', 'M5 2h14v20l-2.3-1.5-2.4 1.5-2.3-1.5-2.3 1.5-2.4-1.5L5 22z'], ['k', 'M8.5 6.5h7M8.5 9.5h7M8.5 12.5h4'], ['k', 'M15.5 14.5l-3 4'], ['b', 'M12.6 15.6a0.8 0.8 0 1 0 0-1.6 0.8 0.8 0 0 0 0 1.6M15.4 19a0.8 0.8 0 1 0 0-1.6 0.8 0.8 0 0 0 0 1.6']],
     question: [['f', 'M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19'], ['k', 'M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 4'], ['b', 'M12 18.4a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4']],
-    doc: [['f', 'M6 2h8.5L19 6.5V21a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'], ['k', 'M14 2v5h5M8.5 12h7M8.5 15.5h7M8.5 9h2.5']]
+    doc: [['f', 'M6 2h8.5L19 6.5V21a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'], ['b', 'M14 2.3V7h4.7z'], ['k', 'M8.5 9h3M8.5 12h7M8.5 15h7'], ['k', 'M8.5 18.5c1-1 1.6-1 2 0s1 1 2 0 1.5-.6 2 0']]
   };
   var rules = {}, google = false;
   var bills = [
@@ -1967,9 +2043,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     toast((kind === 'inc' ? '+' : '−') + fmt(o.amt) + ' ₸ · ' + o.name, function(){ removeOp(o); renderAll(); });
   }
   function catUse(kind){ var use = {}, since = isoOf(TDD - 90 * DAY); allOps().forEach(function(t){ if (t.date >= since && (isExp(t) ? 'exp' : 'inc') === kind) use[t.cat] = (use[t.cat] || 0) + 1; }); return use; }
-  function orderedCats(kind){ var use = catUse(kind), fb = kind === 'inc' ? 'Другое' : 'Прочее';
-    if (typeof profile !== 'undefined' && profile.catManual && profile.catManual[kind]){ var l = catList(kind); return l.filter(function(c){ return c.name !== fb; }).concat(l.filter(function(c){ return c.name === fb; })); }
-    return catList(kind).slice().sort(function(a, b){ if (a.name === fb) return 1; if (b.name === fb) return -1; return (use[b.name] || 0) - (use[a.name] || 0); }); }
+  // порядок категорий постоянный — как в списке категорий (его можно поменять перетаскиванием); от частоты трат не зависит
+  function orderedCats(kind){ var fb = kind === 'inc' ? 'Другое' : 'Прочее', l = catList(kind);
+    return l.filter(function(c){ return c.name !== fb; }).concat(l.filter(function(c){ return c.name === fb; })); }
 
   // свой порядок категорий: names встают первыми в этом порядке, остальные — следом как были
   function catReorder(kind, names){
@@ -2154,7 +2230,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
           }, {form: true, expr: start});
           b.appendChild(pad); show(start, calcExpr(start));
           padKeys = {press: function(k){ if (document.body.contains(pad)) pad.press(k); }, ok: function(){ if (document.body.contains(pad)) pad.querySelector('.key.ok').click(); else formKeys.ok(); }};
-        }).dlgCalc = true;
+        }, {full: true});
       });
       // низ: большая кнопка «Добавить»
       var foot = mk('div', 'addfoot');
@@ -2184,8 +2260,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   // всплывающее окно поверх формы (выбор счёта, даты, категории)
   function fitFs(s, base){ var n = String(s || '').length; return (n <= 8 ? base : n <= 11 ? Math.round(base * .78) : n <= 15 ? Math.round(base * .6) : n <= 20 ? Math.round(base * .48) : Math.round(base * .4)) + 'px'; }
   function fitAmt(inp){ inp.style.fontSize = fitFs(inp.value, 46); }
-  function dialog(title, build){
-    var ov = mk('div', 'dlg-bg'), card = mk('div', 'dlg'); ov.appendChild(card);
+  function dialog(title, build, opt){
+    var ov = mk('div', 'dlg-bg' + (opt && opt.full ? ' full' : '')), card = mk('div', 'dlg'); ov.appendChild(card);
     card.appendChild(mk('h3', null, title));
     var body = mk('div', 'dlg-body'); card.appendChild(body);
     var cl = mk('button', 'link', 'Отмена'); cl.type = 'button'; cl.className = 'link dlg-x';
@@ -2204,7 +2280,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var pad = keypad(show, function(v){ padKeys = keep; close(); buzz(8); onDone(v); }, {form: true, expr: start});
       b.appendChild(pad); show(start, calcExpr(start));
       padKeys = {press: function(k){ if (document.body.contains(pad)) pad.press(k); }, ok: function(){ if (document.body.contains(pad)) pad.querySelector('.key.ok').click(); }};
-    });
+    }, {full: true});
   }
   function normExpr(s){ return String(s || '').replace(/[\s\u00a0]/g, '').replace(/\./g, ',').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷').replace(/[^\d,+−×÷]/g, ''); }
   // крупная сумма: ввод с цифровой клавиатуры + калькулятор отдельным окном
@@ -2747,6 +2823,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var groups = rows.slice(0, 7);
     if (rows.length > 7){ var rest = rows.slice(7).reduce(function(s, g){ return s + g.sum; }, 0); groups.push({key: null, name: 'Остальное', sum: rest, color: 'var(--c0)'}); }
     donut($('donut'), groups, total, view.kind);
+    // свёрнутый вид: полоса долей и итог
+    var mb = $('dmBar'); mb.textContent = ''; groups.forEach(function(g){ var i = mk('i'); i.style.flex = String(Math.max(g.sum, total * .012)); i.style.background = g.color; mb.appendChild(i); });
+    if (!groups.length) mb.appendChild(mk('i', 'empty'));
+    $('dmTot').textContent = fmt(total) + ' ₸';
 
     // сравнение с тем же отрезком прошлого периода
     var pr = range(view.per, view.off - 1), pe = pr.e;
@@ -3914,6 +3994,25 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     save();
     return moved;
   }
+  // «Такси» — отдельная категория: создаю, если её нет, и переношу из «Транспорта» поездки на такси
+  var TAXI_RE = /такси|яндекс|yandex|indrive|индрайв|uber|убер|bolt|болт|maxim|максим/i;
+  function fixCats6(){
+    if (profile.catFix6) return 0;
+    var taxi = cats.filter(function(c){ return /^такси$/i.test(c.name.trim()); })[0];
+    if (!taxi){
+      taxi = {name: 'Такси', code: 'ТК', color: 0, icon: 'taxi', limit: 0, base: 0, keys: ['такси', 'яндекс', 'yandex', 'indrive', 'индрайв']};
+      // место — как в прежнем приложении: после «Уход», иначе сразу после «Транспорт»
+      var at = cats.findIndex(function(c){ return c.name === 'Уход'; }); if (at === -1) at = cats.findIndex(function(c){ return c.name === 'Транспорт'; });
+      cats.splice(at === -1 ? Math.max(0, cats.length - 1) : at + 1, 0, taxi);
+    }
+    if (!taxi.iconSet) taxi.icon = 'taxi';
+    var moved = 0;
+    allOps().forEach(function(t){ if (t.partner || !isExp(t) || t.cat !== 'Транспорт' || !TAXI_RE.test(t.name || '')) return; t.cat = taxi.name; delete t.rule; moved++; });
+    Object.keys(rules).forEach(function(k){ if (rules[k] === 'Транспорт' && TAXI_RE.test(k)) rules[k] = taxi.name; });
+    cats.forEach(function(c){ if (c.name === 'Транспорт' && c.keys) c.keys = c.keys.filter(function(k){ return !TAXI_RE.test(k); }); });
+    profile.catFix6 = true; fbLast(); recolorCats(); save();
+    return moved;
+  }
   function assetCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; return c && c.asset ? c : null; }
   function syncAssetOps(){
     var ops = {}, ch = false;
@@ -4135,6 +4234,24 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 
   /* ---------- events ---------- */
   $('fab').addEventListener('click', function(){ addSheet('me', 'exp'); });
+  // диаграмму можно свернуть свайпом вверх (остаётся полоса и итог) и развернуть свайпом вниз или касанием
+  (function(){
+    var card = $('dMini').parentNode, tx = 0, ty = 0, tt = 0, top0 = 0;
+    function setMin(v){ card.classList.toggle('dmin', v); try { localStorage.setItem('vygoda-donut-min', v ? '1' : ''); } catch (e) {} }
+    try { if (localStorage.getItem('vygoda-donut-min')) card.classList.add('dmin'); } catch (e) {}
+    card.addEventListener('touchstart', function(e){ var t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now(); top0 = window.scrollY; }, {passive: true});
+    card.addEventListener('touchend', function(e){
+      var t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+      if (Date.now() - tt > 700 || Math.abs(dy) < 55 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+      var min = card.classList.contains('dmin');
+      if (dy < 0 && !min){ setMin(true); buzz(6); }
+      else if (dy > 0 && min && top0 <= 4){ setMin(false); buzz(6); }
+    }, {passive: true});
+    $('dMini').addEventListener('click', function(e){ if (e.target.closest('#plusMini')) return; setMin(false); });
+    $('dMini').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target === $('dMini')) setMin(false); });
+    $('plusMini').addEventListener('click', function(){ addSheet('me', view.kind); });
+  })();
+  Array.prototype.forEach.call(document.querySelectorAll('#accView button'), function(b){ b.addEventListener('click', function(){ try { localStorage.setItem('vygoda-acc-view', b.dataset.v); } catch (e) {} buzz(5); renderAccounts(); }); });
   $('plusBtn').addEventListener('click', function(e){ if ($('plusBtn')._radial){ e.preventDefault(); return; } addSheet('me', view.kind); });
   // удержать «+» → веер частых категорий → провести пальцем и отпустить
   (function(){
@@ -4345,6 +4462,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var hasHidden = accounts.some(function(a){ return a.hidden; });
     $('accAll').textContent = hasHidden ? 'Со скрытыми: ' + fmt(balanceAll()) + ' ₸' : '';
     var l = $('accList'); l.textContent = '';
+    var av = 'list'; try { av = localStorage.getItem('vygoda-acc-view') || 'list'; } catch (e) {}
+    l.classList.toggle('compact', av === 'list');
+    Array.prototype.forEach.call(document.querySelectorAll('#accView button'), function(b){ b.setAttribute('aria-pressed', b.dataset.v === av ? 'true' : 'false'); });
     accounts.forEach(function(a, ai){
       var b = accCard(a, ai); dragTile(b, a);
       b.addEventListener('keydown', function(e){ if (e.key === 'Enter') accountSheet(a); });
@@ -5598,8 +5718,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       recolorCats();
     }
   }
-  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); var cf4 = fixCats4() + fixCats5();
-    if (cf4) setTimeout(function(){ toast('Вернул из «Дома» в свои категории: ' + cf4 + ' ' + plural(cf4, 'операция', 'операции', 'операций')); }, 900);
+  if (REAL){ var cf1 = fixCats1(); fixCats2(); fixCats3(); cf1 += repairCats(); var cf4 = fixCats4() + fixCats5() + fixCats6();
+    if (cf4) setTimeout(function(){ toast('Разложил по своим категориям: ' + cf4 + ' ' + plural(cf4, 'операция', 'операции', 'операций')); }, 900);
     else if (cf1) setTimeout(function(){ toast('Разложил по категориям: ' + cf1 + ' ' + plural(cf1, 'операция', 'операции', 'операций')); }, 900); }
   show('Home');
   renderAll();
