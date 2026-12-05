@@ -39,6 +39,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{overflow-x:hidden}
+body{overflow-x:clip;max-width:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
 body.locked{overflow:hidden}
 .app{max-width:440px;margin:0 auto;padding:18px 16px 96px;display:flex;flex-direction:column;gap:14px}
@@ -844,7 +846,8 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 .fchip{display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;color:var(--ink);cursor:pointer}
 .fchip .ic{width:22px;height:22px}.fchip .ic svg{width:12px;height:12px}
 .fchip b{color:var(--muted);font-weight:400;font-size:16px;line-height:1}
-.fsum{flex-basis:100%;text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.fsum{font-size:14px;font-weight:600;color:var(--muted)}
+.fall{display:block;margin:0 0 6px auto;font-weight:700}
 .flist{display:flex;flex-direction:column;overflow:auto;max-height:52dvh;margin:0 -6px;padding:0 6px}
 .pick.chk .box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--axis);display:grid;place-items:center;transition:background .15s}
 .pick.chk.on .box{background:var(--accent);border-color:var(--accent)}
@@ -1136,6 +1139,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .dmrow b{font-family:var(--display);font-size:26px;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
 .plus.mini{position:absolute;right:0;top:50%;transform:translateY(-50%);width:48px;height:48px}
 .dmin .dmini{display:flex}
+.dmini::after{content:"";width:40px;height:4px;border-radius:2px;background:var(--axis);opacity:.5;margin:2px auto 0}
 .dmin .donut-wrap,.dmin .swipe-hint{display:none}
 .dmin .cmp{margin-top:-6px}
 /* счета: компактный список — вся картина на одном экране */
@@ -2116,7 +2120,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var cats0 = orderedCats(kind);
     openSheet(kind === 'inc' ? 'Новый доход' : 'Новый расход', function(body){
       body.classList.add('addform');
-      var st = {cat: (presetCat || cats0[0]).name, who: presetWho, date: keep && keep.date || addSess.date || TD, acc: keep && keep.acc || lastAcc};
+      var st = {cat: (presetCat || cats0[0]).name, who: presetWho, date: keep && keep.date || addSess.date || (view.per === 'day' && view.off < 0 ? isoOf(range('day', view.off).s) : TD), acc: keep && keep.acc || lastAcc};
       // вкладки Расходы / Доходы — в шапке страницы
       var seg = $('sheetTabs'); seg.hidden = false; seg.setAttribute('aria-label', 'Что добавляем');
       [['exp', 'Расходы'], ['inc', 'Доходы']].forEach(function(o){
@@ -2794,6 +2798,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       body.appendChild(l);
     });
   }
+  // скрытые на главной категории (галочки в «Фильтре»), отдельно для расходов и доходов
+  var hideCats = {exp: [], inc: []};
+  try { var hc0 = JSON.parse(localStorage.getItem('vygoda-hide') || 'null'); if (hc0 && hc0.exp && hc0.inc) hideCats = hc0; } catch (e) {}
+  function hideOf(kind){ var l = catList(kind); return (hideCats[kind] || []).filter(function(n){ return l.some(function(c){ return c.name === n; }); }); }
+  function setHide(kind, list){ hideCats[kind] = list; try { localStorage.setItem('vygoda-hide', JSON.stringify(hideCats)); } catch (e) {} }
   function renderHome(){
     countUp($('balNum'), balanceNow());
     $('popName').textContent = profile.name || 'Выгода'; $('popBal').textContent = 'Остаток: ' + fmt(balanceNow()) + ' ₸';
@@ -2811,7 +2820,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 
     $('scopeSw').hidden = !(partnerOn() || pops.length); if ($('scopeSw').hidden) view.sc = 'me';
     Array.prototype.forEach.call(document.querySelectorAll('#scopeSw button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-sc') === (view.sc || 'me') ? 'true' : 'false'); });
-    var ops = (view.sc === 'fam' ? allOps().concat(popsMine()) : allOps()).filter(function(t){ return (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= r.s && t.date < r.e; });
+    var hid = hideOf(view.kind);
+    var ops = (view.sc === 'fam' ? allOps().concat(popsMine()) : allOps()).filter(function(t){ return (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= r.s && t.date < r.e && hid.indexOf(t.cat) === -1; });
     var by = {}, total = 0;
     ops.forEach(function(t){ by[t.cat] = (by[t.cat] || 0) + t.amt; total += t.amt; });
     var rows = Object.keys(by).map(function(k){ var c = catIn(view.kind, k); return {key: k, name: k, sum: by[k], cat: c, color: colorOf(c)}; }).sort(function(a, b){ return b.sum - a.sum; });
@@ -2831,7 +2841,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     // сравнение с тем же отрезком прошлого периода
     var pr = range(view.per, view.off - 1), pe = pr.e;
     if (view.off === 0 && view.per !== 'custom'){ var span = (Date.parse(TD) + DAY - Date.parse(r.s)); pe = isoOf(Math.min(Date.parse(pr.e), Date.parse(pr.s) + span)); }
-    var prevTotal = allOps().reduce(function(s, t){ return (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= pr.s && t.date < pe ? s + t.amt : s; }, 0);
+    var prevTotal = allOps().reduce(function(s, t){ return (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= pr.s && t.date < pe && hid.indexOf(t.cat) === -1 ? s + t.amt : s; }, 0);
     var cmp = $('cmp'); cmp.textContent = '';
     if (prevTotal && total){
       var d = Math.round((total - prevTotal) / prevTotal * 100);
@@ -2839,12 +2849,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       cmp.appendChild(document.createTextNode(' ' + PREV_NAME[view.per] + (view.off === 0 && view.per !== 'day' && view.per !== 'custom' ? ', за те же дни' : '')));
     }
     Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-lv') === view.lv ? 'true' : 'false'); });
-    var fl = (view.flt || []).filter(function(n){ return catList(view.kind).some(function(c){ return c.name === n; }); });
-    $('fltN').hidden = !fl.length; $('fltN').textContent = fl.length; $('fltBtn').classList.toggle('on', !!fl.length);
-    var fc = $('fltChips'); fc.textContent = ''; fc.hidden = !fl.length;
-    fl.forEach(function(n){ var x = mk('button', 'fchip'); x.type = 'button'; x.appendChild(icon(catIn(view.kind, n), 'xs')); x.appendChild(mk('span', null, n)); x.appendChild(mk('b', null, '×')); x.setAttribute('aria-label', 'Убрать фильтр ' + n); x.addEventListener('click', function(){ view.flt = view.flt.filter(function(k){ return k !== n; }); renderHome(); }); fc.appendChild(x); });
-    if (fl.length > 1){ var clr = mk('button', 'link', 'Сбросить'); clr.type = 'button'; clr.addEventListener('click', function(){ view.flt = []; renderHome(); }); fc.appendChild(clr); }
-    if (fl.length){ var fops = ops.filter(function(t){ return fl.indexOf(t.cat) !== -1; }); fc.appendChild(mk('span', 'fsum', 'Итого ' + fmt(fops.reduce(function(s, t){ return s + t.amt; }, 0)) + ' ₸')); renderFeed(fops); return; }
+    $('fltN').hidden = !hid.length; $('fltN').textContent = hid.length; $('fltBtn').classList.toggle('on', !!hid.length);
+    var fc = $('fltChips'); fc.textContent = ''; fc.hidden = !hid.length;
+    if (hid.length) fc.appendChild(mk('span', 'fsum', 'Скрыто:'));
+    hid.forEach(function(n){ var x = mk('button', 'fchip'); x.type = 'button'; x.appendChild(icon(catIn(view.kind, n), 'xs')); x.appendChild(mk('span', null, n)); x.appendChild(mk('b', null, '×')); x.setAttribute('aria-label', 'Вернуть ' + n); x.addEventListener('click', function(){ setHide(view.kind, hid.filter(function(k){ return k !== n; })); renderHome(); }); fc.appendChild(x); });
+    if (hid.length > 1){ var clr = mk('button', 'link', 'Показать все'); clr.type = 'button'; clr.addEventListener('click', function(){ setHide(view.kind, []); renderHome(); }); fc.appendChild(clr); }
     if (view.lv === 'feed'){ renderFeed(ops); return; }
 
     var ul = $('catList'); ul.textContent = ''; ul.className = 'clist';
@@ -4245,7 +4254,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       if (Date.now() - tt > 700 || Math.abs(dy) < 55 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
       var min = card.classList.contains('dmin');
       if (dy < 0 && !min){ setMin(true); buzz(6); }
-      else if (dy > 0 && min && top0 <= 4){ setMin(false); buzz(6); }
+      else if (dy > 0 && min){ setMin(false); buzz(6); }
     }, {passive: true});
     $('dMini').addEventListener('click', function(e){ if (e.target.closest('#plusMini')) return; setMin(false); });
     $('dMini').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target === $('dMini')) setMin(false); });
@@ -4322,23 +4331,29 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   Array.prototype.forEach.call(document.querySelectorAll('#anPer button'), function(b){ b.addEventListener('click', function(){ anPer = b.getAttribute('data-p'); renderAnalysis(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#merchTabs button'), function(b){ b.addEventListener('click', function(){ anMerch = b.getAttribute('data-m'); renderAnalysis(); }); });
   $('balBtn').addEventListener('click', function(){ show('Accounts'); });
-  Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.addEventListener('click', function(){ view.lv = b.getAttribute('data-lv'); view.more = 0; if (view.lv === 'cat') view.flt = []; renderHome(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.addEventListener('click', function(){ view.lv = b.getAttribute('data-lv'); view.more = 0; renderHome(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#scopeSw button'), function(b){ b.addEventListener('click', function(){ view.sc = b.getAttribute('data-sc'); buzz(6); renderHome(); }); });
   $('fltBtn').addEventListener('click', function(){
     var r = range(view.per, view.off), sums = {};
     allOps().forEach(function(t){ if ((isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= r.s && t.date < r.e) sums[t.cat] = (sums[t.cat] || 0) + t.amt; });
-    var sel = (view.flt || []).slice();
-    dialog('Показать только', function(b, close){
+    var all = catList(view.kind).map(function(c){ return c.name; }), hid0 = hideOf(view.kind);
+    var sel = all.filter(function(n){ return hid0.indexOf(n) === -1; });
+    dialog('Что показывать', function(b, close){
+      var tg = mk('button', 'link fall'); tg.type = 'button'; b.appendChild(tg);
       var list = mk('div', 'flist'); b.appendChild(list);
+      var rows = [];
+      function sync(){ tg.textContent = sel.length === all.length ? 'Снять все' : 'Выбрать все'; rows.forEach(function(x){ x.p.classList.toggle('on', sel.indexOf(x.n) !== -1); x.p.setAttribute('aria-pressed', sel.indexOf(x.n) !== -1 ? 'true' : 'false'); });
+        go.disabled = !sel.length; go.textContent = !sel.length ? 'Отметьте хотя бы одну' : sel.length === all.length ? 'Показать все' : 'Показать · ' + sel.length + ' из ' + all.length; }
+      tg.addEventListener('click', function(){ sel = sel.length === all.length ? [] : all.slice(); buzz(4); sync(); });
       catList(view.kind).slice().sort(function(x, y){ return (sums[y.name] || 0) - (sums[x.name] || 0); }).forEach(function(c){
-        var p = mk('button', 'pick chk' + (sel.indexOf(c.name) !== -1 ? ' on' : '')); p.type = 'button'; p.appendChild(mk('span', 'box')); p.appendChild(icon(c, 'sm'));
+        var p = mk('button', 'pick chk'); p.type = 'button'; p.appendChild(mk('span', 'box')); p.appendChild(icon(c, 'sm'));
         var tt = mk('span', 'svt'); tt.appendChild(mk('b', null, c.name)); tt.appendChild(mk('small', null, sums[c.name] ? fmt(sums[c.name]) + ' ₸ за период' : 'нет операций')); p.appendChild(tt);
-        p.addEventListener('click', function(){ var i = sel.indexOf(c.name); if (i === -1) sel.push(c.name); else sel.splice(i, 1); p.classList.toggle('on', i === -1); buzz(4); go.textContent = sel.length ? 'Показать · ' + sel.length : 'Показать все'; });
-        list.appendChild(p);
+        p.addEventListener('click', function(){ var i = sel.indexOf(c.name); if (i === -1) sel.push(c.name); else sel.splice(i, 1); buzz(4); sync(); });
+        rows.push({p: p, n: c.name}); list.appendChild(p);
       });
-      var go = mk('button', 'btn wide', sel.length ? 'Показать · ' + sel.length : 'Показать все'); go.type = 'button';
-      go.addEventListener('click', function(){ view.flt = sel; if (sel.length) view.lv = 'feed'; view.more = 0; close(); renderHome(); });
-      b.appendChild(go);
+      var go = mk('button', 'btn wide'); go.type = 'button';
+      go.addEventListener('click', function(){ if (!sel.length) return; setHide(view.kind, all.filter(function(n){ return sel.indexOf(n) === -1; })); view.more = 0; close(); renderHome(); });
+      b.appendChild(go); sync();
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll('.kind button'), function(b){ b.addEventListener('click', function(){ view.kind = b.getAttribute('data-kind'); view.open = null; renderHome(); }); });
