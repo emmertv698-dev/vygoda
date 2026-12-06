@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кадастровый детектив · 1086 — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1a0e;--red:#8b1e14;--paper:#e9d9b4;--gold:#d9b46a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050302;overflow:hidden;font-family:'Old Standard TT',Georgia,'Times New Roman',serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font-family:inherit}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;overflow:hidden;background:#0b0805}
+
+/* ---------- комната ---------- */
+#room{position:absolute;left:0;top:0;width:1280px;height:380px;z-index:1;
+ background:
+  repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 48px),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 96px),
+  radial-gradient(ellipse 75% 130% at 10% 100%,#5c4024 0%,#2a1d10 45%,#110b06 100%)}
+#door{position:absolute;left:400px;top:34px;width:480px;height:360px;border-radius:240px 240px 0 0;overflow:hidden;
+ background:radial-gradient(circle at 78% 22%,#d8d2b0 0 14px,rgba(216,210,176,.15) 15px 40px,transparent 60px),
+  radial-gradient(circle at 20% 30%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 35% 15%,#fff6 0 1px,transparent 2px),
+  radial-gradient(circle at 60% 40%,#fff5 0 1px,transparent 2px),radial-gradient(circle at 48% 25%,#fff7 0 1px,transparent 2px),
+  linear-gradient(#0b1220,#18222e 65%,#2c2618);
+ box-shadow:inset 0 0 50px #000,0 0 0 16px #2b1f14,0 0 0 20px #100a05}
+#people{position:absolute;left:0;top:0;width:1280px;height:380px;z-index:2}
+.person{position:absolute;bottom:-30px;width:200px;height:320px;opacity:0;transform:translateY(50px);transition:opacity .9s,transform .9s;cursor:pointer;filter:drop-shadow(0 0 18px rgba(0,0,0,.8))}
+.person.in{opacity:1;transform:none}
+.bubble{position:absolute;bottom:250px;left:50%;transform:translateX(-50%);width:260px;background:#efe0bd;border:2px solid #5a3a1e;border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.3;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
+.bubble.on{opacity:1}
+
+/* ---------- стол ---------- */
+#desk{position:absolute;left:0;top:360px;width:1280px;height:360px;z-index:3;
+ background:repeating-linear-gradient(179deg,rgba(0,0,0,.09) 0 3px,transparent 3px 13px),
+  repeating-linear-gradient(181deg,rgba(255,220,160,.04) 0 2px,transparent 2px 29px),
+  linear-gradient(#6d4727,#3a2312);
+ box-shadow:0 -8px 22px rgba(0,0,0,.7)}
+#desk::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(#8a5c33,#5a3a1e);box-shadow:0 3px 6px rgba(0,0,0,.5)}
+#hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#e7cf9f;opacity:0;font-style:italic;font-size:15px;z-index:6;transition:opacity 1s;pointer-events:none}
+#cards{position:absolute;inset:0;z-index:4;pointer-events:none}
+.doc{position:absolute;width:150px;height:190px;padding:12px 12px;pointer-events:auto;cursor:grab;
+ background:radial-gradient(ellipse at 30% 20%,#f3e6c4,#dcc596 80%,#c9ad78);border-radius:3px;
+ box-shadow:2px 6px 14px rgba(0,0,0,.6);transform:rotate(var(--r,0deg));animation:drop .6s ease-out;touch-action:none}
+.doc:active{cursor:grabbing}
+.doc .t{font-weight:700;font-size:15px;line-height:1.15}
+.doc .s{font-size:12px;font-style:italic;opacity:.75;margin-top:4px}
+.doc .ln{position:absolute;left:12px;right:12px;top:78px;bottom:18px;background:repeating-linear-gradient(transparent 0 9px,rgba(60,35,15,.25) 9px 10px)}
+.doc.mapdoc{width:220px;height:160px}
+.doc.mapdoc .ln{background:none;top:54px}
+.doc.new::after{content:"новое";position:absolute;right:-8px;top:-10px;background:var(--red);color:#f3e6c4;font-size:12px;padding:2px 7px;border-radius:9px;animation:pulse 1.4s infinite}
+.doc .sealdot{position:absolute;right:14px;bottom:14px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c0392b,#6e1610)}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(calc(var(--r,0deg) - 12deg))}to{opacity:1}}
+@keyframes pulse{50%{opacity:.5}}
+
+/* ---------- свеча ---------- */
+#candle{position:absolute;left:60px;top:390px;width:110px;height:250px;z-index:5;pointer-events:none}
+#candle .dish{position:absolute;left:5px;bottom:0;width:100px;height:30px;border-radius:50%;background:radial-gradient(ellipse at 40% 30%,#b08a4a,#5a4120 70%);box-shadow:0 6px 10px rgba(0,0,0,.6)}
+#candle .wax{position:absolute;left:37px;bottom:18px;width:36px;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#d9c9a0,#f4ecd4 40%,#cbb88c);box-shadow:inset 0 6px 6px rgba(255,240,200,.6)}
+#candle .flame{position:absolute;left:45px;width:20px;height:44px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;
+ background:radial-gradient(ellipse at 50% 75%,#fff 0 18%,#ffe27a 35%,#ff9a2a 70%,rgba(255,80,0,0) 100%);
+ filter:blur(.5px);animation:flick .15s infinite alternate;transform-origin:50% 100%}
+#candle .wick{position:absolute;left:54px;width:2px;height:8px;background:#222}
+@keyframes flick{from{transform:scale(1,1) rotate(-1deg)}to{transform:scale(.94,1.06) rotate(1.5deg)}}
+#light{position:absolute;inset:0;z-index:7;pointer-events:none;--fy:420px;--dark:.35;
+ background:radial-gradient(circle at 115px var(--fy),rgba(255,200,110,.24),rgba(255,170,80,.07) 250px,transparent 500px),
+  radial-gradient(ellipse 120% 120% at 115px var(--fy),transparent 22%,rgba(0,0,0,var(--dark)) 85%);
+ animation:glow 2.3s infinite alternate}
+@keyframes glow{from{opacity:.93}to{opacity:1}}
+
+/* ---------- лоток с инструментами ---------- */
+#tray{position:absolute;right:20px;top:400px;width:150px;z-index:8;display:none;flex-direction:column;gap:14px}
+.tool{position:relative;height:84px;border:none;border-radius:8px;cursor:pointer;color:#f0dfb6;font-size:16px;text-align:left;padding:0 10px 0 64px;
+ background:linear-gradient(#5b3a1d,#3b2411);box-shadow:0 5px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,160,.2)}
+.tool:hover{filter:brightness(1.2)}
+.tool svg{position:absolute;left:10px;top:18px;width:46px;height:46px}
+.tool small{display:block;font-size:12px;opacity:.7;font-style:italic}
+.tool.used{opacity:.45}
+
+/* ---------- диалог ---------- */
+#dlg{position:absolute;left:250px;top:392px;width:780px;min-height:120px;z-index:20;display:none;cursor:pointer;
+ background:linear-gradient(#f1e3c0,#dcc596);border:3px solid #4a2e17;border-radius:6px;padding:16px 24px 30px;box-shadow:0 10px 30px rgba(0,0,0,.8);font-size:22px;line-height:1.4}
+#dlg .who{color:var(--red);font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+#dlg .who:empty{display:none}
+#dlg.narr .txt{font-style:italic}
+#dlg .nx{position:absolute;right:16px;bottom:6px;font-size:15px;opacity:.6;animation:pulse 1.2s infinite}
+
+/* ---------- общие оверлеи ---------- */
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;z-index:50}
+.ov.on{display:block}
+.page{position:absolute;left:140px;top:24px;width:1000px;height:672px;padding:30px 54px;overflow:auto;
+ background:radial-gradient(ellipse at 30% 20%,#f5e9c9,#e3cf9f 70%,#cdb07a);border-radius:4px;box-shadow:0 20px 60px #000;font-size:22px;line-height:1.6}
+.page h2{margin:0 0 4px;color:var(--red);font-size:30px;font-weight:700;letter-spacing:.02em}
+.page .small{font-size:16px;font-style:italic;opacity:.75;margin-top:0}
+.page p{margin:12px 0}
+.x{position:absolute;right:16px;top:12px;border:none;background:#4a2e17;color:#f0dfb6;font-size:16px;padding:8px 14px;border-radius:6px;cursor:pointer;z-index:2}
+.clue{cursor:pointer;border-radius:3px;transition:background .2s}
+.clue:hover{background:rgba(139,30,20,.14)}
+body.easy .clue:not(.got){background:rgba(230,180,40,.38)}
+.clue.got{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;background:none}
+.tip{font-size:15px;font-style:italic;opacity:.7;border-top:1px solid rgba(60,35,15,.3);margin-top:24px;padding-top:8px}
+
+/* карта */
+.page.mappage{padding:14px;display:flex;gap:14px}
+#mapwrap{width:780px;height:585px;flex:none;position:relative}
+#map{width:780px;height:585px;display:block;cursor:help}
+#map.rod{cursor:crosshair}
+#map [data-i]{cursor:pointer}
+#map.rod [data-i]{cursor:crosshair}
+#map [data-i]:hover{opacity:.75}
+#mapside{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:44px;font-size:16px;line-height:1.35}
+.mbtn{border:2px solid #4a2e17;background:#efe0bd;border-radius:6px;padding:9px 10px;font-size:16px;cursor:pointer;text-align:left}
+.mbtn.on{background:#4a2e17;color:#f0dfb6}
+#minfo{flex:1;background:rgba(255,250,235,.5);border:1px dashed rgba(60,35,15,.4);border-radius:6px;padding:10px;font-size:16px}
+
+/* записи */
+#notes .page{left:330px;width:620px;background:linear-gradient(90deg,#3b2411 0 14px,transparent 14px),radial-gradient(ellipse at 30% 20%,#f5e9c9,#e3cf9f 70%,#cdb07a)}
+#notes ol{padding-left:26px;font-size:19px;line-height:1.45}
+#notes li{margin:8px 0}
+
+/* приговор */
+#verdict .page{font-size:19px;line-height:1.4}
+.q{margin:14px 0 6px;font-weight:700;color:var(--red)}
+.opt{display:block;padding:7px 12px;margin:4px 0;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.opt:hover{background:rgba(139,30,20,.08)}
+.opt input{margin-right:10px;transform:scale(1.2)}
+.opt.sel{border-color:#8b1e14;background:rgba(139,30,20,.08)}
+#ev{max-height:220px;overflow:auto;border:1px dashed rgba(60,35,15,.4);border-radius:6px;padding:4px}
+.bigbtn{border:none;background:var(--red);color:#f6e7c4;font-size:22px;padding:12px 28px;border-radius:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.bigbtn:hover{filter:brightness(1.15)}
+.bigbtn.alt{background:#4a2e17}
+#vmsg{color:var(--red);font-style:italic;margin-left:14px}
+
+#stampfx{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;z-index:65;display:none;
+ background:radial-gradient(circle at 40% 35%,#d0412f,#7a1a10 70%,#4d0f08);box-shadow:0 0 0 10px rgba(122,26,16,.6),0 10px 40px #000;
+ color:#f3d9b0;font-size:30px;text-align:center;line-height:260px;font-weight:700;letter-spacing:.1em}
+#stampfx.go{display:block;animation:stamp .5s cubic-bezier(.3,1.6,.6,1)}
+@keyframes stamp{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* итог */
+#result .page{font-size:19px;line-height:1.5}
+.stars{font-size:46px;color:#a3241a;letter-spacing:6px}
+.rank{font-size:28px;font-weight:700}
+.truth{background:rgba(255,250,235,.55);border-left:4px solid var(--red);padding:8px 14px;margin:12px 0;font-size:17px}
+#share{width:100%;height:118px;font-family:inherit;font-size:17px;background:#fbf4e2;border:1px solid #8a6a40;border-radius:6px;padding:8px;resize:none}
+
+/* титульный экран */
+#title{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ecd9ad;
+ background:radial-gradient(circle at 50% 60%,rgba(255,170,70,.18),transparent 45%),#0a0704;text-align:center}
+#title h1{font-size:64px;margin:0;color:var(--gold);letter-spacing:.03em;text-shadow:0 0 30px rgba(255,170,60,.35)}
+#title .sub{font-size:22px;font-style:italic;opacity:.8;margin:6px 0 30px}
+#title .case{font-size:20px;margin-bottom:22px}
+.diffs{display:flex;gap:18px}
+.dbtn{width:260px;padding:16px;border:2px solid #7a5a32;border-radius:10px;background:rgba(60,38,18,.6);color:#f0dfb6;cursor:pointer;text-align:left;font-size:22px}
+.dbtn:hover{background:rgba(110,70,30,.7);border-color:var(--gold)}
+.dbtn small{display:block;font-size:15px;opacity:.75;margin-top:6px;line-height:1.35}
+#title .foot{position:absolute;bottom:18px;font-size:14px;opacity:.5}
+
+#toast{position:absolute;left:50%;top:18px;transform:translateX(-50%) translateY(-120px);z-index:90;max-width:900px;
+ background:#2b1a0e;color:#f0dfb6;border:2px solid var(--gold);border-radius:8px;padding:10px 18px;font-size:18px;transition:transform .35s;pointer-events:none}
+#toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room"><div id="door"></div><div id="people"></div></div>
+  <div id="desk"><div id="hint">Щёлкните по бумаге, чтобы прочесть · бумаги можно двигать по столу</div></div>
+  <div id="cards"></div>
+  <div id="candle"><div class="dish"></div><div class="wax"></div><div class="wick"></div><div class="flame"></div></div>
+  <div id="tray">
+    <button class="tool" id="bNotes"><svg viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="38" rx="3" fill="#7a2a1a"/><rect x="12" y="9" width="25" height="32" fill="#efe0bd"/><path d="M16 17h17M16 23h17M16 29h12" stroke="#5a3a1e" stroke-width="2"/></svg>Записи<small id="nCount">пусто</small></button>
+    <button class="tool" id="bBell"><svg viewBox="0 0 48 48"><path d="M24 6c-8 0-12 7-12 15v9l-4 6h32l-4-6v-9c0-8-4-15-12-15z" fill="#c9a24a" stroke="#6b4e1a" stroke-width="2"/><circle cx="24" cy="40" r="4" fill="#6b4e1a"/></svg>Колокольчик<small>позвать свидетеля</small></button>
+    <button class="tool" id="bVerdict"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#a3241a" stroke="#5e120b" stroke-width="3"/><path d="M17 24l5 5 9-11" stroke="#f3d9b0" stroke-width="3" fill="none"/></svg>Приговор<small>скрепить печатью</small></button>
+  </div>
+  <div id="light"></div>
+  <div id="dlg"><div class="who"></div><div class="txt"></div><div class="nx">щёлкните ▸</div></div>
+
+  <div id="reader" class="ov"><div class="page" id="rpage"></div></div>
+  <div id="notes" class="ov"><div class="page"><button class="x" id="xNotes">✕ Закрыть</button><h2>Ваши записи</h2><p class="small">Сюда ложится всё, что вы подчеркнули в бумагах, нашли на чертеже и намерили шестом.</p><ol id="nlist"></ol></div></div>
+  <div id="verdict" class="ov"><div class="page" id="vpage"></div></div>
+  <div id="stampfx">ПРИГОВОР</div>
+  <div id="result" class="ov"><div class="page" id="respage"></div></div>
+
+  <div id="title">
+    <h1>Кадастровый детектив</h1>
+    <div class="sub">Англия · лето Господне 1086 · писец королевских комиссаров</div>
+    <div class="case">Дело №1 — «Ручей, что ушёл»</div>
+    <div class="diffs">
+      <button class="dbtn" data-d="easy">Писец<small>Свеча горит долго. Важные слова подсвечены.</small></button>
+      <button class="dbtn" data-d="normal">Землемер<small>Обычная свеча. Подсказок нет.</small></button>
+      <button class="dbtn" data-d="hard">Королевский комиссар<small>Короткая свеча. На чертеже меньше подписей.</small></button>
+    </div>
+    <div class="foot">Прототип одного дела · около 10 минут · лучше со звуком</div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= основа ================= */
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+let scale=1;
+function fit(){scale=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${scale})`}
+addEventListener('resize',fit);fit();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+/* ================= звук (синтез, без файлов) ================= */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,dur,type='sine',vol=.2,delay=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;const t=a.currentTime+delay;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function noise(dur,vol=.3,freq=800,q=1){const a=ac();if(!a)return;const len=Math.floor(a.sampleRate*dur);const b=a.createBuffer(1,len,a.sampleRate);const d=b.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
+ const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
+const sfx={
+ bell(){[880,1318,2210].forEach((f,i)=>tone(f,1.8-i*.4,'sine',.16/(i+1)))},
+ quill(){noise(.12,.25,4200,2);setTimeout(()=>noise(.18,.2,3600,2),110)},
+ stamp(){tone(65,.4,'sine',.7);noise(.18,.6,260,.7)},
+ paper(){noise(.2,.18,1900,.7)},
+ step(){noise(.09,.25,180,1);setTimeout(()=>noise(.09,.22,170,1),380)}};
+
+/* ================= данные дела ================= */
+const DIFF={
+ easy:{name:'Писец',candle:900,labels:true},
+ normal:{name:'Землемер',candle:540,labels:true},
+ hard:{name:'Королевский комиссар',candle:330,labels:false}};
+
+// w: 1 — довод по делу, 0 — нейтрально, -1 — к делу не относится / ложь
+const FACTS={
+ w_old:{t:'Вульфрик: камни стояли у сухой ложбины, их ставил его отец',w:0,src:'Челобитная'},
+ w_moved:{t:'Вульфрик: на Михайлов день люди Ральфа перенесли камни к ручью',w:0,src:'Челобитная'},
+ cow:{t:'Вульфрик: корова Ральфа топчет его луг',w:-1,src:'Челобитная'},
+ ch12:{t:'Грамота 1042 г.: от великого дуба — 12 шестов на юг до ручья',w:1,src:'Грамота'},
+ chcross:{t:'Грамота: вдоль ручья на восток — до каменного креста',w:0,src:'Грамота'},
+ seal:{t:'На грамоте 1042 г. — печать: щит в сине-золотую клетку',w:0,src:'Грамота'},
+ r_lord:{t:'Ральф: милорд де Варенн пришёл с Завоевателем в 1066-м, его щит — сине-золотой',w:0,src:'Слова Ральфа'},
+ r_always:{t:'Ральф: ручей течёт там, где тёк всегда',w:-1,src:'Слова Ральфа'},
+ r_stones:{t:'Ральф: камни всегда стояли у ручья',w:-1,src:'Слова Ральфа'},
+ debt:{t:'Ральф: Вульфрик должен милорду две меры ячменя',w:-1,src:'Слова Ральфа'},
+ m_old:{t:'',w:1,src:'Замер шестом'},
+ m_new:{t:'',w:1,src:'Замер шестом'},
+ fresh:{t:'Камни у ручья стоят в свежевскопанной земле',w:1,src:'Чертёж'},
+ holes:{t:'Вдоль сухой ложбины — недавние ямы от вынутых камней',w:1,src:'Чертёж'},
+ gravel:{t:'На дне сухой ложбины — речная галька',w:1,src:'Чертёж'},
+ willows:{t:'Ивы у нынешнего ручья молодые — лет двадцать',w:1,src:'Чертёж'},
+ crossmeet:{t:'У каменного креста ложбина и ручей сходятся',w:0,src:'Чертёж'},
+ hill:{t:'Пашня милорда огибает холм',w:-1,src:'Чертёж'},
+ flood:{t:'Эдгита: в зиму 1066 г. великая вода увела ручей южнее',w:1,src:'Слова Эдгиты'},
+ hollow:{t:'Эдгита: сухая ложбина — старое русло ручья',w:1,src:'Слова Эдгиты'},
+ e_stones:{t:'Эдгита: видела, как Эльфред ставил камни у ложбины',w:1,src:'Слова Эдгиты'}};
+
+const C=(f,txt)=>`<span class="clue" data-f="${f}">${txt}</span>`;
+const DOCS={
+ petition:{title:'Челобитная Вульфрика',sub:'писано отцом Эльфриком',pos:[250,410,-4],html:`
+  <h2>Челобитная</h2><p class="small">Милостивым господам комиссарам короля Вильгельма — от Вульфрика, сына Эльфреда, из Эшби.</p>
+  <p>Держу я луг у ручья, как держал его отец мой при короле Эдуарде. ${C('w_old','Межевые камни стояли у сухой ложбины — отец мой сам ставил их с соседями.')}</p>
+  <p>Ныне же, ${C('w_moved','на Михайлов день, люди Ральфа-старосты выкопали камни и перетащили к самому ручью')}, и тем взяли полосу луга моего, а сено с неё свезли на двор милорда.</p>
+  <p>Да и прежде того ${C('cow','корова Ральфа не раз топтала мой луг')}, о чём знают все соседи.</p>
+  <p>Прошу правды. За неграмотного Вульфрика руку приложил отец Эльфрик, священник. ✠</p>`},
+ charter:{title:'Грамота о межах',sub:'1042 год, при короле Эдуарде',pos:[430,398,3],seal:true,html:`
+  <h2>Грамота о межах земли при Эшби</h2><p class="small">Переложено с английской речи на простой язык.</p>
+  <p>Се межи земли, что король Эдуард дал тану Леофвину при Эшби:</p>
+  <p>${C('ch12','От великого дуба — двенадцать шестов на юг, до ручья;')} ${C('chcross','оттуда вдоль ручья на восток — до каменного креста;')} от креста на север — до старой канавы; и вдоль канавы на запад — назад к дубу.</p>
+  <p>Писано в лето Господне 1042-е, при короле Эдуарде. Свидетели: Леофвин, Эльфред, Годрик.</p>
+  <p style="margin-top:40px">${C('seal','Внизу — восковая печать: щит в сине-золотую клетку.')}</p>`},
+ ralph:{title:'Слова Ральфа',sub:'записано вами',pos:[600,414,-2],html:`
+  <h2>Слова Ральфа, старосты</h2><p class="small">Записано вами со слов, при свече.</p>
+  <p>«Я — Ральф, староста милорда Вильгельма де Варенна. ${C('r_lord','Милорд пришёл в Англию с самим Завоевателем, в лето 1066-е, и его сине-золотой щит знают от Льюиса до Йорка.')} Король дал ему землю тана Леофвина со всеми межами.</p>
+  <p>Вот грамота — подлинник, из сундука милорда. Там ясно сказано: до ручья. ${C('r_always','А ручей — вот он, течёт, где тёк всегда.')}</p>
+  <p>${C('r_stones','Камни всегда стояли у ручья')}, сакс врёт. ${C('debt','Он и милорду должен две меры ячменя')} — вот и злобится.»</p>`},
+ map:{title:'Чертёж земли Эшби',sub:'снят днём вашим помощником',pos:[770,404,2],map:true},
+ edith:{title:'Слова Эдгиты',sub:'записано вами',pos:[330,520,5],html:`
+  <h2>Слова Эдгиты, вдовы</h2><p class="small">Записано вами со слов, при свече.</p>
+  <p>«Стара я, господин, зубов нет, а память есть.</p>
+  <p>${C('flood','В ту зиму, как пал король Гарольд, была великая вода. Ручей вышел из берегов, а как вода сошла — тёк уже южнее.')}</p>
+  <p>${C('hollow','А старое русло высохло — то и есть ложбина.')} Мы, девки, там лён мочили, пока вода стояла.</p>
+  <p>${C('e_stones','Камни Эльфред ставил у ложбины, с соседями. Я сама видела — пиво потом пили.')}»</p>`}};
+
+const LINES={
+ wulfric:['Луг кормит мою корову и троих детей, господин.','Отец ставил те камни. Я мальчишкой был — помню.','Спросите старую Эдгиту, она всё помнит.'],
+ ralph:['Не тяните, писец. Милорд не любит ждать.','Грамота — вот она. Чего тут ещё читать?','Сакс он и есть сакс.'],
+ edith:['Ложбина та — старый ручей, говорю же.','Ральф, а ну не зыркай на меня.']};
+
+/* ================= персонажи (рисуем SVG) ================= */
+function figure(id,o){
+ const shade=`<linearGradient id="sh_${id}" x1="0" x2="1"><stop offset=".15" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`;
+ const body='M58 150 Q100 128 142 150 L170 330 L30 330 Z';
+ let s=`<svg viewBox="0 0 200 320" width="200" height="320"><defs>${shade}</defs>`;
+ s+=`<path d="M40 175 Q30 250 36 310 L54 310 Q52 240 62 170 Z" fill="${o.tunic}"/><path d="M160 175 Q170 250 164 310 L146 310 Q148 240 138 170 Z" fill="${o.tunic}"/>`;
+ s+=`<path d="${body}" fill="${o.tunic}"/>`;
+ if(o.belt)s+=`<rect x="44" y="232" width="112" height="10" fill="${o.belt}"/><rect x="94" y="230" width="12" height="14" fill="#c9a24a"/>`;
+ if(o.trim)s+=`<path d="M78 140 L100 175 L122 140" stroke="${o.trim}" stroke-width="5" fill="none"/>`;
+ if(o.shawl)s+=`<path d="M52 82 Q100 30 148 82 L156 175 Q100 150 44 175 Z" fill="${o.shawl}"/>`;
+ if(o.hood)s+=`<path d="M60 96 Q100 30 140 96 L150 150 Q100 128 50 150 Z" fill="${o.hood}"/>`;
+ s+=`<ellipse cx="100" cy="102" rx="25" ry="31" fill="${o.skin}"/>`;
+ if(o.hair)s+=`<path d="M74 96 Q78 62 100 64 Q124 62 127 96 Q120 78 100 78 Q82 78 74 96Z" fill="${o.hair}"/>`;
+ if(o.beard)s+=`<path d="M77 108 Q80 140 100 142 Q120 140 123 108 Q112 124 100 124 Q88 124 77 108Z" fill="${o.beard}"/>`;
+ if(o.wimple)s+=`<path d="M76 88 Q100 66 124 88 L126 100 Q100 84 74 100Z" fill="${o.wimple}"/>`;
+ s+=`<ellipse cx="90" cy="100" rx="2.6" ry="2" fill="#1a1008"/><ellipse cx="110" cy="100" rx="2.6" ry="2" fill="#1a1008"/>`;
+ s+=`<path d="M84 ${o.brow||93} l10 1 M106 ${(o.brow||93)+1} l10 -1" stroke="#2a1a0e" stroke-width="2"/><path d="M93 118 q7 ${o.smile||2} 14 0" stroke="#3a1a10" stroke-width="2" fill="none"/>`;
+ s+=`<path d="${body}" fill="url(#sh_${id})"/><ellipse cx="100" cy="102" rx="25" ry="31" fill="url(#sh_${id})"/></svg>`;
+ return s;
+}
+const PEOPLE={
+ wulfric:{x:470,svg:figure('w',{tunic:'#6b5435',hood:'#4e3b22',skin:'#d9a982',beard:'#8a6a3a',brow:92,smile:-3})},
+ ralph:{x:650,svg:figure('r',{tunic:'#5c1f1a',trim:'#c9a24a',belt:'#2a1a0e',skin:'#e0b08a',hair:'#2b1a10',beard:'#2b1a10',brow:95,smile:4})},
+ edith:{x:330,svg:figure('e',{tunic:'#4a4a44',shawl:'#6a6a5e',wimple:'#cfc8b4',skin:'#d8b096',brow:93,smile:3})}};
+for(const id in PEOPLE){
+ const p=document.createElement('div');p.className='person';p.id='p-'+id;p.style.left=PEOPLE[id].x+'px';
+ p.innerHTML=PEOPLE[id].svg+'<div class="bubble"></div>';p._i=0;
+ p.onclick=()=>{if(!S||S.phase!=='desk')return;const b=p.querySelector('.bubble');b.textContent=LINES[id][p._i++%LINES[id].length];b.classList.add('on');clearTimeout(p._t);p._t=setTimeout(()=>b.classList.remove('on'),2800)};
+ $('#people').appendChild(p);
+}
+function showPerson(id){$('#p-'+id).classList.add('in');sfx.step()}
+
+/* ================= состояние ================= */
+let S=null;
+function start(d){
+ S={diff:d,cfg:DIFF[d],facts:{},order:[],phase:'talk',left:DIFF[d].candle,max:DIFF[d].candle,bell:false,measures:[],tool:'look',docOpen:null};
+ document.body.className=d;
+ $('#title').style.display='none';
+ ac();intro();
+}
+document.querySelectorAll('.dbtn').forEach(b=>b.onclick=()=>start(b.dataset.d));
+
+/* ================= диалоги ================= */
+let dlgState=null;
+function say(who,text){
+ return new Promise(res=>{
+  const d=$('#dlg');d.style.display='block';d.classList.toggle('narr',!who);
+  d.querySelector('.who').textContent=who;const el=d.querySelector('.txt');el.textContent='';
+  let i=0;const st={done:false,res,timer:null};dlgState=st;
+  st.timer=setInterval(()=>{i+=2;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(st.timer);st.done=true}},22);
+  st.finish=()=>{clearInterval(st.timer);el.textContent=text;st.done=true};
+ });
+}
+function dlgClick(){const st=dlgState;if(!st)return;if(!st.done){st.finish();return}dlgState=null;$('#dlg').style.display='none';st.res()}
+$('#dlg').onclick=dlgClick;
+addEventListener('keydown',e=>{
+ if((e.key===' '||e.key==='Enter')&&dlgState){e.preventDefault();dlgClick()}
+ if(e.key==='Escape'){closeReader();$('#notes').classList.remove('on')}
+});
+
+let toastT;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+
+/* ================= сценарий ================= */
+async function intro(){
+ await say('','Англия, лето Господне 1086-е. Двадцать лет минуло с тех пор, как герцог Вильгельм пришёл из Нормандии и взял английскую корону.');
+ await say('','Ныне король велел описать всю страну: каждую гайду земли, каждый плуг, каждую свинью. Вы — писец королевских комиссаров. Деревня Эшби. Ночь. Свеча.');
+ showPerson('wulfric');await wait(700);
+ await say('Вульфрик','Господин писец… Я Вульфрик, сын Эльфреда. Луг у ручья — наш, со времён доброго короля Эдуарда.');
+ await say('Вульфрик','На Михайлов день люди старосты выкопали межевые камни и перетащили к самому ручью. Полоса луга — пропала!');
+ await say('Вульфрик','Отец Эльфрик записал мою жалобу. Вот, возьмите.');addDoc('petition');
+ showPerson('ralph');await wait(700);
+ await say('Ральф','Ральф, староста милорда де Варенна. Этот сакс морочит вам голову, писец.');
+ await say('Ральф','Вот грамота — подлинник, из сундука милорда. Сказано ясно: «до ручья». Где ручей — там и межа.');addDoc('charter');addDoc('ralph');
+ await say('','Днём ваш помощник обошёл спорную землю и снял чертёж.');addDoc('map');
+ await say('','Читайте бумаги и щёлкайте по важным словам — они лягут в записи. На чертеже есть мерный шест: 1 шест = 16½ футов, около 5 метров.');
+ await say('','Колокольчик позовёт свидетеля — но разговор съест часть свечи. Когда будете готовы, скрепите приговор печатью. Пока свеча горит.');
+ $('#tray').style.display='flex';$('#hint').style.opacity=.7;
+ S.phase='desk';
+}
+async function ringBell(){
+ if(!S||S.phase!=='desk')return;
+ if(S.bell){toast('Эдгита уже рассказала всё, что помнит');return}
+ S.bell=true;$('#bBell').classList.add('used');closeReader();$('#notes').classList.remove('on');
+ S.phase='talk';sfx.bell();S.left=Math.max(5,S.left-60);renderCandle();
+ await wait(1200);showPerson('edith');await wait(700);
+ await say('Эдгита','Звали, господин? Я Эдгита, вдова. Старше меня в Эшби разве что дуб.');
+ await say('Ральф','Старуха из ума выжила, писец. Нечего её слушать.');
+ await say('Эдгита','Помолчи, Ральф. Я тебя без штанов помню.');
+ await say('Эдгита','Спрашивайте, господин. Расскажу, что видела своими глазами.');addDoc('edith');
+ S.phase='desk';
+}
+async function candleOut(){
+ S.phase='talk';closeReader();$('#notes').classList.remove('on');
+ await say('','Свеча догорает. Ральф зевает, Вульфрик мнёт шапку в руках. Решать нужно сейчас.');
+ openVerdict(true);
+}
+
+/* ================= бумаги на столе ================= */
+let zTop=10;
+function addDoc(id){
+ const d=DOCS[id];const el=document.createElement('div');
+ el.className='doc new'+(d.map?' mapdoc':'');el.style.left=d.pos[0]+'px';el.style.top=d.pos[1]+'px';el.style.setProperty('--r',d.pos[2]+'deg');el.style.zIndex=++zTop;
+ el.innerHTML=`<div class="t">${d.title}</div><div class="s">${d.sub}</div><div class="ln">${d.map?mini():''}</div>${d.seal?'<div class="sealdot"></div>':''}`;
+ sfx.paper();
+ let sx,sy,ox,oy,moved=false,down=false;
+ el.addEventListener('pointerdown',e=>{down=true;el.setPointerCapture(e.pointerId);sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;moved=false;el.style.zIndex=++zTop});
+ el.addEventListener('pointermove',e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+  if(moved){el.style.left=clamp(ox+dx,180,1120-el.offsetWidth)+'px';el.style.top=clamp(oy+dy,372,700-el.offsetHeight*.5)+'px'}});
+ el.addEventListener('pointerup',()=>{if(!down)return;down=false;if(!moved&&S.phase==='desk'){el.classList.remove('new');openDoc(id)}});
+ $('#cards').appendChild(el);
+}
+function mini(){return `<svg viewBox="0 0 200 100" width="196" height="96"><path d="M0 40 Q60 45 80 85 T200 60" stroke="#5f7f8c" stroke-width="4" fill="none"/><path d="M20 35 Q70 50 200 60" stroke="#8a7a5a" stroke-width="3" stroke-dasharray="5 4" fill="none"/><circle cx="55" cy="12" r="9" fill="#5d6b32"/></svg>`}
+
+/* ================= чтение бумаг ================= */
+function openDoc(id){
+ if(!S||S.phase!=='desk')return;
+ const d=DOCS[id];const pg=$('#rpage');S.docOpen=id;sfx.paper();
+ if(d.map){pg.className='page mappage';buildMap(pg)}
+ else{
+  pg.className='page';
+  pg.innerHTML=`<button class="x">✕ Отложить</button>${d.html}<div class="tip">Щёлкните по фразе, которая может пригодиться в приговоре, — она ляжет в записи.</div>`;
+  pg.querySelectorAll('.clue').forEach(c=>{
+   if(S.facts[c.dataset.f])c.classList.add('got');
+   c.onclick=()=>{if(addFact(c.dataset.f))c.classList.add('got')};
+  });
+ }
+ pg.querySelector('.x').onclick=closeReader;
+ $('#reader').classList.add('on');
+}
+function closeReader(){$('#reader').classList.remove('on');if(S)S.docOpen=null}
+
+function addFact(id,text){
+ if(S.facts[id]){toast('Это уже в ваших записях');return false}
+ const f={...FACTS[id]};if(text)f.t=text;S.facts[id]=f;S.order.push(id);
+ sfx.quill();toast('✒ В записях: '+f.t);
+ $('#nCount').textContent=S.order.length+' '+plural(S.order.length,'запись','записи','записей');
+ return true;
+}
+function plural(n,a,b,c){const m=n%10,h=n%100;if(m===1&&h!==11)return a;if(m>=2&&m<=4&&(h<12||h>14))return b;return c}
+function openNotes(){
+ if(!S||S.phase!=='desk')return;
+ $('#nlist').innerHTML=S.order.length?S.order.map(id=>`<li>${S.facts[id].t} <i style="opacity:.6;font-size:15px">— ${S.facts[id].src}</i></li>`).join(''):'<p><i>Пока пусто. Читайте бумаги и осматривайте чертёж.</i></p>';
+ $('#notes').classList.add('on');
+}
+$('#xNotes').onclick=()=>$('#notes').classList.remove('on');
+$('#bNotes').onclick=openNotes;
+$('#bBell').onclick=ringBell;
+$('#bVerdict').onclick=()=>{if(S&&S.phase==='desk')openVerdict(false)};
+
+/* ================= чертёж (рельеф, русла, межи) ================= */
+const PER=20; // пикселей чертежа в одном шесте
+function cat(cp,n=14){const out=[];for(let i=0;i<cp.length-1;i++){const p0=cp[i-1]||cp[i],p1=cp[i],p2=cp[i+1],p3=cp[i+2]||cp[i+1];
+ for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;out.push([0,1].map(j=>.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
+ out.push(cp[cp.length-1]);return out}
+const OAK=[220,112],CROSS=[700,420];
+const BROOK=cat([[-10,286],[60,300],[140,410],[220,485],[350,505],[500,482],[620,442],[700,420],[810,396]]);
+const HOLLOW=cat([[60,300],[140,338],[220,352],[400,362],[560,384],[700,420]]);
+const DITCH=cat([[220,100],[330,92],[480,101],[600,88],[700,92]]);
+const P=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const D=a=>'M'+a.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+function nearest(pt,line){let best=1e9,bp=null;for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1];const dx=b[0]-a[0],dy=b[1]-a[1];
+ const t=clamp(((pt[0]-a[0])*dx+(pt[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);const q=[a[0]+t*dx,a[1]+t*dy];const d=dist(pt,q);if(d<best){best=d;bp=q}}return{d:best,p:bp}}
+function at(line,x){let b=line[0];for(const p of line)if(Math.abs(p[0]-x)<Math.abs(b[0]-x))b=p;return b}
+
+const INSPECT={
+ oak:{t:'Великий дуб. Ему лет триста. От него ведёт счёт грамота.'},
+ stones:{t:'Межевые камни у ручья. Земля вокруг рыхлая, трава ещё не взялась — их поставили недавно.',f:'fresh'},
+ holes:{t:'Ямы вдоль ложбины, оплывшие от дождя. Ещё этим летом здесь что-то стояло.',f:'holes'},
+ hollow:{t:'Сухая ложбина. На дне — окатанная речная галька, как в ручье.',f:'gravel'},
+ brook:{t:'Ручей. Берега подмыты, ивы по ним молодые — лет двадцать, не больше.',f:'willows'},
+ cross:{t:'Каменный крест, весь во мху. Здесь ложбина и ручей сходятся.',f:'crossmeet'},
+ hill:{t:'Пологий холм. Пашня милорда огибает его.',f:'hill'},
+ hut:{t:'Двор Вульфрика. Дымок из-под крыши, лает собака.'},
+ village:{t:'Эшби: церковь, восемь дворов, мельница на ручье.'},
+ ditch:{t:'Старая канава — северная межа. О ней спора нет.'}};
+
+function tree(x,y,r,c='#5d6b32'){return `<g><rect x="${x-2}" y="${y}" width="4" height="${r}" fill="#5a3a1e"/><circle cx="${x}" cy="${y-r*.2}" r="${r}" fill="${c}" fill-opacity=".55" stroke="#3d4a20" stroke-width="1.2"/></g>`}
+function house(x,y,church){return `<g><rect x="${x}" y="${y}" width="${church?26:18}" height="14" fill="#cdb48a" stroke="#5a3a1e"/><path d="M${x-3} ${y} L${x+(church?13:9)} ${y-11} L${x+(church?29:21)} ${y}Z" fill="#8a6a3a" stroke="#5a3a1e"/>${church?`<path d="M${x+13} ${y-24} v12 M${x+9} ${y-20} h8" stroke="#5a3a1e" stroke-width="2"/>`:''}</g>`}
+
+function buildMap(pg){
+ const lab=S.cfg.labels;
+ const fieldPoly=[...DITCH,...HOLLOW.filter(p=>p[0]>=220).reverse()];
+ const meadow=[...HOLLOW,...BROOK.filter(p=>p[0]>=60&&p[0]<=700).reverse()];
+ let s=`<svg id="map" viewBox="0 0 800 600"><defs>
+  <pattern id="fur" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5H9" stroke="#7a5a32" stroke-opacity=".35" stroke-width="1.3"/></pattern>
+  <pattern id="fur2" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M4.5 0V9" stroke="#7a5a32" stroke-opacity=".35" stroke-width="1.3"/></pattern>
+  <pattern id="grass" width="24" height="18" patternUnits="userSpaceOnUse"><path d="M4 13l3-6 3 6M15 7l2-4 2 4" fill="none" stroke="#5d7a3a" stroke-opacity=".55"/></pattern>
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+  <clipPath id="fclip"><polygon points="${P(fieldPoly)}"/></clipPath></defs>
+ <rect width="800" height="600" fill="#ecdcb2" fill-opacity=".5"/>
+ <g filter="url(#rough)">
+  <polygon points="${P(meadow)}" fill="#8aa050" fill-opacity=".22"/><polygon points="${P(meadow)}" fill="url(#grass)"/>
+  <g clip-path="url(#fclip)"><rect x="200" y="80" width="262" height="360" fill="url(#fur)"/><rect x="462" y="80" width="260" height="360" fill="url(#fur2)"/></g>
+  <polygon points="${P(fieldPoly)}" fill="none" stroke="#7a5a32" stroke-width="1.5" stroke-opacity=".6"/>
+  <g data-i="hill"><ellipse cx="575" cy="225" rx="95" ry="58" fill="#e6d3a6" stroke="#7a5a32" stroke-dasharray="3 3"/><ellipse cx="578" cy="222" rx="62" ry="36" fill="none" stroke="#7a5a32" stroke-dasharray="3 3"/><ellipse cx="582" cy="219" rx="30" ry="16" fill="none" stroke="#7a5a32" stroke-dasharray="3 3"/></g>
+  <path d="${D(DITCH)}" fill="none" stroke="#5a3a1e" stroke-width="5"/><path d="${D(DITCH)}" fill="none" stroke="#ecdcb2" stroke-width="2"/>
+  <path d="M700 92 L700 420" stroke="#4d6a2a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path d="${D(HOLLOW)}" fill="none" stroke="#8a7a5a" stroke-width="12" stroke-opacity=".3" stroke-linecap="round"/>
+  <path d="${D(HOLLOW)}" fill="none" stroke="#6b5a3a" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <path d="${D(BROOK)}" fill="none" stroke="#56788a" stroke-width="11" stroke-linecap="round"/>
+  <path d="${D(BROOK)}" fill="none" stroke="#a7c2c9" stroke-width="4"/>`;
+ // ивы вдоль ручья
+ for(const x of [260,320,420,470,580,640]){const p=at(BROOK,x);s+=`<path d="M${p[0]} ${p[1]-12} v-10 M${p[0]} ${p[1]-22} q-6 4 -7 10 M${p[0]} ${p[1]-22} q6 4 7 10" stroke="#4d6a2a" stroke-width="1.5" fill="none"/>`}
+ // деревня, двор, мельница, деревья
+ s+=`<g data-i="village"><rect x="25" y="125" width="150" height="120" fill="transparent"/>${house(40,160)}${house(80,148,true)}${house(120,178)}${house(52,200)}${house(100,214)}${house(140,140)}</g>`;
+ s+=`<g data-i="hut"><rect x="395" y="530" width="80" height="50" fill="transparent"/>${house(415,555)}<path d="M400 585 h80" stroke="#7a5a32" stroke-dasharray="4 3"/></g>`;
+ s+=`<circle cx="770" cy="392" r="11" fill="none" stroke="#5a3a1e" stroke-width="2"/><path d="M770 381v22M759 392h22" stroke="#5a3a1e"/>`;
+ s+=tree(140,520,12)+tree(600,540,14)+tree(680,560,10)+tree(40,420,11)+tree(330,40,10)+tree(760,250,12)+tree(750,150,9);
+ s+=`</g>`;
+ // кликабельные линии (широкие невидимые)
+ s+=`<path d="${D(DITCH)}" stroke="transparent" stroke-width="18" fill="none" data-i="ditch" pointer-events="stroke"/>
+  <path d="${D(HOLLOW)}" stroke="transparent" stroke-width="20" fill="none" data-i="hollow" pointer-events="stroke"/>
+  <path d="${D(BROOK)}" stroke="transparent" stroke-width="20" fill="none" data-i="brook" pointer-events="stroke"/>`;
+ // камни у ручья и ямы у ложбины
+ let st='',ho='';
+ for(const x of [205,350,520]){const b=at(BROOK,x);st+=`<path d="M${b[0]-6} ${b[1]-12} l5 -9 l8 2 l2 8 z" fill="#9a9488" stroke="#3a3a3a"/><path d="M${b[0]-10} ${b[1]-10} q10 6 20 0" stroke="#6b4a22" stroke-width="2" fill="none"/>`;
+  const h=at(HOLLOW,x);ho+=`<ellipse cx="${h[0]}" cy="${h[1]-10}" rx="6" ry="3.5" fill="#3a2a18"/>`}
+ s+=`<g data-i="stones">${st}${[205,350,520].map(x=>{const b=at(BROOK,x);return `<circle cx="${b[0]}" cy="${b[1]-14}" r="15" fill="transparent"/>`}).join('')}</g>`;
+ s+=`<g data-i="holes">${ho}${[205,350,520].map(x=>{const h=at(HOLLOW,x);return `<circle cx="${h[0]}" cy="${h[1]-10}" r="13" fill="transparent"/>`}).join('')}</g>`;
+ // дуб и крест
+ s+=`<g data-i="oak"><rect x="${OAK[0]-3}" y="${OAK[1]-16}" width="6" height="18" fill="#5a3a1e"/><circle cx="${OAK[0]}" cy="${OAK[1]-26}" r="17" fill="#4d5e25" fill-opacity=".8" stroke="#2f3a14" stroke-width="1.5"/><circle cx="${OAK[0]-10}" cy="${OAK[1]-18}" r="9" fill="#4d5e25" fill-opacity=".8"/><circle cx="${OAK[0]+11}" cy="${OAK[1]-18}" r="9" fill="#4d5e25" fill-opacity=".8"/><circle cx="${OAK[0]}" cy="${OAK[1]}" r="4" fill="#a3241a"/></g>`;
+ s+=`<g data-i="cross"><path d="M${CROSS[0]} ${CROSS[1]-4} v-24 M${CROSS[0]-8} ${CROSS[1]-20} h16" stroke="#4a4a44" stroke-width="5"/><circle cx="${CROSS[0]}" cy="${CROSS[1]-14}" r="16" fill="transparent"/></g>`;
+ // подписи
+ const L=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-size="15" font-style="italic" fill="#4a2e17" ${o}>${t}</text>`;
+ s+=`<g pointer-events="none" font-family="Old Standard TT,Georgia,serif">
+  ${L(236,108,'Великий дуб')}${L(340,82,'старая канава')}${L(708,250,'изгородь','transform="rotate(90 708 250)"')}
+  ${L(300,215,'пашня милорда')}${L(548,300,'холм')}${L(430,442,'луг')}${L(265,530,'ручей')}${L(640,410,'крест','text-anchor="end"')}${L(60,120,'Эшби')}${L(408,600-4,'двор Вульфрика')}
+  ${lab?L(300,343,'сухая ложбина','transform="rotate(4 300 343)"'):''}
+  <g transform="translate(745 505)"><path d="M0 -26 L7 0 L0 -6 L-7 0Z" fill="#4a2e17"/><text y="-30" text-anchor="middle" font-size="14" fill="#4a2e17">С</text></g>
+  <rect x="14" y="14" width="190" height="44" fill="#f1e3c0" stroke="#4a2e17"/><text x="24" y="42" font-size="18" fill="#4a2e17" font-weight="700">Эшби · чертёж</text>
+  ${lab?`<g transform="translate(24 572)"><path d="M0 0h100" stroke="#4a2e17" stroke-width="3"/><path d="M0 -5v10M20 -3v6M40 -3v6M60 -3v6M80 -3v6M100 -5v10" stroke="#4a2e17"/><text y="-9" font-size="13" fill="#4a2e17">5 шестов</text></g>`:''}
+ </g>
+ <g id="mlayer"></g><g id="mprev"></g></svg>`;
+ pg.innerHTML=`<button class="x">✕ Отложить</button><div id="mapwrap">${s}</div>
+  <div id="mapside"><b style="font-size:19px">Инструменты</b>
+   <button class="mbtn" data-t="look">🔍 Осмотр — щёлкайте по чертежу</button>
+   <button class="mbtn" data-t="rod">📏 Мерный шест — два щелчка: начало и конец</button>
+   <button class="mbtn" data-t="clear">Стереть замеры</button>
+   <div id="minfo">Осмотрите дуб, ручей, камни, ложбину. Грамота ведёт счёт от дуба.</div></div>`;
+ const svg=pg.querySelector('#map');
+ pg.querySelectorAll('.mbtn').forEach(b=>b.onclick=()=>{
+  if(b.dataset.t==='clear'){S.measures=[];renderMeasures();info('Замеры стёрты.');return}
+  S.tool=b.dataset.t;rodA=null;$('#mprev').innerHTML='';syncTools()});
+ syncTools();renderMeasures();
+ svg.addEventListener('click',e=>mapClick(e,svg));
+ svg.addEventListener('pointermove',e=>{if(S.tool!=='rod'||!rodA)return;const b=snap(svgPt(svg,e));$('#mprev').innerHTML=rodSVG(rodA,b,true)});
+}
+function syncTools(){document.querySelectorAll('.mbtn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tool));const m=$('#map');if(m)m.classList.toggle('rod',S.tool==='rod')}
+function info(t){const m=$('#minfo');if(m)m.innerHTML=t}
+function svgPt(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
+function snap(p){if(dist(p,OAK)<=18)return[...OAK];for(const l of[HOLLOW,BROOK]){const n=nearest(p,l);if(n.d<=10)return n.p}return p}
+let rodA=null;
+function mapClick(e,svg){
+ if(S.tool==='look'){
+  const g=e.target.closest('[data-i]');if(!g)return;const it=INSPECT[g.dataset.i];
+  info(it.t);if(it.f)addFact(it.f);else sfx.paper();return;
+ }
+ const p=snap(svgPt(svg,e));
+ if(!rodA){rodA=p;info('Начало отмечено. Теперь щёлкните конец замера.');return}
+ const A=rodA,B=p;rodA=null;$('#mprev').innerHTML='';
+ if(dist(A,B)<6)return;
+ S.measures.push([A,B]);renderMeasures();sfx.paper();
+ const per=fmtPer(dist(A,B));
+ let msg=`<b>${per} шестов</b> (≈ ${(dist(A,B)/PER*5.03).toFixed(0)} м).`;
+ const other=dist(A,OAK)<=18?B:dist(B,OAK)<=18?A:null;
+ if(other){const dh=nearest(other,HOLLOW).d,db=nearest(other,BROOK).d;
+  if(dh<=12&&dh<db){addFact('m_old',`Замер: от дуба до сухой ложбины ≈ ${per} шестов`);msg+=' От дуба до сухой ложбины.'}
+  else if(db<=12){addFact('m_new',`Замер: от дуба до нынешнего ручья ≈ ${per} шестов`);msg+=' От дуба до нынешнего ручья.'}
+  else msg+=' От дуба — но куда? Конец замера не на воде и не на ложбине.';
+ }else msg+=' <i>Грамота считает от великого дуба.</i>';
+ info(msg);
+}
+function fmtPer(px){const v=Math.round(px/PER*2)/2;return Number.isInteger(v)?String(v):Math.floor(v)+'½'}
+function rodSVG(A,B,prev){
+ const L=dist(A,B);if(L<1)return'';const n=Math.ceil(L/PER);
+ let s=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#1a1008" stroke-width="7" stroke-linecap="round" opacity="${prev?.5:.9}"/>`;
+ for(let i=0;i<n;i++){const t0=i*PER/L,t1=Math.min(1,(i+1)*PER/L);
+  s+=`<line x1="${A[0]+(B[0]-A[0])*t0}" y1="${A[1]+(B[1]-A[1])*t0}" x2="${A[0]+(B[0]-A[0])*t1}" y2="${A[1]+(B[1]-A[1])*t1}" stroke="${i%2?'#f3ead2':'#a3241a'}" stroke-width="4"/>`}
+ const mx=B[0]+12,my=B[1]+(B[1]>=A[1]?14:-6);const lbl=fmtPer(L)+' ш.';
+ s+=`<rect x="${mx-4}" y="${my-15}" width="${lbl.length*9+10}" height="21" rx="4" fill="#f1e3c0" stroke="#4a2e17"/><text x="${mx+2}" y="${my+1}" font-size="15" font-weight="700" fill="#4a2e17">${lbl}</text>`;
+ return s;
+}
+function renderMeasures(){const g=$('#mlayer');if(g)g.innerHTML=S.measures.map(m=>rodSVG(m[0],m[1])).join('')}
+
+/* ================= свеча ================= */
+function renderCandle(){
+ const f=S?S.left/S.max:1;const h=20+150*f;
+ const c=$('#candle');c.querySelector('.wax').style.height=h+'px';
+ c.querySelector('.wick').style.bottom=(18+h)+'px';
+ const fl=c.querySelector('.flame');fl.style.bottom=(22+h)+'px';fl.style.height=(f<.12?24:44)+'px';
+ const L=$('#light');L.style.setProperty('--fy',(390+250-30-h)+'px');L.style.setProperty('--dark',(.3+.45*(1-f)).toFixed(3));
+}
+let last=performance.now();
+function loop(t){const dt=Math.min(.25,(t-last)/1000);last=t;
+ if(S&&S.phase==='desk'){S.left=Math.max(0,S.left-dt);renderCandle();if(S.left<=0)candleOut()}
+ requestAnimationFrame(loop)}
+renderCandle();requestAnimationFrame(loop);
+
+/* ================= приговор ================= */
+function openVerdict(forced){
+ closeReader();$('#notes').classList.remove('on');S.phase='verdict';
+ const ev=S.order.map(id=>`<label class="opt"><input type="checkbox" value="${id}">${S.facts[id].t}</label>`).join('')||'<p style="padding:6px 10px"><i>У вас нет записей. Приговор без доводов — воля, а не закон.</i></p>';
+ const radio=(n,v,t)=>`<label class="opt"><input type="radio" name="${n}" value="${v}">${t}</label>`;
+ $('#vpage').innerHTML=`${forced?'':'<button class="x" id="vBack">← Ещё подумать</button>'}
+  <h2>Приговор по делу о меже у ручья</h2><p class="small">Вульфрик против Ральфа, старосты милорда де Варенна. Эшби, лето 1086-е.</p>
+  <div class="q">I. Межа между пашней милорда и лугом Вульфрика проходит…</div>
+  ${radio('q1','brook','по нынешнему руслу ручья')}${radio('q1','hollow','по сухой ложбине')}${radio('q1','middle','посередине между ними — поделить луг поровну')}
+  <div class="q">II. Межевые камни…</div>
+  ${radio('q2','always','стоят там, где стояли всегда')}${radio('q2','moved','недавно перенесены людьми Ральфа')}${radio('q2','water','их сдвинула вода в половодье')}
+  <div class="q">III. Доводы — отметьте до трёх из ваших записей</div><div id="ev">${ev}</div>
+  <p style="margin-top:18px"><button class="bigbtn" id="vGo">Скрепить печатью</button><span id="vmsg"></span></p>`;
+ const vp=$('#vpage');
+ vp.querySelectorAll('input').forEach(i=>i.onchange=()=>{
+  if(i.type==='checkbox'&&vp.querySelectorAll('#ev input:checked').length>3){i.checked=false;$('#vmsg').textContent='Не более трёх доводов — комиссары не любят многословия.'}
+  vp.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.querySelector('input').checked))});
+ if(!forced)$('#vBack').onclick=()=>{$('#verdict').classList.remove('on');S.phase='desk'};
+ $('#vGo').onclick=()=>{
+  const q1=vp.querySelector('input[name=q1]:checked'),q2=vp.querySelector('input[name=q2]:checked');
+  if(!q1||!q2){$('#vmsg').textContent='Ответьте на первые два вопроса.';return}
+  const evs=[...vp.querySelectorAll('#ev input:checked')].map(i=>i.value);
+  seal(q1.value,q2.value,evs);
+ };
+ $('#verdict').classList.add('on');
+}
+async function seal(q1,q2,evs){
+ $('#verdict').classList.remove('on');S.phase='done';
+ const fx=$('#stampfx');fx.classList.remove('go');void fx.offsetWidth;fx.classList.add('go');sfx.stamp();
+ await wait(1300);fx.classList.remove('go');showResult(q1,q2,evs);
+}
+
+/* ================= итог и «поделиться» ================= */
+function showResult(q1,q2,evs){
+ const ok1=q1==='hollow',ok2=q2==='moved';
+ const score=evs.reduce((a,id)=>a+FACTS[id].w,0);
+ const stars=!ok1?0:!ok2?1:score>=2?3:2;
+ const cand=Math.round(100*S.left/S.max);
+ const secret=!!S.facts.seal;
+ const rank=stars===3&&cand>=40?'Королевский землемер':stars===3?'Честный писец':stars===2?'Писец-подмастерье':stars===1?'Переписчик свиней':q1==='middle'?'Соломон без мудрости':'Писец милорда';
+ let epi;
+ if(stars===3)epi='Камни вернутся к сухой ложбине — туда, где их ставил Эльфред. Ральф молча забирает грамоту. Вульфрик кланяется так низко, что шапка падает на пол. Доводы ваши ясны: даже шериф не найдёт, к чему придраться.';
+ else if(stars===2)epi='Межа вернётся к ложбине — по правде. Но доводы ваши шатки: Ральф грозится дойти до шерифа, и, пожалуй, дойдёт.';
+ else if(stars===1)epi='Межу вы провели верно, а о камнях рассудили иначе. Ральф уходит безнаказанным — и в Эшби поняли, что камни двигать можно.';
+ else if(q1==='middle')epi='Вы разделили луг пополам. Соломоново решение — да только Соломон знал, где правда. Вульфрик лишился половины своего, Ральф получил чужое.';
+ else epi='Межа уходит к ручью. Луг Вульфрика теперь пашня милорда. Через год его сыновья пойдут к Ральфу в батраки.';
+ const sec=secret
+  ?'<p><b>🔍 Тайна.</b> Ночью вы снова смотрите на печать. Грамота писана в 1042-м — а на ней сине-золотой щит де Варенна, ступившего в Англию лишь в 1066-м. Подлинник? Кто-то в Эшби переписывает грамоты. И это дело было только началом.</p>'
+  :'<p><i>Вы что-то упустили на грамоте Ральфа. Перечитайте её внимательнее в следующий раз…</i></p>';
+ const sq=w=>w>0?'🟩':w<0?'🟥':'🟨';
+ const evLine=evs.map(id=>sq(FACTS[id].w)).join('')+'⬛'.repeat(3-evs.length);
+ const share=`Кадастровый детектив · 1086\nДело №1 «Ручей, что ушёл» (${S.cfg.name})\nМежа ${ok1?'🟩':'🟥'} Камни ${ok2?'🟩':'🟥'} Доводы ${evLine}\n🕯 ${cand}% · ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} ${rank}${secret?' 🔍':''}`;
+ $('#respage').innerHTML=`<h2>Приговор скреплён</h2>
+  <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div class="rank">${rank}</div>
+  <p>${epi}</p>${sec}
+  <div class="truth"><b>Как было на самом деле.</b> Грамота 1042 года считала «двенадцать шестов до ручья» — тогда ручей тёк по нынешней сухой ложбине. В половодье 1066-го он ушёл на юг: от дуба до него теперь около 19 шестов. Ральф воспользовался этим и на Михайлов день перенёс камни к новому руслу. Улики: замер шестом (12 против 19), речная галька в ложбине, молодые ивы у ручья, свежие ямы и рыхлая земля под камнями, слова Эдгиты.</div>
+  <p style="margin-bottom:4px"><b>Поделиться результатом:</b></p><textarea id="share" readonly>${share}</textarea>
+  <p><button class="bigbtn" id="bCopy">Скопировать</button> <button class="bigbtn alt" id="bAgain">Сыграть снова</button></p>
+  <p class="small">Дело №2 — скоро.</p>`;
+ $('#bCopy').onclick=()=>{const ta=$('#share');
+  (navigator.clipboard?navigator.clipboard.writeText(share):Promise.reject()).then(()=>toast('Скопировано — вставьте в чат друзьям'),()=>{ta.select();document.execCommand('copy');toast('Скопировано')})};
+ $('#bAgain').onclick=()=>location.reload();
+ $('#result').classList.add('on');
+}
+</script>
+</body>
+</html>
