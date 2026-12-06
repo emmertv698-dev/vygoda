@@ -1,0 +1,1855 @@
+<title>Межевой сыск</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Forum&display=swap">
+<style>
+/* Layout: two stages — a candlelit scribe's desk seen in first person, and a 3D field. HUD and documents are Bayeux-embroidery plates on linen. Single committed look. */
+:root {
+  --ink: #2c2a35; --parch: #f6efdd; --linen: #efe6d1; --edge: #c3b08a; --soft: #685c50;
+  --red: #a4432c; --mustard: #c4952c; --sage: #77874f; --woad: #3d5872; --ok: #4d6e33; --mark: #f1d27a;
+  --f-display: "Forum", "Times New Roman", serif; --f-body: "Alegreya", Georgia, serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #241c16; color: var(--ink); font-family: var(--f-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.plate { background: rgba(246, 239, 221, .94); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(44, 42, 53, .55); }
+.layer { position: fixed; inset: 0; pointer-events: none; }
+.layer > * { pointer-events: auto; }
+[hidden] { display: none !important; }
+.btn { font: inherit; font-family: var(--f-display); letter-spacing: .04em; font-size: 17px; line-height: 1.1; border: 2px solid var(--ink); border-radius: 4px; padding: 10px 14px; cursor: pointer; background: var(--red); color: #fbefd8; box-shadow: 0 3px 0 var(--ink); touch-action: manipulation; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: var(--parch); color: var(--ink); }
+.btn.sage { background: var(--sage); }
+.btn.gold { background: var(--mustard); color: var(--ink); }
+.btn.on { background: var(--woad); color: #fbefd8; }
+.btn:focus-visible, .choice:focus-visible, .frag:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+/* ---------- desk HUD ---------- */
+.deskTop { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; pointer-events: none; }
+.deskTop > * { pointer-events: auto; }
+.steps-card { padding: 8px 11px 9px; max-width: 340px; font-size: 13.5px; line-height: 1.35; }
+.steps-card h3 { margin: 0 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 16px; color: var(--woad); letter-spacing: .04em; }
+.steps-card .case { font-family: var(--f-display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+.steps-card ol { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.steps-card li.done { color: #8a7c6c; text-decoration: line-through; }
+.steps-card li.now { font-weight: 700; }
+.steps-card:not(.open) li:not(.now) { display: none; }
+.steps-card:not(.open) ol { list-style: none; padding-left: 0; }
+.steps-card h3 small { font-family: var(--f-body); font-size: 11px; color: var(--soft); letter-spacing: 0; }
+.deskBar { position: absolute; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; max-width: 620px; margin: 0 auto; }
+.deskBar .btn { font-size: 15px; padding: 10px 6px; }
+.deskBar .go { grid-column: 1 / -1; font-size: 18px; }
+.hint3d { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: 13px; color: #f3e6c8; text-shadow: 0 1px 2px #000; white-space: nowrap; pointer-events: none; }
+
+/* ---------- field HUD ---------- */
+.top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.clock { padding: 4px 9px; display: grid; gap: 2px; text-align: center; min-width: 74px; }
+.clock b { font-family: var(--f-display); font-weight: 400; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1; }
+.clock span, .steps span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.steps { justify-self: center; padding: 4px 12px 6px; text-align: center; min-width: 150px; }
+.steps span { display: block; }
+.steps b { font-family: var(--f-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; display: inline-block; }
+.steps b.pop { animation: pop .18s ease-out; }
+@keyframes pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.steps small { display: block; white-space: nowrap; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.rightcol { display: grid; gap: 6px; justify-items: end; }
+.compass { width: 56px; height: 56px; border-radius: 50%; position: relative; }
+.compass .rose { position: absolute; inset: 4px; transition: transform .08s linear; }
+.compass svg { width: 100%; height: 100%; display: block; }
+.iconbtn { width: 58px; height: 36px; padding: 0; font-size: 13px; display: grid; place-items: center; position: relative; }
+.iconbtn .dot { position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--ink); }
+.quest { position: absolute; top: calc(90px + env(safe-area-inset-top, 0px)); left: 10px; max-width: min(320px, calc(100% - 86px)); padding: 7px 10px 8px; font-size: 13.5px; line-height: 1.35; }
+.quest h3 { margin: 0 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 15px; letter-spacing: .06em; color: var(--woad); display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+.quest h3 small { font-family: var(--f-body); font-size: 11px; letter-spacing: 0; color: var(--soft); }
+.quest ol { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.quest li { color: #8a7c6c; } .quest li.now { color: var(--ink); font-weight: 700; } .quest li.done { text-decoration: line-through; }
+.quest:not(.open) li:not(.now) { display: none; }
+.quest:not(.open) ol { list-style: none; padding-left: 0; }
+.proof { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11.5px; color: var(--soft); }
+.proof i { flex: 1; height: 7px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--linen); overflow: hidden; position: relative; }
+.proof i::after { content: ""; position: absolute; inset: 0; width: var(--p, 0%); background: linear-gradient(90deg, var(--mustard), var(--ok)); transition: width .4s; }
+.side { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--edge); display: grid; gap: 3px; font-size: 12.5px; }
+.side div::before { content: "◆ "; color: var(--woad); }
+.tools { position: absolute; left: 12px; bottom: calc(166px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; }
+.tools .btn { font-size: 13px; padding: 6px 9px; width: 96px; }
+.joy { position: absolute; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 136px; height: 136px; border-radius: 50%; background: rgba(246, 239, 221, .35); border: 2px solid rgba(44, 42, 53, .55); touch-action: none; }
+.joy i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--parch); border: 2px solid var(--ink); box-shadow: 0 3px 0 rgba(44,42,53,.6); }
+.joy::after { content: "С"; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-family: var(--f-display); font-size: 13px; color: rgba(44,42,53,.6); }
+.acts { position: absolute; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: end; width: min(200px, 48vw); }
+.acts .btn { width: 100%; }
+.acts .stake { font-size: 20px; padding: 14px 10px; background: var(--mustard); color: var(--ink); }
+.ctx { font-size: 15px; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 12.5px; padding: 1px 7px; background: rgba(246, 239, 221, .92); border: 1.5px solid var(--ink); border-radius: 3px; }
+.lbl.q { font-family: var(--f-display); font-size: 15px; padding: 0 7px; background: var(--mustard); }
+.lbl.npc { background: var(--woad); color: #fbefd8; }
+.lbl.bang { background: var(--red); color: #fbefd8; font-family: var(--f-display); font-size: 16px; }
+.lbl.mark { background: var(--woad); color: #fbefd8; font-size: 13px; }
+
+/* ---------- toasts, dialog ---------- */
+.toasts { position: fixed; z-index: 30; left: 50%; top: calc(96px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(400px, calc(100% - 20px)); display: grid; gap: 6px; pointer-events: none; }
+.toast { position: relative; padding: 8px 34px 8px 12px; border-left: 7px solid var(--ok); animation: rise .25s ease-out; pointer-events: auto; cursor: pointer; }
+.toast.k-quest { border-left-color: var(--woad); } .toast.k-clue { border-left-color: var(--mustard); background: #fbf1d4; } .toast.k-bad { border-left-color: var(--red); } .toast.k-thread { border-left-color: var(--red); background: #f7e2d6; }
+.toast .x { position: absolute; right: 8px; top: 6px; font-family: var(--f-display); font-size: 18px; line-height: 1; color: var(--soft); }
+.toast b { font-family: var(--f-display); font-weight: 400; font-size: 17px; display: block; }
+.toast p { margin: 0; font-size: 14px; }
+.toast small { display: block; font-size: 11.5px; color: var(--soft); margin-top: 3px; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dialog { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; animation: rise .25s ease-out; max-height: 72vh; overflow-y: auto; }
+.dialog svg { width: 66px; height: 66px; }
+.dialog h4 { margin: 0 0 3px; font-family: var(--f-display); font-weight: 400; font-size: 19px; color: var(--red); }
+.dialog p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.45; }
+.dialog .row { display: grid; gap: 7px; }
+.dialog .row .btn { text-align: left; font-size: 16px; }
+.dialog .row .btn small { display: block; font-family: var(--f-body); font-size: 12.5px; letter-spacing: 0; opacity: .85; margin-top: 2px; }
+
+/* ---------- screens & cards ---------- */
+.screen { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(30, 24, 20, .55); overflow-y: auto; }
+.card { width: 100%; max-width: 540px; padding: 18px 18px 20px; background: var(--parch); border: 2px solid var(--ink); border-radius: 4px; outline: 1.5px dashed rgba(61,88,114,.45); outline-offset: -8px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.band { height: 12px; border-block: 2px solid var(--ink); margin: -2px -2px 14px; background: linear-gradient(45deg, transparent 40%, var(--red) 40% 60%, transparent 60%) 0 0 / 12px 8px, linear-gradient(-45deg, transparent 40%, var(--sage) 40% 60%, transparent 60%) 6px 0 / 12px 8px, var(--mustard); }
+.eyebrow { font-family: var(--f-display); letter-spacing: .14em; font-size: 12.5px; text-transform: uppercase; color: var(--soft); }
+.card h1 { margin: 2px 0 10px; font-family: var(--f-display); font-weight: 400; font-size: clamp(36px, 11vw, 54px); line-height: 1; }
+.card h1 span { color: var(--red); }
+.card h2 { margin: 0 0 8px; font-family: var(--f-display); font-weight: 400; font-size: 26px; color: var(--red); }
+.card h3 { margin: 12px 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 18px; color: var(--woad); }
+.card p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.5; }
+.choices { display: grid; gap: 8px; margin-top: 10px; }
+.choice { font: inherit; text-align: left; cursor: pointer; padding: 11px 13px; border-radius: 4px; border: 2px solid var(--ink); background: var(--linen); color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.choice b { font-family: var(--f-display); font-weight: 400; font-size: 19px; display: block; }
+.choice span { font-size: 14px; color: var(--soft); }
+.choice.sel { background: #faeec6; outline: 3px solid var(--mustard); }
+.choice:disabled { opacity: .5; cursor: default; }
+.chapter { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: center; }
+.chapter .num { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-family: var(--f-display); font-size: 24px; background: var(--parch); }
+.chapter.done .num { background: var(--ok); color: #fbefd8; }
+.chapter.next .num { background: var(--mustard); }
+.charter-list { background: #fbf5e6; border: 1.5px solid var(--edge); border-radius: 3px; padding: 10px 12px 10px 30px; margin: 10px 0; font-style: italic; }
+.charter-list li + li { margin-top: 3px; }
+.stars { font-size: 30px; letter-spacing: 4px; color: var(--mustard); -webkit-text-stroke: 1px var(--ink); margin: 0 0 6px; }
+.stars i { font-style: normal; color: #ddd2bb; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+.tbl td { padding: 3px 0; border-bottom: 1px dashed var(--edge); vertical-align: top; }
+.tbl td:last-child { text-align: right; padding-left: 10px; white-space: nowrap; }
+.list { margin: 4px 0 12px; padding-left: 18px; font-size: 14.5px; display: grid; gap: 3px; }
+.qs { display: grid; gap: 6px; margin: 6px 0 12px; }
+.qs div { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 14px; border-bottom: 1px dashed var(--edge); padding-bottom: 4px; }
+.qs em { font-style: normal; font-size: 12px; padding: 0 7px; border-radius: 9px; border: 1.5px solid var(--ink); align-self: start; }
+.qs em.done { background: var(--ok); color: #fbefd8; } .qs em.on { background: var(--mustard); } .qs em.no { background: var(--linen); color: var(--soft); }
+.plan { width: 100%; height: auto; display: block; border: 1.5px solid var(--edge); border-radius: 3px; background: #fbf5e6; margin: 4px 0 6px; }
+.log { margin: 4px 0 12px; display: grid; gap: 4px; font-size: 13.5px; }
+.log div { display: grid; grid-template-columns: 42px 1fr; gap: 6px; border-bottom: 1px dashed var(--edge); padding-bottom: 3px; }
+.log time { color: var(--soft); font-variant-numeric: tabular-nums; }
+.note { font-size: 13.5px; color: var(--soft); border-left: 3px solid var(--edge); padding-left: 10px; margin: 8px 0 12px; }
+
+/* document */
+.doc { background: #f3e7c9; background-image: radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.4), transparent 60%), radial-gradient(ellipse at 85% 90%, rgba(120,80,30,.16), transparent 55%); }
+.doc .lines { font-size: 17px; line-height: 1.75; }
+.doc .initial { font-family: var(--f-display); font-size: 3em; float: left; line-height: .8; padding: 6px 8px 0 0; color: var(--red); }
+.frag { cursor: pointer; border-radius: 2px; padding: 1px 2px; margin: 0 -2px; border-bottom: 1.5px dotted var(--soft); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.frag.sel { background: var(--mark); border-bottom-color: var(--ink); }
+.seal { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.wax { width: 42px; height: 42px; border-radius: 50%; flex: none; border: 2px solid var(--ink); }
+.wax.green { background: radial-gradient(circle at 35% 30%, #93a466, #56653a 70%); }
+.wax.red { background: radial-gradient(circle at 35% 30%, #c76a50, #7f3020 70%); }
+.qa { display: grid; gap: 12px; }
+.qa .q { font-family: var(--f-display); color: var(--woad); font-size: 15px; }
+.ref-sec h4 { margin: 10px 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 17px; color: var(--red); border-bottom: 1.5px solid var(--edge); }
+.ref-sec p { margin: 0 0 5px; font-size: 15px; }
+.cmp { position: sticky; bottom: -20px; margin: 14px -18px -20px; padding: 10px 14px; background: var(--linen); border-top: 2px solid var(--ink); display: grid; gap: 8px; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.chip { background: var(--parch); border: 1.5px dashed var(--edge); border-radius: 3px; padding: 4px 7px; font-size: 12.5px; line-height: 1.3; color: var(--soft); min-height: 38px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chip.on { border: 1.5px solid var(--ink); color: var(--ink); background: #faeec6; }
+.cmp .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ff { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; pointer-events: none; }
+.ff b { font-family: var(--f-display); font-weight: 400; font-size: 44px; color: #fbefd8; text-shadow: 0 2px 0 var(--ink), 0 0 20px rgba(0,0,0,.4); font-variant-numeric: tabular-nums; }
+.vign { position: fixed; inset: 0; pointer-events: none; transition: background 1s; }
+.loading { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #241c16; color: #f3e6c8; font-family: var(--f-display); font-size: 22px; letter-spacing: .08em; }
+@media (max-width: 420px) {
+  .quest { font-size: 12.5px; }
+  .joy { width: 124px; height: 124px; }
+  .tools { bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
+  .steps b { font-size: 30px; }
+  .steps-card { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<canvas id="c" aria-label="Межевой сыск"></canvas>
+<div id="labels"></div>
+<div class="vign" id="vign"></div>
+
+<!-- стол писаря -->
+<div class="layer" id="deskHud" hidden>
+  <div class="deskTop">
+    <div class="plate steps-card" id="stepsCard"><div class="case" id="deskCase">Дело I</div><h3><span id="deskTitle">Разбор дела</span> <small id="stepsTog">все шаги ▾</small></h3><ol id="deskSteps"></ol></div>
+    <div class="rightcol"><button class="btn ghost iconbtn" id="deskMusic" aria-label="Музыка">♪</button><button class="btn ghost iconbtn" data-desk="help" aria-label="Как вести дело">?</button></div>
+  </div>
+  <div class="hint3d" id="deskHint">Коснитесь бумаги, книги или человека</div>
+  <div class="deskBar">
+    <button class="btn ghost" data-desk="main">Грамота</button>
+    <button class="btn ghost" data-desk="counter" id="deskCounterBtn">Бумага</button>
+    <button class="btn ghost" data-desk="ref">Книга</button>
+    <button class="btn ghost" data-desk="ask">Расспрос</button>
+    <button class="btn ghost" data-desk="found">Находки <span id="deskFoundN">0</span></button>
+    <button class="btn ghost" data-desk="call">Позвать</button>
+    <button class="btn go" data-desk="go" id="deskGo">Выехать на межу</button>
+  </div>
+</div>
+
+<!-- поле -->
+<div class="layer" id="hud" hidden>
+  <div class="top">
+    <div class="plate clock"><b id="clock">17:00</b><span id="clockLbl">до заката</span></div>
+    <div class="plate steps"><span id="stepsLbl">С последней вешки</span><b id="since">0</b><small id="stepsSub">шагов · всего <span id="total">0</span></small></div>
+    <div class="rightcol">
+      <div class="plate compass" aria-hidden="true"><div class="rose" id="rose"><svg viewBox="0 0 48 48"><path d="M24 4 L29 24 L24 21 L19 24 Z" fill="#a4432c" stroke="#2c2a35" stroke-width="1.5"/><path d="M24 44 L19 24 L24 27 L29 24 Z" fill="#efe6d1" stroke="#2c2a35" stroke-width="1.5"/><text x="24" y="14.5" text-anchor="middle" font-size="7" font-family="Georgia" fill="#fbefd8">С</text><text x="41" y="27" text-anchor="middle" font-size="7" font-family="Georgia" fill="#2c2a35">В</text><text x="7" y="27" text-anchor="middle" font-size="7" font-family="Georgia" fill="#2c2a35">З</text></svg></div></div>
+      <button class="btn ghost iconbtn" id="bookBtn">Книга<span class="dot" id="bookDot" hidden></span></button>
+      <button class="btn ghost iconbtn" id="flaskBtn">Фляга</button>
+      <button class="btn ghost iconbtn" id="restBtn">Отдых</button>
+      <button class="btn ghost iconbtn" id="musicBtn" aria-label="Музыка">♪</button>
+    </div>
+  </div>
+  <div class="plate quest" id="quest">
+    <h3 id="questHead"><span id="questTitle">Грамота <small id="questToggle">все шаги ▾</small></span><span id="hmelTag"></span></h3>
+    <ol id="questList"></ol>
+    <div class="proof">Доказательства <i id="proofBar"></i></div>
+    <div class="side" id="sideList" hidden></div>
+  </div>
+  <div class="tools">
+    <button class="btn ghost" id="ropeBtn" aria-pressed="false">Верёвка</button>
+    <button class="btn ghost" id="sightBtn" aria-pressed="false">Визир</button>
+  </div>
+  <div class="joy" id="joy" aria-label="Джойстик"><i id="knob"></i></div>
+  <div class="acts">
+    <button class="btn ghost ctx" id="ctxBtn" hidden></button>
+    <button class="btn sage" id="verdictBtn" hidden>Вынести решение</button>
+    <button class="btn stake" id="stakeBtn">Вбить вешку</button>
+  </div>
+</div>
+
+<div class="toasts" id="toastSlot"></div>
+<div id="dialogSlot"></div>
+<div class="screen" id="panel"></div>
+<div class="ff" id="ff" hidden><b id="ffClock">17:00</b></div>
+<div class="loading" id="loading">Межевой сыск</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(function () {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
+const hm = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+const STEP = .75;
+const store = { get(k, d) { try { const v = localStorage.getItem("mezha_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("mezha_" + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* =====================================================================
+   ЗВУК
+   ===================================================================== */
+const Audio = {
+  ctx: null, master: null, music: false, timer: null, next: 0, idx: 0, beat: 0, drone: [], theme: "field",
+  themes: {
+    desk: { bpm: 60, root: 38, mel: [[62,2],[65,1],[64,1],[62,2],[60,2],[62,3],[0,1],[57,2],[60,1],[62,1],[64,2],[62,2],[60,4],[0,2]] },
+    field: { bpm: 68, root: 33, mel: [[57,2],[60,1],[62,1],[64,3],[62,1],[60,1],[62,1],[57,2],[0,2],[64,1],[67,1],[69,2],[67,1],[64,1],[62,2],[60,1],[62,1],[64,1],[60,1],[57,4],[69,2],[67,1],[64,1],[67,2],[64,1],[62,1],[60,2],[62,1],[60,1],[57,4],[0,2]] }
+  },
+  f: m => 440 * Math.pow(2, (m - 69) / 12),
+  init() { if (this.ctx) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = .6; this.master.connect(this.ctx.destination); return true; },
+  resume() { if (this.init()) try { this.ctx.resume(); } catch (e) {} },
+  now() { return this.ctx ? this.ctx.currentTime : 0; },
+  noise(dur, freq, gain, type = "lowpass", t0) { if (!this.ctx) return; const c = this.ctx, t = t0 || c.currentTime, b = c.createBuffer(1, Math.max(1, c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5); const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = freq; g.gain.value = gain; s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t); },
+  tone(freq, dur, gain, type = "triangle", t0, slide) { if (!this.ctx) return; const c = this.ctx, t = t0 || c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05); },
+  step(alt, kind) { kind === "wood" ? this.tone(alt ? 160 : 140, .08, .2, "square") : kind === "wet" ? this.noise(.12, 2200, .16, "highpass") : kind === "snow" ? this.noise(.1, 900, .3, "bandpass") : this.noise(.07, alt ? 520 : 420, .32); },
+  thud() { this.tone(70, .35, .5, "sine"); this.noise(.18, 300, .5); },
+  chime() { const t = this.now(); [0, 7, 12].forEach((iv, i) => this.tone(this.f(69 + iv), .9, .07, "triangle", t + i * .07)); },
+  clue() { const t = this.now(); [0, 4, 7, 12].forEach((iv, i) => this.tone(this.f(62 + iv), 1.1, .08, "triangle", t + i * .09)); },
+  thread() { const t = this.now(); [0, 3, 7, 10, 15].forEach((iv, i) => this.tone(this.f(57 + iv), 1.4, .08, "sawtooth", t + i * .12)); },
+  paper() { this.noise(.25, 3000, .12, "bandpass"); },
+  gulp() { const t = this.now(); [0, .13, .26].forEach(d => this.tone(180 - d * 120, .12, .2, "sine", t + d)); },
+  baa() { this.tone(330, .5, .08, "sawtooth", 0, 300); },
+  creak() { const t = this.now(); [0, .35, .7].forEach(d => this.tone(220, .3, .05, "sawtooth", t + d, 150)); },
+  bell() { const t = this.now(); [0, 1.6].forEach(d => { this.tone(392, 2.5, .09, "sine", t + d); this.tone(784, 1.8, .03, "sine", t + d); }); },
+  hoof() { const t = this.now(); for (let k = 0; k < 8; k++) this.tone(120, .06, .2, "square", t + k * .18 + (k % 2) * .05); },
+  setTheme(th) { if (th === this.theme) return; this.theme = th; if (this.music) { this.stopMusic(true); this.startMusic(); } },
+  toggleMusic() { this.music ? this.stopMusic() : this.startMusic(); },
+  startMusic() {
+    if (!this.init()) return; this.resume(); this.music = true; const c = this.ctx, th = this.themes[this.theme];
+    const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.035, c.currentTime + 2);
+    const fl = c.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = 480; fl.connect(g); g.connect(this.master);
+    [th.root, th.root + 7].forEach(m => { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = this.f(m); o.connect(fl); o.start(); this.drone.push(o); });
+    this.drone.push(g); this.idx = 0; this.beat = 0; this.next = c.currentTime + .2; clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      const t2 = this.themes[this.theme], spb = 60 / t2.bpm;
+      while (this.next < c.currentTime + .4) {
+        const [m, b] = t2.mel[this.idx % t2.mel.length], d = b * spb;
+        if (m) { const o = c.createOscillator(), gg = c.createGain(), v = c.createOscillator(), vg = c.createGain(); o.type = "triangle"; o.frequency.value = this.f(m); v.frequency.value = 5; vg.gain.value = this.f(m) * .006; v.connect(vg); vg.connect(o.frequency); gg.gain.setValueAtTime(0, this.next); gg.gain.linearRampToValueAtTime(.05, this.next + .04); gg.gain.setValueAtTime(.045, this.next + d * .8); gg.gain.linearRampToValueAtTime(0, this.next + d * .98); o.connect(gg); gg.connect(this.master); o.start(this.next); v.start(this.next); o.stop(this.next + d); v.stop(this.next + d); }
+        if (this.beat % 4 === 0) [0, 7, 12].forEach((iv, i) => this.tone(this.f(t2.root + 12 + iv), 1, .03, "sawtooth", this.next + i * .06));
+        this.beat += b; this.idx++; this.next += d;
+      }
+    }, 90);
+    ["musicBtn", "deskMusic"].forEach(id => $(id).classList.add("gold"));
+  },
+  stopMusic(keep) { this.music = !!keep && false; clearInterval(this.timer); const c = this.ctx; this.drone.forEach(n => { try { n.stop ? n.stop(c.currentTime + .3) : n.gain.linearRampToValueAtTime(0, c.currentTime + .25); } catch (e) {} }); this.drone = []; if (!keep) ["musicBtn", "deskMusic"].forEach(id => $(id).classList.remove("gold")); }
+};
+
+/* =====================================================================
+   ПОРТРЕТЫ
+   ===================================================================== */
+const FACES = {
+  ulf: { skin: "#dfb68c", hair: "#c8a05a", style: "long", beard: "moustache", tunic: "#77874f", trim: "#a4432c", brows: "sad", bg: "#d9c99f" },
+  hugo: { skin: "#e3bf98", hair: "#6b3f22", style: "norman", tunic: "#a4432c", trim: "#3d5872", brows: "stern", bg: "#e3b8a6" },
+  priest: { skin: "#e6c29b", hair: "#9a958a", style: "tonsure", beard: "full", tunic: "#2c2a35", trim: "#c4952c", brows: "calm", bg: "#bfcbd6" },
+  shep: { skin: "#d9b088", hair: "#d2cbbd", style: "long", beard: "full", tunic: "#8a6440", trim: "#77874f", brows: "calm", bg: "#c9cf9f" },
+  son: { skin: "#e8c7a0", hair: "#3a2a20", style: "norman", tunic: "#3d5872", trim: "#a4432c", brows: "stern", bg: "#e3b8a6" },
+  edmund: { skin: "#e8c7a0", hair: "#5a3a25", style: "tonsure", tunic: "#6e4c33", trim: "#c4952c", brows: "calm", bg: "#d9c99f" },
+  osgot: { skin: "#d9b088", hair: "#d2cbbd", style: "long", beard: "full", tunic: "#a4432c", trim: "#c4952c", brows: "calm", bg: "#bfcbd6" },
+  leofwine: { skin: "#dcb48b", hair: "#7a5230", style: "long", beard: "full", tunic: "#77874f", trim: "#a4432c", brows: "sad", bg: "#bfcbd6" },
+  robert: { skin: "#e1bb92", hair: "#2a221f", style: "norman", tunic: "#8d97a3", trim: "#a4432c", brows: "stern", bg: "#e3b8a6" },
+  hunter: { skin: "#d6ab80", hair: "#5a3a25", style: "long", beard: "full", tunic: "#56653a", trim: "#8a6440", brows: "calm", bg: "#c9cf9f" }
+};
+const NAMES = { ulf: "Ульф, сын Тостига", hugo: "Гуго, управляющий", priest: "Отец Эльфвине", shep: "Вульфстан, пастух", son: "Сыновья Гуго", edmund: "Брат Эдмунд, келарь", osgot: "Осгот, староста", leofwine: "Леофвине, староста Эшдауна", robert: "Сэр Робер де Борн", hunter: "Эдрик, охотник" };
+let fseq = 0;
+function face(key) {
+  const f = FACES[key], id = "pf" + (++fseq), S = 'stroke="#2c2a35" stroke-width="2.2" stroke-linejoin="round"';
+  const br = f.brows === "stern" ? ["M38.5 36.5 L46 40", "M54 40 L61.5 36.5"] : f.brows === "sad" ? ["M39 39.5 L46 36.5", "M54 36.5 L61 39.5"] : ["M39 38.5 L46 38.5", "M54 38.5 L61 38.5"];
+  let back = "", hair = "";
+  if (f.style === "long") { back = `<path d="M30 42 C27 17 73 17 70 42 L73 68 L62 61 L38 61 L27 68 Z" fill="${f.hair}" ${S}/>`; hair = `<path d="M32 39 C30 17 70 17 68 39 C61 32 39 32 32 39 Z" fill="${f.hair}" ${S}/>`; }
+  else if (f.style === "norman") hair = `<path d="M34.5 34 C33 17 67 17 65.5 34 C58 29.5 42 29.5 34.5 34 Z" fill="${f.hair}" ${S}/>`;
+  else hair = `<path d="M33 43 Q33 29 50 30 Q67 29 67 43" fill="none" stroke="${f.hair}" stroke-width="6.5" stroke-linecap="round"/>`;
+  let beard = `<path d="M45 60 Q50 59 55 60" fill="none" stroke="#2c2a35" stroke-width="1.8"/>`;
+  if (f.beard === "moustache") beard = `<path d="M40 61 Q44 55 50 56.5 Q56 55 60 61 L58 63 Q54 58.5 50 59.5 Q46 58.5 42 63 Z" fill="${f.hair}" ${S} stroke-width="1.6"/>`;
+  if (f.beard === "full") beard = `<path d="M33 49 Q32 74 50 75 Q68 74 67 49 Q63 63 50 62 Q37 63 33 49 Z" fill="${f.hair}" ${S}/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="47"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="100" fill="${f.bg}"/>${back}<path d="M13 102 C15 79 31 71 50 71 C69 71 85 79 87 102 Z" fill="${f.tunic}" ${S}/><path d="M36 74 Q50 84 64 74" fill="none" stroke="${f.trim}" stroke-width="5"/><rect x="44" y="60" width="12" height="14" fill="${f.skin}" ${S} stroke-width="1.6"/><ellipse cx="50" cy="45" rx="17" ry="20.5" fill="${f.skin}" ${S}/>${hair}${beard}<path d="${br[0]}" stroke="#2c2a35" stroke-width="2"/><path d="${br[1]}" stroke="#2c2a35" stroke-width="2"/><ellipse cx="43" cy="44" rx="2" ry="2.4" fill="#2c2a35"/><ellipse cx="57" cy="44" rx="2" ry="2.4" fill="#2c2a35"/><path d="M50 45 L47.5 53.5 L51.5 53.5" fill="none" stroke="#2c2a35" stroke-width="1.6"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#2c2a35" stroke-width="3"/></svg>`;
+}
+
+/* =====================================================================
+   ДВИЖОК И ОБЩИЕ ФАБРИКИ
+   ===================================================================== */
+const canvas = $("c");
+const mobile = matchMedia("(pointer: coarse)").matches;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(mobile ? 1.5 : 2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gs = (x, z, cx, cz, r) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * r * r));
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const MAT = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .9 });
+const mats = { bark: MAT("#6b4a32"), barkW: MAT("#5a4a3c"), leafA: MAT("#55703a"), leafB: MAT("#6a8443"), leafC: MAT("#4a6234"), leafAu: MAT("#b8792f"), leafAu2: MAT("#9a5a2a"), pine: MAT("#3f5a3a"), snow: MAT("#eef1f3"), stone: MAT("#9aa1a3"), stoneD: MAT("#7f878c"), wood: MAT("#8a6440"), woodD: MAT("#5e4630"), straw: MAT("#c9ad62"), hay: MAT("#d6b860"), wall: MAT("#d8c49a"), white: MAT("#e9e4d8"), red: MAT("#a4432c"), wool: MAT("#efe9dc"), black: MAT("#2c2a35"), skin: MAT("#e6c09a"), flag: MAT("#f1c64e"), soil: MAT("#5e4a32"), green: MAT("#77874f"), blond: MAT("#c8a05a"), brown: MAT("#6b3f22"), blue: MAT("#3d5872"), grey: MAT("#9a958a"), habit: MAT("#33303b"), monk: MAT("#6e4c33"), tan: MAT("#8a6440"), mail: MAT("#8d97a3"), horse: MAT("#6b4a32"), reed: MAT("#8a9a55"), brass: MAT("#b08a3a"), paper: MAT("#efe2c0") };
+const shadowy = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+/* ---------- люди: пропорции, лица, ткань ---------- */
+const clothTex = (() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d");
+  c.fillStyle = "#e9e9e9"; c.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 2) { c.fillStyle = `rgba(0,0,0,${.05 + Math.random() * .06})`; c.fillRect(0, i, 128, 1); c.fillStyle = `rgba(255,255,255,${.04 + Math.random() * .05})`; c.fillRect(i, 0, 1, 128); }
+  for (let k = 0; k < 400; k++) { c.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; c.fillRect(Math.random() * 128, Math.random() * 128, 2, 1); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+})();
+const _mc = {};
+function hmat(kind, color) {
+  const k = kind + color; if (_mc[k]) return _mc[k];
+  let m;
+  if (kind === "skin") m = new THREE.MeshStandardMaterial({ color, roughness: .62 });
+  else if (kind === "cloth") m = new THREE.MeshStandardMaterial({ color, roughness: .95, map: clothTex });
+  else if (kind === "hair") m = new THREE.MeshStandardMaterial({ color, roughness: .8 });
+  else if (kind === "leather") m = new THREE.MeshStandardMaterial({ color, roughness: .55 });
+  else if (kind === "metal") m = new THREE.MeshStandardMaterial({ color, roughness: .35, metalness: .7 });
+  else if (kind === "eye") m = new THREE.MeshStandardMaterial({ color, roughness: .2 });
+  else m = new THREE.MeshStandardMaterial({ color, roughness: .8 });
+  return (_mc[k] = m);
+}
+function buildHand(skin, s = 1) {
+  const h = new THREE.Group();
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(.072, .08, .032), skin); palm.position.y = -.035; h.add(palm);
+  [-.026, -.009, .009, .026].forEach((x, i) => { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.0085, .036 + (i === 1 || i === 2 ? .008 : 0), 3, 6), skin); f.position.set(x, -.098, .004); f.rotation.x = .25; h.add(f); });
+  const th = new THREE.Mesh(new THREE.CapsuleGeometry(.0095, .034, 3, 6), skin); th.position.set(.042, -.05, .016); th.rotation.z = -.7; h.add(th);
+  h.scale.setScalar(s); return h;
+}
+function buildHuman(o) {
+  const g = new THREE.Group();
+  const skin = hmat("skin", o.skin), tun = hmat(o.mail ? "metal" : "cloth", o.tunic), trim = hmat("cloth", o.trim || "#c4952c"), hose = hmat("cloth", o.hose || "#4a3f38"), shoe = hmat("leather", "#3a2a1e"), hair = hmat("hair", o.hair), leather = hmat("leather", "#5a3a22");
+  const legs = [], knees = [];
+  [-.1, .1].forEach(x => {
+    const hip = new THREE.Group(); hip.position.set(x, .92, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.074, .32, 4, 12), hose); thigh.position.y = -.21; hip.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -.43; hip.add(knee);
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(.058, .3, 4, 12), hose); calf.position.y = -.2; knee.add(calf);
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(.062, .066, .16, 12), hmat("cloth", "#8a7a62")); wrap.position.y = -.3; knee.add(wrap);
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .14, 4, 8), shoe); foot.rotation.x = Math.PI / 2; foot.position.set(0, -.44, .05); knee.add(foot);
+    g.add(hip); legs.push(hip); knees.push(knee);
+  });
+  const prof = [[0, .5], [.31, .52], [.28, .7], [.205, .95], [.185, 1.02], [.21, 1.22], [.225, 1.34], [.19, 1.44], [.085, 1.5], [0, 1.51]].map(([r, y]) => new THREE.Vector2(r, y));
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), tun); torso.scale.z = .72; g.add(torso);
+  const ring = (r, t, y, m) => { const q = new THREE.Mesh(new THREE.TorusGeometry(r, t, 6, 28), m); q.rotation.x = Math.PI / 2; q.scale.set(1, .72, 1); q.position.y = y; g.add(q); return q; };
+  ring(.3, .016, .525, trim); ring(.088, .014, 1.48, trim);
+  ring(.19, .022, 1.0, leather);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(.05, .04, .015), hmat("metal", "#b08a3a")); buckle.position.set(0, 1.0, .14); g.add(buckle);
+  const pouch = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), leather); pouch.scale.set(1, 1.2, .6); pouch.position.set(.15, .93, .1); g.add(pouch);
+  if (o.cloak) { const ck = new THREE.Mesh(new THREE.CylinderGeometry(.23, .36, 1.0, 22, 1, true, Math.PI / 2 + .25, Math.PI - .5), hmat("cloth", o.cloak)); ck.material.side = THREE.DoubleSide; ck.position.set(0, .97, -.02); ck.scale.z = .8; g.add(ck); const br = new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), hmat("metal", "#b08a3a")); br.position.set(.14, 1.44, .11); g.add(br); }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.052, .058, .11, 12), skin); neck.position.y = 1.54; g.add(neck);
+  const head = new THREE.Group(); head.position.y = 1.67; g.add(head);
+  const cran = new THREE.Mesh(new THREE.SphereGeometry(.104, 28, 20), skin); cran.scale.set(1, 1.14, 1.1); head.add(cran);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(.084, 22, 16), skin); jaw.position.set(0, -.062, .016); jaw.scale.set(.93, .82, .96); head.add(jaw);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 10), skin); chin.position.set(0, -.11, .068); head.add(chin);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(.024, .07, 12), skin); nose.rotation.x = Math.PI / 2 + .3; nose.position.set(0, -.006, .12); nose.scale.x = .75; head.add(nose);
+  const nb = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 8), skin); nb.position.set(0, -.032, .128); head.add(nb);
+  [-1, 1].forEach(s => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(.026, 12, 10), skin); ear.scale.set(.45, 1, .75); ear.position.set(s * .104, -.005, -.005); head.add(ear);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(.028, 12, 10), hmat("skin", o.cheek || "#dca488")); cheek.position.set(s * .05, -.03, .08); cheek.scale.set(1, .65, .4); head.add(cheek);
+    const white = new THREE.Mesh(new THREE.SphereGeometry(.0145, 14, 10), hmat("eye", "#f2ede2")); white.position.set(s * .037, .02, .094); head.add(white);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(.0078, 12, 8), hmat("eye", o.eyes || "#4a3424")); iris.position.set(s * .037, .02, .107); head.add(iris);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(.0165, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), skin); lid.position.set(s * .037, .021, .094); lid.rotation.x = .35; head.add(lid);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(.0065, .034, 3, 6), hair); brow.rotation.z = Math.PI / 2 + s * (o.stern ? -.22 : .08); brow.position.set(s * .04, .046, .1); head.add(brow);
+  });
+  const lip = new THREE.Mesh(new THREE.CapsuleGeometry(.007, .032, 3, 8), hmat("skin", "#a8604e")); lip.rotation.z = Math.PI / 2; lip.position.set(0, -.064, .1); head.add(lip);
+  if (o.age) { [-1, 1].forEach(s => { const w = new THREE.Mesh(new THREE.TorusGeometry(.012, .002, 3, 8, Math.PI), hmat("skin", "#b9886a")); w.position.set(s * .062, .012, .092); w.rotation.y = s * .6; head.add(w); }); }
+  const hs = o.hairStyle || "short";
+  if (hs === "short" || hs === "long" || hs === "norman") {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.113, 26, 16, 0, Math.PI * 2, 0, hs === "norman" ? Math.PI * .42 : Math.PI * .52), hair); cap.scale.set(1.02, 1.15, 1.12); cap.position.set(0, .012, -.006); cap.rotation.x = hs === "norman" ? -.15 : -.05; head.add(cap);
+    if (hs !== "norman") { const fr = new THREE.Mesh(new THREE.CapsuleGeometry(.02, .12, 3, 8), hair); fr.rotation.z = Math.PI / 2; fr.position.set(0, .085, .088); head.add(fr); }
+    if (hs === "long") { const back = new THREE.Mesh(new THREE.CapsuleGeometry(.098, .13, 6, 14), hair); back.position.set(0, -.09, -.052); back.scale.set(1.08, 1, .62); head.add(back); [-1, 1].forEach(s => { const lock = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .12, 4, 8), hair); lock.position.set(s * .1, -.08, .0); head.add(lock); }); }
+  } else if (hs === "tonsure") { const t = new THREE.Mesh(new THREE.TorusGeometry(.104, .026, 10, 28), hair); t.rotation.x = Math.PI / 2 - .12; t.position.set(0, .05, -.004); t.scale.set(1, 1.08, 1); head.add(t); }
+  if (o.beard === "full" || o.beard === "short") { const b = new THREE.Mesh(new THREE.SphereGeometry(.095, 20, 14, 0, Math.PI * 2, Math.PI * .42, Math.PI * .58), hair); b.position.set(0, -.052, .03); b.scale.set(.98, o.beard === "full" ? 1.3 : 1.02, .98); head.add(b); }
+  if (o.beard === "full" || o.beard === "moust" || o.beard === "short") [-1, 1].forEach(s => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.01, .04, 3, 6), hair); m.position.set(s * .024, -.05, .112); m.rotation.z = Math.PI / 2 + s * (o.beard === "moust" ? .9 : .4); head.add(m); });
+  if (o.hood) { const hd = new THREE.Mesh(new THREE.SphereGeometry(.142, 22, 14, Math.PI / 2 + .75, Math.PI * 2 - 1.5, 0, Math.PI * .66), hmat(o.mail ? "metal" : "cloth", o.hood)); hd.material.side = THREE.DoubleSide; hd.position.set(0, .005, -.01); hd.scale.set(1, 1.12, 1.08); head.add(hd); const cape = new THREE.Mesh(new THREE.CylinderGeometry(.13, .27, .2, 22, 1, true), hmat(o.mail ? "metal" : "cloth", o.hood)); cape.material.side = THREE.DoubleSide; cape.position.y = 1.45; cape.scale.z = .8; g.add(cape); }
+  const mkArm = side => {
+    const sh = new THREE.Group(); sh.position.set(side * .225, 1.41, 0);
+    const up = new THREE.Mesh(new THREE.CapsuleGeometry(.054, .21, 4, 12), tun); up.position.y = -.14; sh.add(up);
+    const el = new THREE.Group(); el.position.y = -.29; el.rotation.x = -.15; sh.add(el);
+    const fo = new THREE.Mesh(new THREE.CapsuleGeometry(.046, .19, 4, 12), tun); fo.position.y = -.12; el.add(fo);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(.047, .011, 5, 14), trim); cuff.rotation.x = Math.PI / 2; cuff.position.y = -.235; el.add(cuff);
+    const hand = buildHand(skin); hand.position.y = -.25; el.add(hand);
+    g.add(sh); return { sh, el, hand };
+  };
+  const R = mkArm(1), L = mkArm(-1);
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  g.userData = { legs, knees, body: torso, head, arm: R.sh, arm2: L.sh, elR: R.el, elL: L.el, phase: 0 };
+  if (o.height) g.scale.setScalar(o.height);
+  return g;
+}
+const HSPEC = {
+  ulf: { skin: "#e2b48c", tunic: "#6d7f48", trim: "#a4432c", hair: "#c49a52", hairStyle: "long", beard: "moust", hose: "#5a4a3a", eyes: "#4a6a8a" },
+  hugo: { skin: "#e6c19a", tunic: "#8e3a26", trim: "#3d5872", hair: "#5a3420", hairStyle: "norman", cloak: "#2f4560", stern: true, height: 1.04 },
+  priest: { skin: "#e8c4a0", tunic: "#2f2b33", trim: "#c4952c", hair: "#a29d92", hairStyle: "tonsure", beard: "full", age: true },
+  shep: { skin: "#d6a880", tunic: "#8a6440", trim: "#6d7f48", hair: "#d8d2c4", hairStyle: "long", beard: "full", hood: "#6b5236", age: true, height: .96 },
+  son: { skin: "#e8c7a0", tunic: "#3d5872", trim: "#a4432c", hair: "#3a2a20", hairStyle: "norman", stern: true },
+  edmund: { skin: "#ebc7a2", tunic: "#5e4230", trim: "#3a2a1c", hair: "#5a3a25", hairStyle: "tonsure", hood: "#5e4230", cheek: "#e09a86", height: .98 },
+  osgot: { skin: "#d9b088", tunic: "#8e3a26", trim: "#c4952c", hair: "#d2cbbd", hairStyle: "long", beard: "full", age: true, height: .95 },
+  leofwine: { skin: "#dcb48b", tunic: "#56653a", trim: "#a4432c", hair: "#7a5230", hairStyle: "long", beard: "full" },
+  robert: { skin: "#e1bb92", tunic: "#8d97a3", mail: true, trim: "#a4432c", hair: "#2a221f", hairStyle: "norman", cloak: "#7f2a1c", stern: true, height: 1.06 },
+  hunter: { skin: "#d6ab80", tunic: "#4a5a34", trim: "#8a6440", hair: "#5a3a25", hairStyle: "long", beard: "short", hood: "#4a5a34" },
+  scribe: { skin: "#e6c09a", tunic: "#3d5872", trim: "#c4952c", hair: "#6b4a30", hairStyle: "short" }
+};
+const PEOPLE = {}; Object.keys(HSPEC).forEach(k => PEOPLE[k] = () => buildHuman(HSPEC[k]));
+function person() { return buildHuman(HSPEC.scribe); }
+function animWalk(p, moved) { const u = p.userData; if (moved > 0) u.phase += moved * 3.2; else u.phase *= .85; u.legs[0].rotation.x = Math.sin(u.phase) * .55; u.legs[1].rotation.x = -Math.sin(u.phase) * .55; u.knees[0].rotation.x = Math.max(0, -Math.sin(u.phase)) * .6; u.knees[1].rotation.x = Math.max(0, Math.sin(u.phase)) * .6; u.arm.rotation.x = -Math.sin(u.phase) * .3 - .05; u.arm2.rotation.x = Math.sin(u.phase) * .3; }
+function poseSit(p) { const u = p.userData; u.legs.forEach(l => l.rotation.x = -1.5); u.knees.forEach(k => k.rotation.x = 1.5); u.arm.rotation.x = -.62; u.arm2.rotation.x = -.62; u.elR.rotation.x = -.95; u.elL.rotation.x = -.95; u.arm.rotation.z = .12; u.arm2.rotation.z = -.12; }
+function poseStand(p) { const u = p.userData; u.legs.forEach(l => l.rotation.x = 0); u.knees.forEach(k => k.rotation.x = 0); u.arm.rotation.set(0, 0, .06); u.arm2.rotation.set(0, 0, -.06); u.elR.rotation.x = -.15; u.elL.rotation.x = -.15; }
+
+/* =====================================================================
+   СТОЛ ПИСАРЯ (3D, от первого лица)
+   ===================================================================== */
+const TY = .82; /* высота столешницы */
+const desk = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(50, 1, .03, 50), clickables: [], people: {}, seated: null, flame: null, light: null, t: 0, anim: null, hands: null };
+function canvasTex(w, h, draw, rep) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+function woodTex(base, dark, rep) {
+  return canvasTex(512, 256, (c, W, H) => {
+    c.fillStyle = base; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 80; i++) { c.strokeStyle = `rgba(${dark},${.06 + Math.random() * .16})`; c.lineWidth = 1 + Math.random() * 3; c.beginPath(); let y = Math.random() * H; c.moveTo(0, y); for (let x = 0; x <= W; x += 16) { y += (Math.random() - .5) * 2.5; c.lineTo(x, y + Math.sin(x * .02 + i) * 3); } c.stroke(); }
+    for (let k = 0; k < 4; k++) { const x = Math.random() * W, y = Math.random() * H; for (let r = 3; r < 20; r += 3) { c.strokeStyle = `rgba(${dark},.28)`; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, r * 2.2, r, 0, 0, 7); c.stroke(); } }
+    for (let p = 0; p < 6; p++) { c.fillStyle = `rgba(${dark},.5)`; c.fillRect(0, Math.random() * H, W, 1.5); }
+  }, rep);
+}
+(function buildDesk() {
+  const S = desk.scene; S.background = new THREE.Color("#140f0b"); S.fog = new THREE.Fog("#140f0b", 3.5, 10);
+  S.add(new THREE.HemisphereLight("#6a5c4c", "#22180f", .28));
+  const moon = new THREE.DirectionalLight("#8aa0c8", .3); moon.position.set(-3, 3, -1); S.add(moon);
+  const oak = new THREE.MeshStandardMaterial({ map: woodTex("#6a4a30", "40,24,12", [1.4, 1]), roughness: .7 });
+  const oakDark = new THREE.MeshStandardMaterial({ map: woodTex("#4a3220", "25,15,8", [1, 1]), roughness: .75 });
+  const iron = hmat("metal", "#2e2c2a"), brass = hmat("metal", "#b08a3a"), parch = new THREE.MeshStandardMaterial({ color: "#eadcb8", roughness: .95 });
+  const stoneTex = canvasTex(512, 512, (c, W, H) => { c.fillStyle = "#4e443b"; c.fillRect(0, 0, W, H); for (let r = 0; r < 10; r++) for (let k = 0; k < 6; k++) { const x = k * 90 + (r % 2) * 45 - 20, y = r * 52; c.fillStyle = `rgb(${82 + Math.random() * 20},${72 + Math.random() * 18},${62 + Math.random() * 16})`; c.fillRect(x + 3, y + 3, 84, 46); c.fillStyle = "rgba(0,0,0,.15)"; for (let n = 0; n < 30; n++) c.fillRect(x + Math.random() * 84, y + Math.random() * 46, 3, 2); } }, [2, 1.3]);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: woodTex("#3a2a1e", "15,8,4", [3, 6]), roughness: .9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+  const wallM = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: .95 });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4.2), wallM); wall.position.set(0, 2.1, -2.7); S.add(wall);
+  const wallL = new THREE.Mesh(new THREE.PlaneGeometry(6, 4.2), wallM); wallL.rotation.y = Math.PI / 2; wallL.position.set(-2.9, 2.1, 0); S.add(wallL);
+  const wallR = wallL.clone(); wallR.rotation.y = -Math.PI / 2; wallR.position.x = 2.9; S.add(wallR);
+  for (let i = -1; i <= 1; i++) { const beam = new THREE.Mesh(new THREE.BoxGeometry(6, .22, .26), oakDark); beam.position.set(0, 3.2, i * 1.3 - .4); S.add(beam); }
+  /* окно и гобелен */
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.05), new THREE.MeshBasicMaterial({ color: "#5b6f8f" })); win.position.set(1.15, 1.95, -2.68); S.add(win); desk.win = win;
+  [[0, 0, .07, 1.15], [0, 0, .78, .07], [0, .53, .78, .07], [0, -.53, .78, .07]].forEach(([x, y, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .08), oakDark); m.position.set(1.15 + x, 1.95 + y, -2.65); S.add(m); });
+  const tap = canvasTex(1024, 256, (c, W, H) => {
+    c.fillStyle = "#e8dcc0"; c.fillRect(0, 0, W, H);
+    const band = (y) => { c.fillStyle = "#c4952c"; c.fillRect(0, y, W, 22); for (let x = 0; x < W; x += 22) { c.fillStyle = x % 44 ? "#a4432c" : "#77874f"; c.beginPath(); c.moveTo(x, y + 11); c.lineTo(x + 11, y); c.lineTo(x + 22, y + 11); c.lineTo(x + 11, y + 22); c.fill(); } };
+    band(0); band(H - 22);
+    const fig = (x, col, horse) => { c.fillStyle = col; c.strokeStyle = "#2c2a35"; c.lineWidth = 3; if (horse) { c.beginPath(); c.ellipse(x, 150, 46, 22, 0, 0, 7); c.fill(); c.stroke(); c.fillRect(x - 36, 165, 7, 40); c.fillRect(x + 28, 165, 7, 40); c.beginPath(); c.moveTo(x + 40, 140); c.lineTo(x + 66, 106); c.lineTo(x + 74, 118); c.lineTo(x + 50, 150); c.fill(); c.stroke(); }
+      c.beginPath(); c.arc(x, horse ? 82 : 100, 13, 0, 7); c.fillStyle = "#e6c09a"; c.fill(); c.stroke(); c.fillStyle = col; c.beginPath(); c.moveTo(x - 18, horse ? 98 : 116); c.lineTo(x + 18, horse ? 98 : 116); c.lineTo(x + 24, horse ? 140 : 200); c.lineTo(x - 24, horse ? 140 : 200); c.closePath(); c.fill(); c.stroke(); };
+    [[90, "#3d5872", 1], [230, "#a4432c", 0], [330, "#77874f", 0], [470, "#3d5872", 1], [620, "#a4432c", 1], [760, "#c4952c", 0], [880, "#3d5872", 0]].forEach(([x, col, h]) => fig(x, col, h));
+    c.fillStyle = "#2c2a35"; c.font = "bold 20px Georgia"; c.fillText("HIC WILLELMVS DVX", 380, 50);
+  });
+  const tapestry = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .85), new THREE.MeshStandardMaterial({ map: tap, roughness: 1 })); tapestry.position.set(-.9, 2.55, -2.66); S.add(tapestry);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3.6, 8), oakDark); rod.rotation.z = Math.PI / 2; rod.position.set(-.9, 2.99, -2.62); S.add(rod);
+  /* дверь слева */
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.1, 1.1), oakDark); door.position.set(-2.86, 1.05, -1.6); S.add(door);
+  [-.35, .35].forEach(y => { const strap = new THREE.Mesh(new THREE.BoxGeometry(.09, .06, 1), iron); strap.position.set(-2.82, 1.05 + y * 2, -1.6); S.add(strap); });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 12), iron); ring.rotation.y = Math.PI / 2; ring.position.set(-2.8, 1.05, -1.2); S.add(ring);
+  /* полка с кувшинами и свитками */
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, .32), oakDark); shelf.position.set(-1.8, 1.55, -2.5); S.add(shelf);
+  for (let i = 0; i < 4; i++) { const sc = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .32, 10), parch); sc.rotation.z = Math.PI / 2; sc.position.set(-2.2 + i * .1, 1.62 + (i % 2) * .07, -2.48); S.add(sc); }
+  const jug = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.08, 0], [.11, .08], [.09, .2], [.05, .26], [.06, .3]].map(([r, y]) => new THREE.Vector2(r, y)), 16), hmat("x", "#8a6a4a")); jug.position.set(-1.35, 1.58, -2.5); S.add(jug);
+  /* массивный стол */
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.9, .14, 1.95), oak); top.position.set(0, TY - .07, -.05); top.receiveShadow = true; top.castShadow = true; S.add(top);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(2.96, .05, 2.01), oakDark); edge.position.set(0, TY - .155, -.05); S.add(edge);
+  [[0, .9], [0, -1.0]].forEach(([x, z]) => { const ap = new THREE.Mesh(new THREE.BoxGeometry(2.6, .18, .06), oakDark); ap.position.set(x, TY - .27, z); S.add(ap); });
+  const legProf = [[0, 0], [.13, 0], [.13, .06], [.09, .1], [.08, .2], [.11, .3], [.12, .36], [.09, .44], [.075, .54], [.1, .62], [.1, .66], [0, .66]].map(([r, y]) => new THREE.Vector2(r, y));
+  [[-1.3, .8], [1.3, .8], [-1.3, -.9], [1.3, -.9]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.LatheGeometry(legProf, 14), oakDark); l.position.set(x, 0, z); l.castShadow = true; S.add(l); const br = new THREE.Mesh(new THREE.BoxGeometry(.2, .03, .2), iron); br.position.set(x, TY - .16, z); S.add(br); });
+  [[-1.3, -1.3], [1.3, 1.3]].forEach(([a]) => { const st = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 1.7), oakDark); st.position.set(a, .14, -.05); S.add(st); });
+  const st2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, .08, .08), oakDark); st2.position.set(0, .14, -.05); S.add(st2);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, .09, .42), oakDark); bench.position.set(0, .48, -1.85); bench.castShadow = true; S.add(bench);
+  [[-.7], [.7]].forEach(([x]) => { const bl = new THREE.Mesh(new THREE.BoxGeometry(.08, .46, .36), oakDark); bl.position.set(x, .23, -1.85); S.add(bl); });
+  /* предметы на столе */
+  const Y = TY;
+  function paperMesh(w, h) { const cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.round(512 * h / w); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 8, 8), new THREE.MeshStandardMaterial({ map: tex, roughness: .95, side: THREE.DoubleSide })); const pz = m.geometry.attributes.position; for (let i = 0; i < pz.count; i++) pz.setZ(i, Math.sin(pz.getX(i) * 9) * .003 + (Math.abs(pz.getY(i)) > h * .44 ? .004 : 0)); m.geometry.computeVertexNormals(); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.castShadow = true; m.userData.cv = cv; m.userData.tex = tex; return m; }
+  const doc = paperMesh(.42, .56); doc.position.set(.02, Y + .004, .12); doc.rotation.z = -.05; doc.userData.click = "main"; S.add(doc); desk.doc = doc;
+  const doc2 = paperMesh(.32, .42); doc2.position.set(-.36, Y + .006, -.3); doc2.rotation.z = .32; doc2.userData.click = "counter"; S.add(doc2); desk.doc2 = doc2;
+  /* открытая книга комиссаров */
+  const book = new THREE.Group();
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(.6, .03, .42), hmat("leather", "#5a2018")); cover.position.y = .015; book.add(cover);
+  const pageTex = canvasTex(512, 360, (c, W, H) => { c.fillStyle = "#eadcb8"; c.fillRect(0, 0, W, H); for (let side = 0; side < 2; side++) { const ox = side * W / 2 + 24; c.fillStyle = "#a4432c"; c.font = "bold 26px Georgia"; c.fillText(side ? "BERROCSCIRE" : "TERRA REGIS", ox, 40); c.fillStyle = "#3a2a1c"; c.font = "13px Georgia"; for (let r = 0; r < 18; r++) { let x = ox; while (x < ox + W / 2 - 56) { const w = 12 + Math.random() * 30; c.fillRect(x, 60 + r * 16, w, 2); x += w + 7; } if (r % 5 === 0) { c.fillStyle = "#a4432c"; c.fillRect(ox - 10, 56 + r * 16, 6, 8); c.fillStyle = "#3a2a1c"; } } } c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(W / 2 - 3, 0, 6, H); });
+  [-1, 1].forEach(s => { const pg = new THREE.Mesh(new THREE.BoxGeometry(.285, .025, .4), new THREE.MeshStandardMaterial({ color: "#eadcb8", roughness: .95 })); pg.position.set(s * .145, .045, 0); pg.rotation.z = -s * .07; book.add(pg); });
+  const ptop = new THREE.Mesh(new THREE.PlaneGeometry(.58, .4), new THREE.MeshStandardMaterial({ map: pageTex, roughness: .95 })); ptop.rotation.x = -Math.PI / 2; ptop.position.y = .066; book.add(ptop);
+  book.position.set(-.66, Y, .3); book.rotation.y = .42; book.traverse(m => m.userData.click = "ref"); S.add(shadowy(book)); desk.book = book;
+  /* восковая табличка со стилом */
+  const tab = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(.2, .022, .28), oak); tab.add(fr); const wax = new THREE.Mesh(new THREE.BoxGeometry(.16, .006, .24), hmat("x", "#2a1e16")); wax.position.y = .012; tab.add(wax);
+  for (let i = 0; i < 6; i++) { const sc = new THREE.Mesh(new THREE.BoxGeometry(.1 - Math.random() * .04, .002, .004), hmat("x", "#8a6a4a")); sc.position.set(-.02, .016, -.09 + i * .035); tab.add(sc); }
+  const sty = new THREE.Mesh(new THREE.CylinderGeometry(.004, .002, .16, 6), brass); sty.rotation.z = Math.PI / 2; sty.rotation.y = .4; sty.position.set(.02, .03, .16); tab.add(sty);
+  tab.position.set(.62, Y + .011, .34); tab.rotation.y = -.3; S.add(shadowy(tab));
+  /* рог-чернильница и перья */
+  const horn = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.05, .04, 0), new THREE.Vector3(.08, .11, 0)]), 12, .022, 10, false), hmat("x", "#c9b48a")); horn.position.set(.36, Y + .02, .46); S.add(shadowy(horn));
+  const hornBase = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .03, 12), oakDark); hornBase.position.set(.36, Y + .015, .46); S.add(hornBase);
+  const quill = new THREE.Group(); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.003, .0015, .3, 5), hmat("x", "#efe9dc")); quill.add(shaft); const vane = new THREE.Mesh(new THREE.PlaneGeometry(.035, .2), new THREE.MeshStandardMaterial({ color: "#efe9dc", side: THREE.DoubleSide, roughness: .9 })); vane.position.set(.012, .04, 0); quill.add(vane);
+  quill.position.set(.45, Y + .17, .46); quill.rotation.z = -.6; S.add(quill);
+  const q2 = quill.clone(); q2.position.set(.25, Y + .008, .02); q2.rotation.set(Math.PI / 2, 0, .9); S.add(q2);
+  /* восковая палочка, матрица печати, нож */
+  const wstick = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .12, 8), hmat("x", "#9a2a1c")); wstick.rotation.z = Math.PI / 2; wstick.rotation.y = .6; wstick.position.set(.3, Y + .01, .3); S.add(wstick);
+  const matrix = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .012, 18), brass); matrix.add(disc); const hnd = new THREE.Mesh(new THREE.CylinderGeometry(.008, .012, .05, 8), brass); hnd.position.y = .03; matrix.add(hnd); matrix.position.set(.42, Y + .007, .22); S.add(shadowy(matrix));
+  const knife = new THREE.Group(); const blade = new THREE.Mesh(new THREE.BoxGeometry(.07, .002, .012), hmat("metal", "#9aa0a6")); blade.position.x = .045; knife.add(blade); const hk = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .06, 6), oakDark); hk.rotation.z = Math.PI / 2; knife.add(hk); knife.position.set(.18, Y + .006, .44); knife.rotation.y = .3; S.add(knife);
+  /* бирки-тальи, верёвка с узлами, кошель с монетами */
+  for (let i = 0; i < 3; i++) { const ts = new THREE.Group(); const stick = new THREE.Mesh(new THREE.BoxGeometry(.24, .018, .018), oak); ts.add(stick); for (let n = 0; n < 6 + i * 2; n++) { const notch = new THREE.Mesh(new THREE.BoxGeometry(.004, .02, .02), hmat("x", "#2a1e16")); notch.position.x = -.1 + n * .028; ts.add(notch); } ts.position.set(-.14 + i * .04, Y + .01 + i * .018, .5); ts.rotation.y = .1 * i; S.add(ts); }
+  const cord = new THREE.Group(); for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.085 - i * .004, .008, 6, 22), hmat("x", "#a8885a")); t.rotation.x = Math.PI / 2; t.position.y = .008 + i * .014; cord.add(t); }
+  for (let k = 0; k < 5; k++) { const kn = new THREE.Mesh(new THREE.SphereGeometry(.013, 6, 5), hmat("x", "#7a5a3a")); kn.position.set(Math.cos(k * 1.3) * .08, .02 + (k % 4) * .014, Math.sin(k * 1.3) * .08); cord.add(kn); }
+  cord.position.set(-1.0, Y, -.15); S.add(shadowy(cord));
+  const purse = new THREE.Mesh(new THREE.SphereGeometry(.06, 14, 10), hmat("leather", "#6a4426")); purse.scale.set(1, .7, 1); purse.position.set(.92, Y + .04, .02); S.add(shadowy(purse));
+  for (let i = 0; i < 7; i++) { const co = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .002, 14), hmat("metal", "#c9ccd0")); co.position.set(.82 + Math.random() * .12, Y + .002 + (i > 4 ? .002 : 0), .1 + Math.random() * .1); S.add(co); }
+  /* хлеб и деревянная кружка */
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(.045, .038, .1, 14, 1, true), oakDark); cup.material.side = THREE.DoubleSide; cup.position.set(.95, Y + .05, -.5); S.add(shadowy(cup));
+  const ale = new THREE.Mesh(new THREE.CircleGeometry(.042, 14), hmat("x", "#6a4a1a")); ale.rotation.x = -Math.PI / 2; ale.position.set(.95, Y + .085, -.5); S.add(ale);
+  const bread = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), hmat("x", "#b07a3e")); bread.scale.set(1.3, .6, 1); bread.position.set(1.1, Y + .035, -.35); S.add(shadowy(bread));
+  /* свёрнутый свиток */
+  const scroll = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .34, 12), parch); scroll.rotation.z = Math.PI / 2; scroll.rotation.y = .3; scroll.position.set(-.22, Y + .025, -.62); S.add(shadowy(scroll));
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(.027, .004, 4, 12), hmat("x", "#a4432c")); ribbon.rotation.y = Math.PI / 2 + .3; ribbon.position.copy(scroll.position); S.add(ribbon);
+  /* железный подсвечник со свечой */
+  const csProf = [[0, 0], [.08, 0], [.08, .015], [.03, .03], [.02, .12], [.035, .14], [.05, .15], [0, .15]].map(([r, y]) => new THREE.Vector2(r, y));
+  const cs = new THREE.Mesh(new THREE.LatheGeometry(csProf, 16), iron); cs.position.set(.55, Y, -.28); S.add(shadowy(cs));
+  const candle = new THREE.Mesh(new THREE.CylinderGeometry(.026, .028, .2, 14), new THREE.MeshStandardMaterial({ color: "#eee2c4", emissive: "#7a5428", emissiveIntensity: .55, roughness: .6 })); candle.position.set(.55, Y + .25, -.28); S.add(candle);
+  for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.CapsuleGeometry(.006, .03 + i * .01, 3, 6), candle.material); d.position.set(.55 + Math.cos(i * 1.6) * .026, Y + .3 - i * .02, -.28 + Math.sin(i * 1.6) * .026); S.add(d); }
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd27a" })); flame.scale.set(1, 2.4, 1); flame.position.set(.55, Y + .38, -.28); S.add(flame); desk.flame = flame;
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffb347", transparent: true, opacity: .22, depthWrite: false })); glow.position.copy(flame.position); S.add(glow); desk.glow = glow;
+  const pl = new THREE.PointLight("#ffb35c", 2.6, 5.5, 1.5); pl.position.set(.55, Y + .42, -.28); pl.castShadow = !mobile; pl.shadow.mapSize.set(512, 512); pl.shadow.bias = -0.002; S.add(pl); desk.light = pl;
+  const stub = new THREE.Mesh(new THREE.CylinderGeometry(.03, .032, .06, 12), candle.material); stub.position.set(-1.15, Y + .03, -.55); S.add(stub);
+  const stubFlame = flame.clone(); stubFlame.scale.set(.7, 1.6, .7); stubFlame.position.set(-1.15, Y + .08, -.55); S.add(stubFlame); desk.flame2 = stubFlame;
+  const pl2 = new THREE.PointLight("#ffa04a", .7, 3, 1.8); pl2.position.set(-1.15, Y + .12, -.55); S.add(pl2); desk.light2 = pl2;
+  S.traverse(m => { if (m.isMesh && m !== floor && m !== wall) m.receiveShadow = true; });
+  const fill = new THREE.PointLight("#c9a27a", .55, 6, 1.2); fill.position.set(0, 1.6, .6); S.add(fill);
+  desk.clickables = [doc, doc2, book];
+  desk.look = new THREE.Vector3(0, .9, -.6); desk.base = new THREE.Vector3(0, 1.42, 1.05);
+  /* руки писаря от первого лица */
+  S.add(desk.cam);
+  const skin = new THREE.MeshStandardMaterial({ color: "#e6bf98", roughness: .6, emissive: "#6a4028", emissiveIntensity: .55 }), sleeve = new THREE.MeshStandardMaterial({ color: "#34507a", roughness: .9, map: clothTex, emissive: "#101828", emissiveIntensity: .5 }), cuffM = hmat("cloth", "#c4952c");
+  const mkFP = side => {
+    const hand = buildHand(skin, .78);
+    const sl = new THREE.Mesh(new THREE.CapsuleGeometry(.032, .3, 4, 12), sleeve); const cf = new THREE.Mesh(new THREE.TorusGeometry(.034, .009, 6, 14), cuffM);
+    desk.cam.add(hand); desk.cam.add(sl); desk.cam.add(cf);
+    const rest = new THREE.Vector3(side * .13, -.17, -.44), elbow = new THREE.Vector3(side * .3, -.42, -.12);
+    return { hand, sl, cf, rest, elbow, pos: rest.clone(), side };
+  };
+  desk.hands = { R: mkFP(1), L: mkFP(-1) };
+})();
+function updateFPHand(h) {
+  h.hand.position.copy(h.pos);
+  const dir = h.pos.clone().sub(h.elbow), len = dir.length(); dir.normalize();
+  const wrist = h.pos.clone().addScaledVector(dir, -.02);
+  h.sl.position.copy(h.elbow.clone().add(wrist).multiplyScalar(.5)); h.sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); h.sl.scale.set(1, Math.max(.4, (len - .05) / .39), 1);
+  h.cf.position.copy(wrist); h.cf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+  const yA = dir.clone().negate(), down = new THREE.Vector3(h.side * .25, -1, .15).normalize(), zA = down.sub(yA.clone().multiplyScalar(down.dot(yA))).normalize(), xA = new THREE.Vector3().crossVectors(yA, zA);
+  h.hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA));
+}
+function drawParchment(mesh, seal, lines, title) {
+  const cv = mesh.userData.cv, c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  c.fillStyle = "#efe2c0"; c.fillRect(0, 0, W, H);
+  const g = c.createRadialGradient(W * .3, H * .2, 10, W * .5, H * .5, W * .9); g.addColorStop(0, "rgba(255,255,255,.25)"); g.addColorStop(1, "rgba(120,80,30,.3)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(110,75,35,${.04 + Math.random() * .05})`; c.beginPath(); c.arc(Math.random() * W, Math.random() * H, 10 + Math.random() * 40, 0, 7); c.fill(); }
+  c.strokeStyle = "rgba(90,60,30,.6)"; c.lineWidth = 3; c.strokeRect(14, 14, W - 28, H - 28);
+  c.fillStyle = "#a4432c"; c.font = "bold 70px Georgia, serif"; c.fillText(title[0], 34, 100);
+  c.fillStyle = "#3a2a1c"; c.font = "22px Georgia, serif"; c.fillText(title.slice(0, 26), 100, 64);
+  c.strokeStyle = "#3a2a1c"; c.lineWidth = 2.2; c.lineCap = "round";
+  const rows = Math.floor((H - 200) / 26);
+  for (let r = 0; r < rows; r++) { let x = r < 2 ? 100 : 36; const y = 100 + r * 26; while (x < W - 50) { const w = 10 + Math.random() * 38; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < w; k += 5) c.lineTo(x + k, y + Math.sin(k * 1.7 + r) * 3); c.stroke(); x += w + 9; } }
+  c.fillStyle = seal === "red" ? "#8a2a1c" : "#4f6232"; c.beginPath(); c.arc(W - 90, H - 80, 44, 0, 7); c.fill(); c.strokeStyle = "rgba(0,0,0,.4)"; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.arc(W - 90, H - 80, 30, 0, 7); c.stroke();
+  c.strokeStyle = "#8a6440"; c.lineWidth = 6; c.beginPath(); c.moveTo(W - 90, H - 36); c.lineTo(W - 100, H - 6); c.stroke();
+  mesh.userData.tex.needsUpdate = true;
+}
+/* ---------- аудиенция ---------- */
+const SEAT = new THREE.Vector3(0, 0, -1.72), DOOR = new THREE.Vector3(-2.5, 0, -1.6);
+const waitSpot = i => new THREE.Vector3(-1.6 - i * .55, 0, -2.25 + i * .1);
+function clearPeople() { Object.values(desk.people).forEach(p => desk.scene.remove(p.mesh)); desk.people = {}; desk.seated = null; desk.clickables = [desk.doc, desk.doc2, desk.book]; }
+function addAudience(keys) {
+  clearPeople();
+  keys.forEach((k, i) => {
+    const m = PEOPLE[k](); m.traverse(o => { o.userData.click = "person"; o.userData.who = k; }); desk.scene.add(m);
+    const p = { key: k, mesh: m, mode: "wait", path: null, t: 0, slot: i - 1 };
+    if (i === 0) { m.position.copy(SEAT); m.position.y = -.4; poseSit(m); p.mode = "seat"; desk.seated = k; }
+    else { m.position.copy(waitSpot(i - 1)); poseStand(m); m.rotation.y = .5; }
+    desk.people[k] = p; desk.clickables.push(m);
+  });
+}
+function callPerson(k) {
+  if (desk.seated === k || desk.walking) return;
+  const cur = desk.people[desk.seated], next = desk.people[k];
+  desk.walking = true;
+  const slot = next.slot;
+  if (cur) { cur.slot = slot; poseStand(cur.mesh); cur.mode = "walk"; cur.path = [cur.mesh.position.clone().setY(0), new THREE.Vector3(-.9, 0, -2.0), waitSpot(slot)]; cur.t = 0; cur.mesh.position.y = 0; }
+  next.mode = "walk"; next.path = [next.mesh.position.clone(), new THREE.Vector3(-.9, 0, -2.0), SEAT.clone()]; next.t = cur ? -.6 : 0; next.toSeat = true;
+  desk.seated = k;
+}
+function stepPeople(dt) {
+  Object.values(desk.people).forEach(p => {
+    const m = p.mesh, u = m.userData;
+    if (p.mode === "walk") {
+      p.t += dt * .55; if (p.t < 0) return;
+      const T = Math.min(1, p.t), seg = T < .5 ? 0 : 1, lt = seg ? (T - .5) * 2 : T * 2, a = p.path[seg], b = p.path[seg + 1];
+      const prev = m.position.clone(); m.position.lerpVectors(a, b, lt); m.position.y = 0;
+      const d = m.position.distanceTo(prev); if (d > 1e-4) m.rotation.y = Math.atan2(m.position.x - prev.x, m.position.z - prev.z);
+      animWalk(m, d);
+      if (T >= 1) {
+        if (p.toSeat) { p.mode = "seat"; p.toSeat = false; m.position.copy(SEAT); m.position.y = -.4; m.rotation.y = 0; poseSit(m); desk.walking = false; onSeated(p.key); }
+        else { p.mode = "wait"; poseStand(m); m.rotation.y = .5; }
+      }
+    } else if (p.mode === "seat") {
+      u.head.rotation.y = Math.sin(desk.t * .5 + 1) * .22 + (desk.talk ? Math.sin(desk.t * 7) * .04 : 0); u.head.rotation.x = desk.talk ? Math.sin(desk.t * 5) * .05 : 0; u.body.scale.y = 1 + Math.sin(desk.t * 1.4) * .01;
+    } else { u.head.rotation.y = Math.sin(desk.t * .4 + p.slot) * .3; u.body.scale.y = 1 + Math.sin(desk.t * 1.2 + p.slot) * .01; }
+  });
+}
+/* ---------- анимация «взять бумагу» ---------- */
+const tmpM = new THREE.Matrix4();
+function heldPose(obj) {
+  const cam = desk.cam; cam.updateMatrixWorld();
+  const pos = new THREE.Vector3(.0, -.04, -.36).applyMatrix4(cam.matrixWorld);
+  const q = cam.getWorldQuaternion(new THREE.Quaternion());
+  if (obj === desk.book) q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.25, 0, 0)));
+  else q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12, 0, 0)));
+  return { pos, q };
+}
+function pickUp(obj, then) {
+  if (desk.anim) return;
+  if (!obj.userData.home) obj.userData.home = { pos: obj.position.clone(), q: obj.quaternion.clone() };
+  desk.anim = { obj, phase: "reach", t: 0, then };
+}
+function putDown(then) { if (!desk.held) { if (then) then(); return; } desk.anim = { obj: desk.held, phase: "down", t: 0, then }; }
+function gesture(then) { if (desk.anim) return; desk.anim = { obj: null, phase: "gesture", t: 0, then }; }
+function stepHands(dt) {
+  const H = desk.hands, A = desk.anim, R = H.R, cam = desk.cam;
+  const toCam = v => cam.worldToLocal(v.clone());
+  if (A) {
+    A.t += dt;
+    if (A.phase === "reach") {
+      const k = Math.min(1, A.t / .35), tgt = toCam(A.obj.userData.home.pos.clone().add(new THREE.Vector3(.09, .03, .12)));
+      R.pos.lerpVectors(R.rest, tgt, k * k * (3 - 2 * k));
+      if (k >= 1) { A.phase = "lift"; A.t = 0; Audio.paper(); }
+    } else if (A.phase === "lift" || A.phase === "down") {
+      const k0 = Math.min(1, A.t / .5), k = k0 * k0 * (3 - 2 * k0), hp = heldPose(A.obj), home = A.obj.userData.home;
+      const s = A.phase === "lift" ? k : 1 - k;
+      A.obj.position.lerpVectors(home.pos, hp.pos, s); A.obj.quaternion.slerpQuaternions(home.q, hp.q, s);
+      const corner = new THREE.Vector3(.12, -.14, 0).applyQuaternion(A.obj.quaternion).add(A.obj.position);
+      R.pos.copy(toCam(corner));
+      if (k0 >= 1) { if (A.phase === "lift") { desk.held = A.obj; desk.anim = null; if (A.then) A.then(); } else { desk.held = null; A.obj.position.copy(home.pos); A.obj.quaternion.copy(home.q); A.phase = "back"; A.t = 0; } }
+    } else if (A.phase === "back") {
+      const k = Math.min(1, A.t / .3); R.pos.lerp(R.rest, k); if (k >= 1) { desk.anim = null; if (A.then) A.then(); }
+    } else if (A.phase === "gesture") {
+      const k = Math.min(1, A.t / .6), s = Math.sin(k * Math.PI);
+      R.pos.lerpVectors(R.rest, new THREE.Vector3(.12, -.14, -.62), s);
+      if (A.t > .3 && !A.fired) { A.fired = true; if (A.then) A.then(); }
+      if (k >= 1) desk.anim = null;
+    }
+  } else if (desk.held) {
+    const hp = heldPose(desk.held); desk.held.position.copy(hp.pos); desk.held.quaternion.copy(hp.q);
+    const corner = new THREE.Vector3(.12, -.14, 0).applyQuaternion(desk.held.quaternion).add(desk.held.position); R.pos.copy(toCam(corner));
+  } else R.pos.lerp(R.rest, Math.min(1, dt * 6));
+  H.L.pos.copy(H.L.rest).add(new THREE.Vector3(0, Math.sin(desk.t * 1.1) * .004, 0));
+  updateFPHand(R); updateFPHand(H.L);
+}
+/* =====================================================================
+   ДЕЛА
+   ===================================================================== */
+const DIRS = { "В": [1, 0], "З": [-1, 0], "С": [0, -1], "Ю": [0, 1], "СВ": [.7071, -.7071], "ЮВ": [.7071, .7071], "ЮЗ": [-.7071, .7071], "СЗ": [-.7071, -.7071] };
+const DIRW = { "В": "на восток", "З": "на запад", "С": "на север", "Ю": "на юг", "СВ": "на северо-восток", "ЮВ": "на юго-восток", "ЮЗ": "на юго-запад", "СЗ": "на северо-запад" };
+function cornersFrom(start, legs) { const pts = [start.slice()]; let [x, z] = start; legs.forEach(l => { if (!l.steps) return; const [dx, dz] = DIRS[l.dir]; x += dx * l.steps * STEP; z += dz * l.steps * STEP; pts.push([+x.toFixed(3), +z.toFixed(3)]); }); return pts; }
+const legText = l => l.steps ? `${l.from ? "От " + l.from + " " : ""}${l.steps} шагов ${DIRW[l.dir]} до ${l.to}.` : `От ${l.from} назад ${l.to}.`;
+
+const CASES = [
+/* ---------------------------------------------------------- ДЕЛО I */
+{
+  id: "c1", num: "I", title: "Сдвинутый камень", place: "Комптон · лето, вечер", petitioner: "ulf",
+  story: "Сакс Ульф жалуется: нормандский управляющий Гуго сдвинул межевой камень и отрезал ему поле. У Гуго есть бумага шерифа, будто камень всегда стоял на месте.",
+  desk: {
+    audience: ["ulf", "hugo"], greet: { hugo: "Гуго, управляющий манора сэра Робера. Вот бумага шерифа, писарь. Камень стоит, где стоял. Не трать время." },
+    docs: {
+      main: { title: "Грамота Ульфа, 1058", seal: "green", lines: [
+        { id: "a1", t: "Я, Эдуард, милостью Божьей король англов, объявляю тэнам Беркшира," },
+        { id: "a2", t: "что подтверждаю за Тостигом и сыном его Ульфом поле у Комптона со всеми угодьями." },
+        { id: "a3", t: "Межа идёт от старого дуба 40 шагов на восток до межевого камня, 30 на север до ручья, 24 вдоль ручья на запад до старой ивы, 22 на юго-запад до каменного креста и от креста назад к дубу." },
+        { id: "a4", t: "Писано в Вестминстере, в лето Господне 1058-е." }], seal_t: { id: "a5", t: "Печать: король на троне, зелёный воск." } },
+      counter: { title: "Бумага Гуго", btn: "Бумага Гуго", from: "hugo", seal: "red", lines: [
+        { id: "b1", t: "Я, Фроджер, шериф Беркшира, свидетельствую," },
+        { id: "b2", t: "что межевой камень Комптона стоит в тридцати шагах от старого дуба, как стоял исстари." },
+        { id: "b3", t: "Писано в Уоллингфорде, в лето Господне 1059-е." }], seal_t: { id: "b4", t: "Печать: перстень с вепрем, красный воск." } }
+    },
+    ref: [
+      { h: "Короли и шерифы", items: [{ id: "r1", t: "Эдуард Исповедник правил с 1042 по январь 1066 года." }, { id: "r2", t: "Фроджер — шериф Беркшира с 1077 года. Его печать: всадник с копьём." }] },
+      { h: "Гербы графства", items: [{ id: "r3", t: "Вепрь — родовой знак Робера де Борна, нормандского рыцаря из Эшдауна." }, { id: "r4", t: "Сноп — знак Абингдонского аббатства." }] },
+      { h: "Меры", items: [{ id: "r5", t: "Межевой шаг — двойной шаг землемера, около полутора локтей. Компаса в Англии нет: стороны света ищут по солнцу и по алтарю церкви, обращённому на восток." }] }
+    ],
+    questions: [
+      { id: "q1", who: "ulf", q: "Где стоял камень?", a: "В сорока шагах от дуба. Так отец мерил, и дед тоже." },
+      { id: "q2", who: "ulf", q: "Когда его сдвинули?", a: "Неделю назад ночью скрипела телега со стороны манора." },
+      { id: "q3", who: "ulf", q: "Откуда у Гуго бумага?", a: "Говорит, от шерифа. Только печать на ней чудная, с кабаном." },
+      { id: "h1", who: "hugo", q: "Когда шериф дал вам бумагу?", a: "Шериф Фроджер сам вручил её моему отцу в пятьдесят девятом, ещё при короле Эдуарде." },
+      { id: "h2", who: "hugo", q: "Чья печать с вепрем?", a: "Печать шерифа, чья ж ещё. Не морочь голову." },
+      { id: "h3", who: "hugo", q: "Где стоял камень?", a: "В тридцати шагах от дуба. Всегда там стоял." }
+    ],
+    pairs: [
+      { a: "b1", b: "b3", ref: "r2", why: "Бумага Гуго подписана шерифом Фроджером в 1059 году, но Фроджер стал шерифом лишь в 1077-м. Это подделка.", clue: "forged" },
+      { a: "b4", b: "r2", why: "Печать Фроджера — всадник с копьём, а на бумаге вепрь. Печать чужая.", clue: "forged" },
+      { a: "b4", b: "r3", why: "Вепрь — знак Робера де Борна. Почему его перстень стоит на бумаге шерифа?", thread: "boar" },
+      { a: "b2", b: "a3", why: "Бумага Гуго говорит «тридцать шагов», а королевская грамота — «сорок».", clue: "mismatch" },
+      { a: "h1", b: "r2", why: "Гуго говорит, что Фроджер вручил бумагу в 1059 году, но Фроджер стал шерифом лишь в 1077-м.", clue: "forged" },
+      { a: "h2", b: "r3", why: "Гуго выдаёт вепря за печать шерифа, но вепрь — знак Робера де Борна.", thread: "boar" },
+      { a: "h3", b: "q1", why: "Ульф говорит «сорок шагов», Гуго — «тридцать». Рассудит только обмер.", clue: "mismatch" }
+    ]
+  },
+  clues: {
+    forged: { w: 3, t: "Поддельная бумага Гуго", d: "Шериф Фроджер не мог подписать её в 1059 году." },
+    mismatch: { w: 1, t: "Тридцать против сорока", d: "Бумага Гуго спорит с королевской грамотой." },
+    pit: { w: 2, t: "Ямка от камня", d: "Ямка с колеёй ровно в 40 шагах от дуба." },
+    soil: { w: 1, t: "Свежая земля", d: "Вокруг нынешнего камня срезан дёрн." },
+    hugo: { w: 2, t: "Признание Гуго", d: "Гуго спьяну проболтался, что камень подвинули." },
+    witness: { w: 2, t: "Слово пастуха", d: "Вульфстан помнит камень на десять шагов восточнее." },
+    book: { w: 3, t: "Приходская книга", d: "Запись 1058 года: от дуба до камня сорок шагов." },
+    caught: { w: 4, t: "Пойманы с поличным", d: "Вы видели, как сыновья Гуго двигали камень." },
+    shovel: { w: 1, t: "Брошенная лопата", d: "Сыновья Гуго бросили лопату у камня." },
+    measure: { w: 3, t: "Обмер шагами", d: "Ваша вешка в 40 шагах от дуба легла точно на ямку." }
+  },
+  field: {
+    time: [17 * 60, 20 * 60], timeLbl: "до заката", season: "summer", seed: 11,
+    sky: { top: ["#7f9fb8", "#3a4a66"], mid: ["#ead8b2", "#d9824a"], fog: ["#cfd9d6", "#6a5a5a"] },
+    grass: ["#7d9a55", "#a6ad62"], sun: [.75, .08],
+    H(x, z) { let h = 1.4 * Math.sin(x * .045 + 1.3) * Math.cos(z * .04) + .8 * Math.sin(x * .1 + z * .07); h += 10 * gs(x, z, 40, -50, 18) + 7 * gs(x, z, -48, -38, 14) + 3.2 * gs(x, z, 2, 2, 4.6) + 8 * gs(x, z, 52, 32, 16) + 4 * gs(x, z, -40, 38, 11); const sd = Math.abs(z - this.waterZ(x)); h -= 2.6 * Math.exp(-(sd * sd) / 9); return h; },
+    waterZ: x => -13 + smooth(20, 32, Math.abs(x)) * 3.2 * Math.sin(x * .06), waterW: 5,
+    bridgeX: -24, road: [[-62, -30], [-44, -24], [-30, -19], [-24, -11], [-24, -4], [-21, 8], [-19, 19], [-4, 23], [12, 22], [22, 13], [32, 9]],
+    start: [-13.6, 12.9],
+    legs: [{ from: "старого дуба", dir: "В", steps: 40, to: "межевого камня" }, { from: "камня", dir: "С", steps: 30, to: "ручья" }, { from: "ручья", dir: "З", steps: 24, to: "старой ивы" }, { from: "ивы", dir: "ЮЗ", steps: 22, to: "каменного креста" }, { from: "креста", to: "к дубу" }],
+    keyCorner: 1, keyClue: "measure",
+    expectedNote: "40, 30, 24, 22 и обратно к дубу"
+  },
+  verdicts: [
+    { id: "restore", label: "Вернуть камень по грамоте", sub: "Межа в 40 шагах от дуба, поле Ульфу", right: true },
+    { id: "split", label: "Разделить спорную полосу пополам", sub: "Камень на полпути. Никто не доволен, зато мир" },
+    { id: "keep", label: "Оставить камень, где стоит", sub: "Межа по нынешнему камню, клин Гуго" }
+  ]
+},
+/* ---------------------------------------------------------- ДЕЛО II */
+{
+  id: "c2", num: "II", title: "Луг аббатства", place: "Абингдон, река Окк · весна, утренний туман", petitioner: "edmund",
+  story: "Абингдонское аббатство вбило новые колья и объявило заливной луг своим. Деревня говорит, что монахи забрали общинный выпас. Келарь Эдмунд принёс грамоту короля.",
+  desk: {
+    audience: ["edmund", "osgot"], greet: { osgot: "Осгот, староста. Монахи загнали колья на наш выпас. Вот запись сотни, писарь: её присяжные писали в год Гастингса." },
+    docs: {
+      main: { title: "Грамота аббатства", seal: "green", lines: [
+        { id: "a1", t: "Во имя Святой Троицы. Я, Эдуард, король англов, дарую аббатству Святой Марии в Абингдоне луг на реке Окк" },
+        { id: "a2", t: "от мельницы вдоль реки до старой ивы и на север до самого леса, со всем выпасом." },
+        { id: "a3", t: "Писано в лето Господне 1068-е, в день святого Михаила." },
+        { id: "a4", t: "Свидетели: архиепископ Стиганд, эрл Гарольд." }], seal_t: { id: "a5", t: "Печать: король на троне, зелёный воск." } },
+      counter: { title: "Запись сотни, 1066", btn: "Запись сотни", from: "osgot", seal: "green", lines: [
+        { id: "b1", t: "В лето 1066-е присяжные сотни Хормер записали:" },
+        { id: "b2", t: "луг аббатства — от мельницы 48 шагов на запад вдоль реки до старой ивы, 20 на север до дороги, 26 по дороге на восток до креста, 14 на юго-восток до камня-менгира, 12 на восток до дуплистого вяза и от вяза к мельнице." },
+        { id: "b3", t: "Что к северу от дороги — общинный выпас деревни." }], seal_t: { id: "b4", t: "Печать сотни, зелёный воск." } }
+    },
+    ref: [
+      { h: "Короли и эрлы", items: [{ id: "r1", t: "Эдуард Исповедник правил с 1042 по январь 1066 года." }, { id: "r2", t: "Эрл Гарольд пал при Гастингсе в октябре 1066 года." }] },
+      { h: "Аббатство", items: [{ id: "r3", t: "Скрипторий Абингдона переписывает старые грамоты. Брат Ансельм — лучший переписчик." }] },
+      { h: "Инструменты", items: [{ id: "r4", t: "Мерная верёвка — шнур с узлами через каждые десять шагов. Мерить ею медленнее, зато счёт не собьётся." }] }
+    ],
+    questions: [
+      { id: "q1", who: "edmund", q: "Откуда грамота?", a: "Из ризницы, где хранилась с того дня, как король скрепил её своей рукой." },
+      { id: "q2", who: "edmund", q: "Почему колья за дорогой?", a: "Грамота говорит: до самого леса. Дорога — не межа." },
+      { id: "o1", who: "osgot", q: "Где кончается луг?", a: "У дороги. За дорогой — общинный выпас, так и в записи сотни." },
+      { id: "o2", who: "osgot", q: "Кто помнит старые межи?", a: "Мельник помнит столб у старой ивы. Его в половодье в реку свалило." },
+      { id: "q3", who: "edmund", q: "Угоститься монастырским мёдом", a: "Брат-пасечник старался… Между нами: грамоту переписывал брат Ансельм прошлой зимой. Он же переписывал бумаги для какого-то нормандского рыцаря с кабаном на перстне.", drink: true, id2: "q3s" }
+    ],
+    pairs: [
+      { a: "a3", b: "r1", why: "Король Эдуард умер в январе 1066 года. Он не мог подписать грамоту в 1068-м.", clue: "forged" },
+      { a: "a4", b: "r2", why: "Эрл Гарольд погиб в 1066 году и не мог свидетельствовать в 1068-м.", clue: "forged" },
+      { a: "q1", b: "a3", why: "Келарь клянётся, что король скрепил грамоту лично, но в 1068 году Эдуарда уже не было.", clue: "forged" },
+      { a: "q3", b: "r3", why: "Брат Ансельм переписывает грамоты и для рыцаря с вепрем. Скрипторий работает на Робера де Борна.", thread: "scriptorium" },
+      { a: "a2", b: "b3", why: "Грамота аббатства тянет луг до леса, а запись сотни ставит межу по дороге.", clue: "mismatch" },
+      { a: "o1", b: "a2", why: "Староста ставит межу по дороге, а грамота аббатства тянет луг до леса.", clue: "mismatch" }
+    ]
+  },
+  clues: {
+    forged: { w: 3, t: "Подложная грамота", d: "Король Эдуард не мог подписать её в 1068 году." },
+    mismatch: { w: 1, t: "Дорога или лес", d: "Грамота аббатства спорит с записью сотни." },
+    stakes: { w: 1, t: "Колья аббатства", d: "Новые колья со снопом стоят за дорогой, на общинном выпасе." },
+    post: { w: 3, t: "Утонувший столб", d: "В излучине реки найден старый межевой столб с меткой сотни: он стоит у ивы, а не дальше." },
+    miller: { w: 2, t: "Слово мельника", d: "Мельник помнит: луг всегда кончался у дороги." },
+    measure: { w: 3, t: "Обмер по записи сотни", d: "Ваша вешка у дороги легла точно в 20 шагах от ивы." }
+  },
+  field: {
+    time: [6 * 60, 9 * 60], timeLbl: "до обедни", season: "spring", seed: 23, mist: true,
+    sky: { top: ["#a9bccb", "#8fb3cf"], mid: ["#f1e2c8", "#f5ecd6"], fog: ["#e3e4dc", "#d7e2e4"] },
+    grass: ["#6f9c58", "#9cb867"], sun: [.12, .62],
+    H(x, z) { let h = .9 * Math.sin(x * .05) * Math.cos(z * .045) + .5 * Math.sin(x * .12 + z * .08); h += 6 * gs(x, z, 30, -40, 16) + 8 * gs(x, z, -55, -45, 14) + 5 * gs(x, z, 40, 30, 14) - 1 * gs(x, z, -18, 0, 8); h += Math.max(0, (-z - 20) * .12); const sd = Math.abs(z - this.waterZ(x)); h -= 3 * Math.exp(-(sd * sd) / 22); return h; },
+    waterZ: x => 10.5 + 1.2 * Math.sin(x * .05) * smooth(2, 10, Math.abs(x + 4)), waterW: 8,
+    bridgeX: null, road: [[-70, -11], [-36, -11], [-16.5, -11], [10, -12], [40, -16], [70, -22]],
+    start: [0, 4],
+    legs: [{ from: "мельницы", dir: "З", steps: 48, to: "старой ивы" }, { from: "ивы", dir: "С", steps: 20, to: "дороги" }, { from: "дороги", dir: "В", steps: 26, to: "придорожного креста" }, { from: "креста", dir: "ЮВ", steps: 14, to: "камня-менгира" }, { from: "менгира", dir: "В", steps: 12, to: "дуплистого вяза" }, { from: "вяза", to: "к мельнице" }],
+    keyCorner: 2, keyClue: "measure", expectedNote: "48, 20, 26, 14, 12 и к мельнице"
+  },
+  verdicts: [
+    { id: "record", label: "Луг по записи сотни, до дороги", sub: "Колья аббатства вырвать, выпас деревне", right: true },
+    { id: "split", label: "Отдать аббатству полосу за дорогой", sub: "Компромисс: часть выпаса монахам" },
+    { id: "abbey", label: "Луг до леса, как в грамоте", sub: "Аббатство получает всё" }
+  ]
+},
+/* ---------------------------------------------------------- ДЕЛО III */
+{
+  id: "c3", num: "III", title: "Белый холм", place: "Эшдаун · зима, короткий день", petitioner: "leofwine",
+  story: "Люди Робера де Борна вбили колья ниже гребня Белого холма и отрезали деревне Эшдаун лучшее пастбище. В снегу межу видно только по рельефу. Говорят, сам Робер приедет взглянуть.",
+  desk: {
+    audience: ["leofwine", "hugo"], greet: { hugo: "Опять ты, писарь? Колья вбиты по слову сэра Робера. Вот указ короля Вильгельма — читай и не мешай." },
+    docs: {
+      main: { title: "Грамота Эшдауну, 1060", seal: "green", lines: [
+        { id: "a1", t: "Я, Эдуард, король англов, подтверждаю деревне Эшдаун пастбище на Белом холме." },
+        { id: "a2", t: "Межа идёт от одинокой сосны по гребню холма 36 шагов на восток до трёх курганов, 16 на юго-восток до межевого дуба, 20 на юг до брода, 40 вдоль ручья на запад до старой мельницы и от мельницы назад к сосне." },
+        { id: "a3", t: "Что к югу от гребня — пастбище деревни." },
+        { id: "a4", t: "Писано в лето Господне 1060-е." }], seal_t: { id: "a5", t: "Печать: король на троне, зелёный воск." } },
+      counter: { title: "Указ короля Вильгельма", btn: "Указ Робера", from: "hugo", seal: "red", lines: [
+        { id: "b1", t: "Вильгельм, король англов, шерифу Беркшира привет." },
+        { id: "b2", t: "Знайте, что я дал Роберу де Борну земли Годвина в Эшдауне: три хайда пашни." },
+        { id: "b3", t: "Дано в Винчестере, в лето Господне 1070-е." }], seal_t: { id: "b4", t: "Печать: король на троне, на обороте всадник." } }
+    },
+    ref: [
+      { h: "Пожалования", items: [{ id: "r1", t: "Робер де Борн получил земли Годвина: три хайда пашни. Пастбища и леса в пожаловании не названы." }] },
+      { h: "Рельеф", items: [{ id: "r2", t: "Гребень — самая высокая линия холма. Межа по гребню не боится снега: её видно по высоте." }] },
+      { h: "Инструменты", items: [{ id: "r3", t: "Визир: землемер ставит вехи на одной линии и смотрит вдоль них, чтобы идти прямо. Так межу ведут без компаса." }] }
+    ],
+    questions: [
+      { id: "q1", who: "leofwine", q: "Где колья Робера?", a: "Ниже гребня, на нашем склоне. Отрезают лучшее пастбище." },
+      { id: "q2", who: "leofwine", q: "Что говорит Робер?", a: "Говорит, что король дал ему всё, что было за Годвином. И пастбище тоже." },
+      { id: "q3", who: "leofwine", q: "Кто вбивал колья?", a: "Гуго, его управляющий. Тот самый, из Комптона." },
+      { id: "h1", who: "hugo", q: "Кто велел вбить колья?", a: "Сэр Робер. Король отдал ему всё, что было за Годвином: и пашню, и пастбище." },
+      { id: "h2", who: "hugo", q: "Почему колья ниже гребня?", a: "Гребень там, где колья. Снег всё равно всё скрыл." }
+    ],
+    pairs: [
+      { a: "q2", b: "r1", why: "Пожалование Робера — три хайда пашни. Пастбище в нём не названо.", clue: "grant" },
+      { a: "q2", b: "b2", why: "Указ короля говорит только о пашне, а Робер требует пастбище.", clue: "grant" },
+      { a: "q1", b: "a3", why: "По грамоте всё, что к югу от гребня, — деревенское. Колья ниже гребня незаконны.", clue: "mismatch" },
+      { a: "h1", b: "r1", why: "Гуго говорит, что Роберу отдали и пастбище, но в пожаловании названа только пашня.", clue: "grant" },
+      { a: "h2", b: "r2", why: "Гребень — самая высокая линия холма, его не сдвинешь словом. Колья ниже гребня незаконны.", clue: "mismatch" }
+    ]
+  },
+  clues: {
+    grant: { w: 2, t: "Пастбище не пожаловано", d: "Указ короля даёт Роберу только пашню." },
+    mismatch: { w: 1, t: "Колья ниже гребня", d: "Грамота ставит межу по гребню." },
+    rstakes: { w: 1, t: "Колья Робера", d: "Свежие колья с красной тряпкой стоят на деревенском склоне." },
+    letter: { w: 2, t: "Письмо в снегу", d: "Записка: «Сделай, как в Комптоне. Р.»" },
+    hunter: { w: 2, t: "Слово охотника", d: "Охотник видел, как Гуго вбивал колья в метель." },
+    measure: { w: 3, t: "Обмер по гребню", d: "Ваша вешка у курганов легла точно, и вся межа идёт по гребню." }
+  },
+  field: {
+    time: [12 * 60, 15 * 60], timeLbl: "до сумерек", season: "winter", seed: 37, snow: true,
+    sky: { top: ["#9aaebf", "#5d6a82"], mid: ["#dfe3e6", "#d9b8a4"], fog: ["#dfe4e8", "#9aa0aa"] },
+    grass: ["#e8ecee", "#f4f6f7"], sun: [.38, .06],
+    H(x, z) { const taper = smooth(-36, -26, x) * (1 - smooth(14, 24, x)); let h = .6 * Math.sin(x * .07 + z * .05) + 6.5 * Math.exp(-(z * z) / (2 * 3.4 * 3.4)) * taper; h += 9 * gs(x, z, 40, -36, 14) + 6 * gs(x, z, -50, -30, 12); const sd = Math.abs(z - this.waterZ(x)); h -= 2.2 * Math.exp(-(sd * sd) / 8); return h; },
+    waterZ: x => 25.5 + 1.2 * Math.sin(x * .08) * smooth(4, 14, Math.abs(x + 10)), waterW: 4,
+    bridgeX: null, road: [[-70, 32], [-30, 30], [0, 31], [30, 34], [70, 38]],
+    start: [-20, 0],
+    legs: [{ from: "одинокой сосны", dir: "В", steps: 36, to: "трёх курганов" }, { from: "курганов", dir: "ЮВ", steps: 16, to: "межевого дуба" }, { from: "дуба", dir: "Ю", steps: 20, to: "брода" }, { from: "брода", dir: "З", steps: 40, to: "старой мельницы" }, { from: "мельницы", to: "к сосне" }],
+    keyCorner: 1, keyClue: "measure", expectedNote: "36, 16, 20, 40 и к сосне"
+  },
+  verdicts: [
+    { id: "ridge", label: "Межа по гребню, колья вырвать", sub: "По грамоте короля Эдуарда", right: true },
+    { id: "split", label: "Межа посередине склона", sub: "Половину пастбища Роберу" },
+    { id: "stakes", label: "Межа по кольям Робера", sub: "Не ссориться с рыцарем" }
+  ]
+}];
+CASES.forEach(c => { c.field.corners = cornersFrom(c.field.start, c.field.legs); });
+
+/* =====================================================================
+   ГЛОБАЛЬНОЕ СОСТОЯНИЕ КАМПАНИИ
+   ===================================================================== */
+const DIFFS = {
+  easy: { name: "Ученик", sub: "Метки целей, подписи ориентиров, верный счёт шагов, длинный день", day: 600, markers: true, preknown: true, noise: 0, lens: true, sight: true },
+  normal: { name: "Писарь", sub: "Подсказки «?», метки заданий, день 8 минут", day: 480, markers: true, preknown: false, noise: 0, lens: true, sight: false },
+  hard: { name: "Мастер", sub: "Без подсказок «?», без длин на плане, шаги порой сбиваются, день 6 минут", day: 360, markers: false, preknown: false, noise: .025, lens: false, sight: false }
+};
+const CAMP = store.get("camp", { diff: null, done: {}, threads: [], results: {} });
+CAMP.threads = CAMP.threads || [];
+const saveCamp = () => store.set("camp", CAMP);
+let MODE = "title", CASE = null, D = DIFFS.normal;
+
+/* =====================================================================
+   ОБЩИЙ UI: уведомления, диалоги, панель
+   ===================================================================== */
+let LOGS = [];
+let toastId = 0;
+function notify(title, text, kind = "info", ms) {
+  LOGS.unshift({ t: MODE === "field" ? hm(F.time) : "стол", title, text, kind });
+  const slot = $("toastSlot"), el = document.createElement("div");
+  el.className = "plate toast k-" + kind; el.setAttribute("role", "status"); el.id = "t" + (++toastId);
+  el.innerHTML = `<span class="x" aria-hidden="true">×</span><b>${esc(title)}</b><p>${esc(text)}</p>${kind === "clue" || kind === "quest" || kind === "thread" ? "<small>Записано в Книгу. Коснитесь, чтобы закрыть.</small>" : ""}`;
+  el.addEventListener("click", () => el.remove()); slot.prepend(el); while (slot.children.length > 2) slot.lastChild.remove();
+  setTimeout(() => el.remove(), ms || (kind === "clue" || kind === "quest" || kind === "thread" ? 14000 : kind === "bad" ? 5500 : 3200));
+}
+const toast = (t, x, bad) => notify(t, x, bad ? "bad" : "info");
+let dlgButtons = [];
+function dialog(who, text, buttons) {
+  ui.busy = true; joy.x = joy.y = 0; setKnob(); keys.clear(); dlgButtons = buttons;
+  $("dialogSlot").innerHTML = `<div class="plate dialog" role="dialog">${face(who)}<div><h4>${esc(NAMES[who])}</h4><p>${esc(text)}</p><div class="row">${buttons.map((b, i) => `<button class="btn ${b.style || (i ? "ghost" : "")}" data-dlg="${i}">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ""}</button>`).join("")}</div></div></div>`;
+  $("dialogSlot").querySelectorAll("[data-dlg]").forEach(el => el.addEventListener("click", () => choose(+el.dataset.dlg)));
+  $("ctxBtn").hidden = true;
+}
+function choose(i) { const b = dlgButtons[i]; closeDialog(); if (b && b.fn) b.fn(); }
+function closeDialog() { ui.busy = false; $("dialogSlot").innerHTML = ""; dlgButtons = []; }
+const ui = { busy: false };
+const panel = $("panel");
+function showPanel(html) { panel.innerHTML = `<div class="card">${html}</div>`; panel.hidden = false; panel.scrollTop = 0; ui.busy = true; }
+function hidePanel() { panel.hidden = true; panel.innerHTML = ""; ui.busy = false; }
+
+/* =====================================================================
+   ТИТУЛ, СЛОЖНОСТЬ, КНИГА ДЕЛ
+   ===================================================================== */
+function showTitle() {
+  MODE = "title"; $("deskHud").hidden = true; $("hud").hidden = true;
+  showPanel(`<div class="band" aria-hidden="true"></div><div class="eyebrow">Беркшир · 1086</div><h1>Межевой <span>сыск</span></h1>
+    <p>Король Вильгельм велел описать каждую пядь Англии. Вы — писарь королевских комиссаров. Днём к вашему столу приходят просители со спорами о земле, вечером вы выходите в поле мерить межи шагами, верёвкой и визиром. Три дела, и в каждом прячется нить, ведущая к одному человеку.</p>
+    <h3>Сложность</h3>
+    <div class="choices">${Object.entries(DIFFS).map(([k, d]) => `<button class="choice ${CAMP.diff === k ? "sel" : ""}" data-diff="${k}"><b>${d.name}</b><span>${d.sub}</span></button>`).join("")}</div>
+    ${Object.keys(CAMP.done).length ? `<button class="btn ghost" id="resetCamp" style="margin-top:10px">Начать кампанию заново</button>` : ""}`);
+  panel.querySelectorAll("[data-diff]").forEach(b => b.addEventListener("click", () => { Audio.resume(); if (!Audio.music) Audio.startMusic(); CAMP.diff = b.dataset.diff; saveCamp(); showChapters(); }));
+  const rc = $("resetCamp"); if (rc) rc.addEventListener("click", () => { CAMP.done = {}; CAMP.threads = []; CAMP.results = {}; saveCamp(); showTitle(); });
+}
+function showChapters() {
+  MODE = "chapters"; D = DIFFS[CAMP.diff || "normal"]; Audio.setTheme("desk");
+  const nextIdx = CASES.findIndex(c => !CAMP.done[c.id]);
+  const allDone = nextIdx === -1;
+  showPanel(`<div class="band" aria-hidden="true"></div><div class="eyebrow">Книга дел · ${D.name}</div><h2>Дела писаря</h2>
+    <div class="choices">${CASES.map((c, i) => { const done = CAMP.done[c.id], next = i === nextIdx; return `<button class="choice chapter ${done ? "done" : next ? "next" : ""}" data-case="${i}" ${!done && !next ? "disabled" : ""}><span class="num">${c.num}</span><span><b>${c.title}</b><span>${c.place}${done ? ` · итог: ${esc(CAMP.results[c.id] || "")}` : ""}</span></span></button>`; }).join("")}</div>
+    <p class="note">Нити заговора: ${CAMP.threads.length} из 3. ${CAMP.threads.length ? "Найдено: " + CAMP.threads.map(t => ({ boar: "перстень с вепрем", scriptorium: "скрипторий Ансельма", letter: "письмо Робера" }[t])).join(", ") + "." : "Ищите детали, которые связывают дела."}</p>
+    ${allDone ? `<button class="btn" id="epiBtn" style="width:100%">Эпилог</button>` : ""}
+    <button class="btn ghost" id="backTitle" style="margin-top:8px">Сменить сложность</button>`);
+  panel.querySelectorAll("[data-case]").forEach(b => b.addEventListener("click", () => startCase(CASES[+b.dataset.case])));
+  $("backTitle").addEventListener("click", showTitle);
+  const ep = $("epiBtn"); if (ep) ep.addEventListener("click", showEpilogue);
+}
+function showEpilogue() {
+  const n = CAMP.threads.length, rightCount = CASES.filter(c => (CAMP.results[c.id + "_right"])).length;
+  let title, text;
+  if (n === 3) { title = "Заговор раскрыт"; text = "Перстень с вепрем на поддельной бумаге шерифа, скрипторий брата Ансельма, переписывающий грамоты, и письмо в снегу: «Сделай, как в Комптоне». Вы положили всё это перед шерифом. Робер де Борн лишился Эшдауна и уехал в Нормандию. Вас назначили главным межевым писарем графства."; }
+  else if (n === 2) { title = "Тень за спиной"; text = "Вы почти связали нити. Шериф поверил наполовину: Гуго выгнали, но Робер остался в Эшдауне и затаил на вас злобу."; }
+  else if (n === 1) { title = "Одно звено"; text = "Вы заметили одну деталь, но не увидели всей цепи. Робер де Борн продолжает двигать межи руками других людей."; }
+  else { title = "Каждое дело — само по себе"; text = "Вы разбирали споры по одному и не заметили, что за ними стоит один человек."; }
+  showPanel(`<div class="band" aria-hidden="true"></div><div class="eyebrow">Эпилог</div><h2>${title}</h2><p>${text}</p>
+    <p class="note">Верных решений: ${rightCount} из 3. Нити заговора: ${n} из 3. Пройдите дела заново, чтобы найти пропущенное: в каждом деле есть развилки, которые открывают разные улики.</p>
+    <button class="btn" id="epiBack" style="width:100%">К книге дел</button>`);
+  $("epiBack").addEventListener("click", showChapters);
+}
+
+/* =====================================================================
+   РЕЖИМ СТОЛА
+   ===================================================================== */
+const DK = { sel: [], found: [], opened: {}, asked: {}, clues: new Set(), drank: false, met: {} };
+function startCase(c) {
+  CASE = c; hidePanel(); MODE = "desk"; Audio.setTheme("desk");
+  Object.assign(DK, { sel: [], found: [], opened: {}, asked: {}, clues: new Set(), drank: false, threads: new Set(), met: {} });
+  LOGS = []; desk.held = null; desk.anim = null;
+  [desk.doc, desk.doc2, desk.book].forEach(o => { if (o.userData.home) { o.position.copy(o.userData.home.pos); o.quaternion.copy(o.userData.home.q); } });
+  drawParchment(desk.doc, c.desk.docs.main.seal, null, c.desk.docs.main.title);
+  drawParchment(desk.doc2, c.desk.docs.counter.seal, null, c.desk.docs.counter.title);
+  desk.doc2.visible = false;
+  addAudience(c.desk.audience);
+  desk.win.material.color.set(c.field.season === "winter" ? "#c9d6e4" : c.field.season === "spring" ? "#d9c99f" : "#e2c08a");
+  $("deskCase").textContent = `Дело ${c.num} · ${c.place}`; $("deskTitle").textContent = c.title;
+  $("deskCounterBtn").textContent = c.desk.docs.counter.btn;
+  $("deskHud").hidden = false; $("hud").hidden = true; onSeated(c.desk.audience[0], true);
+  setTimeout(() => { desk.talk = true; dialog(c.petitioner, c.story + " Разберите бумаги и выслушайте всех, прежде чем ехать на межу.", [{ label: "Разберу", fn: () => desk.talk = false }]); }, 400);
+}
+function onSeated(k, silent) {
+  DK.met[k] = true;
+  if (k === CASE.desk.docs.counter.from && !desk.doc2.visible) { desk.doc2.visible = true; if (!silent) notify("Новая бумага на столе", `${NAMES[k].split(",")[0]} кладёт перед вами: «${CASE.desk.docs.counter.title}».`, "quest"); }
+  renderDeskSteps();
+  if (!silent) { desk.talk = true; const greet = CASE.desk.greet && CASE.desk.greet[k]; if (greet) dialog(k, greet, [{ label: "Слушаю", fn: () => desk.talk = false }]); else setTimeout(() => desk.talk = false, 1200); }
+}
+function renderDeskSteps() {
+  const aud = CASE.desk.audience;
+  const s = [
+    [DK.opened.main, "Прочесть грамоту просителя"],
+    [aud.every(k => DK.met[k]), "Выслушать всех участников (Позвать)"],
+    [DK.opened.counter, "Прочесть встречную бумагу"],
+    [DK.opened.ref, "Свериться с книгой комиссаров"],
+    [Object.keys(DK.asked).length >= 3, "Расспросить людей"],
+    [DK.found.length >= 1, "Найти противоречие (две фразы → Сопоставить)"],
+    [false, "Выехать на межу"]
+  ];
+  const nowI = s.findIndex(x => !x[0]);
+  $("deskSteps").innerHTML = s.map((x, i) => `<li class="${x[0] ? "done" : i === nowI ? "now" : ""}">${x[1]}</li>`).join("");
+  $("deskFoundN").textContent = DK.found.length;
+  $("deskCounterBtn").disabled = !desk.doc2.visible;
+}
+function fragById(id) {
+  const c = CASE.desk;
+  for (const k of ["main", "counter"]) { const d = c.docs[k]; for (const l of d.lines) if (l.id === id) return { t: l.t, src: d.title }; if (d.seal_t.id === id) return { t: d.seal_t.t, src: d.title }; }
+  for (const s of c.ref) for (const it of s.items) if (it.id === id) return { t: it.t, src: "Книга комиссаров" };
+  for (const q of c.questions) if (q.id === id) return { t: q.a, src: "Слова: " + NAMES[q.who].split(",")[0] };
+  return { t: "", src: "" };
+}
+const fragHtml = id => `<span class="frag${DK.sel.includes(id) ? " sel" : ""}" role="button" tabindex="0" data-frag="${id}">${esc(fragById(id).t)}</span>`;
+function cmpFooter() {
+  const chips = [0, 1].map(i => { const id = DK.sel[i]; return id ? `<div class="chip on"><b style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--red)">${esc(fragById(id).src)}</b><br>${esc(fragById(id).t)}</div>` : `<div class="chip">Улика ${i + 1}: коснитесь фразы</div>`; }).join("");
+  return `<div class="cmp"><div class="chips">${chips}</div><div class="row2"><button class="btn ghost" data-close>Положить</button><button class="btn" data-cmp ${DK.sel.length === 2 ? "" : "disabled"}>Сопоставить</button></div></div>`;
+}
+let deskView = null;
+function openDesk(what, fromClick) {
+  if (MODE !== "desk" || desk.anim || desk.walking) return;
+  if (what === "go") return putDown(goField);
+  if (what === "person") return;
+  if (what === "help") { showPanel(`<h2>Как вести дело</h2><ol class="list"><li>Писарь берёт бумаги в руки: касайтесь грамоты, встречной бумаги или книги.</li><li>«Позвать» — пригласить к столу другого участника. Встречную бумагу приносит тот, кому она принадлежит.</li><li>Касайтесь фраз, чтобы взять их уликами. Ответы людей тоже улики.</li><li>Две фразы, которые спорят, → «Сопоставить».</li><li>Найденное за столом даёт вес в поле. Особые находки — нити заговора.</li></ol><button class="btn" data-close style="width:100%">Понятно</button>`); return bindPanel(); }
+  if (what === "counter" && !desk.doc2.visible) return toast("Бумаги нет", `Позовите ${NAMES[CASE.desk.docs.counter.from].split(",")[0]}: бумага у него.`, true);
+  if (what === "call") return openCall();
+  const show = () => renderDeskView(what);
+  const obj = what === "main" ? desk.doc : what === "counter" ? desk.doc2 : what === "ref" ? desk.book : null;
+  if (deskView === what && desk.held === obj) return show();
+  if (obj) { const go = () => pickUp(obj, show); if (desk.held && desk.held !== obj) putDown(go); else if (desk.held === obj) show(); else go(); }
+  else if (what === "ask") { const go = () => gesture(show); desk.held ? putDown(go) : go(); }
+  else show();
+}
+function renderDeskView(what) {
+  deskView = what; DK.opened[what] = true; renderDeskSteps();
+  const c = CASE.desk; let body = "";
+  if (what === "main" || what === "counter") {
+    const d = c.docs[what];
+    body = `<div class="eyebrow">${what === "main" ? "Грамота просителя" : "Встречная бумага"}</div><h2>${esc(d.title)}</h2><p class="note">Коснитесь фразы, чтобы взять её уликой.</p>
+      <div class="lines"><span class="initial">${esc(d.lines[0].t[0])}</span>${d.lines.map(l => fragHtml(l.id)).join(" ")}</div>
+      <div class="seal"><div class="wax ${d.seal}"></div><div>${fragHtml(d.seal_t.id)}</div></div>`;
+    showPanel(body + cmpFooter()); panel.querySelector(".card").classList.add("doc");
+  } else if (what === "ref") {
+    body = `<div class="eyebrow">Книга королевских комиссаров</div><h2>Справочник</h2>` + c.ref.map(s => `<div class="ref-sec"><h4>${esc(s.h)}</h4>${s.items.map(it => `<p>${fragHtml(it.id)}</p>`).join("")}</div>`).join("");
+    showPanel(body + cmpFooter());
+  } else if (what === "ask") {
+    const who = desk.seated, qs = c.questions.filter(q => q.who === who), others = c.audience.filter(k => k !== who);
+    body = `<div class="eyebrow">Расспрос</div><div style="display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;margin-bottom:8px"><div style="width:56px;height:56px">${face(who)}</div><h2 style="margin:0">${esc(NAMES[who])}</h2></div><div class="qa">` +
+      qs.map(q => DK.asked[q.id] ? `<div><div class="q">— ${esc(q.q)}</div><p>— ${fragHtml(q.id)}</p></div>` : `<div><button class="btn ghost" data-ask="${q.id}" style="width:100%;text-align:left">${esc(q.q)}${q.drink ? " <small style='font-family:var(--f-body)'>(хмель)</small>" : ""}</button></div>`).join("") + `</div>` +
+      (others.length ? `<p class="note" style="margin-top:12px">Ещё ждут: ${others.map(k => NAMES[k].split(",")[0]).join(", ")}. Позвать — кнопка внизу экрана.</p>` : "");
+    showPanel(body + cmpFooter());
+  } else if (what === "found") {
+    const allClues = CASE.clues;
+    body = `<div class="eyebrow">Находки за столом</div><h2>Что уже ясно</h2>` + (DK.found.length ? `<ul class="list">${DK.found.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : `<p class="note">Пока ничего. Найдите две фразы, которые спорят друг с другом.</p>`) +
+      `<p>Вес доказательств со стола: <b>${[...DK.clues].reduce((s, k) => s + allClues[k].w, 0)}</b>. Нить заговора в этом деле: ${DK.threads.size ? "найдена" : "не найдена"}.</p><button class="btn" data-close style="width:100%">Закрыть</button>`;
+    showPanel(body);
+  }
+  bindPanel();
+}
+function openCall() {
+  const aud = CASE.desk.audience;
+  showPanel(`<div class="eyebrow">Аудиенция</div><h2>Кого позвать к столу?</h2><div class="choices">${aud.map(k => `<button class="choice" data-call="${k}" ${desk.seated === k ? "disabled" : ""} style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><span style="width:52px;height:52px;display:block">${face(k)}</span><span><b>${esc(NAMES[k])}</b><span>${desk.seated === k ? "сидит перед вами" : DK.met[k] ? "уже выслушан, ждёт у стены" : "ждёт у двери"}</span></span></button>`).join("")}</div><button class="btn ghost" data-close style="margin-top:10px;width:100%">Закрыть</button>`);
+  panel.querySelectorAll("[data-call]").forEach(b => b.addEventListener("click", () => { hidePanel(); callPerson(b.dataset.call); }));
+  panel.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", hidePanel));
+}
+function bindPanel() {
+  panel.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { hidePanel(); deskView = null; putDown(); }));
+  panel.querySelectorAll("[data-frag]").forEach(f => f.addEventListener("click", () => { const id = f.dataset.frag, i = DK.sel.indexOf(id); if (i >= 0) DK.sel.splice(i, 1); else { DK.sel.push(id); if (DK.sel.length > 2) DK.sel.shift(); } refreshDeskPanel(); }));
+  panel.querySelectorAll("[data-ask]").forEach(b => b.addEventListener("click", () => { const q = CASE.desk.questions.find(x => x.id === b.dataset.ask); DK.asked[q.id] = true; desk.talk = true; setTimeout(() => desk.talk = false, 1600); if (q.drink) { DK.drank = true; Audio.gulp(); } Audio.chime(); renderDeskSteps(); refreshDeskPanel(); }));
+  panel.querySelectorAll("[data-cmp]").forEach(b => b.addEventListener("click", deskCompare));
+}
+function refreshDeskPanel() { const st = panel.scrollTop; renderDeskView(deskView); panel.scrollTop = st; }
+function deskCompare() {
+  const [a, b] = DK.sel; DK.sel = [];
+  const p = CASE.desk.pairs.find(p => (p.a === a && (p.b === b || p.ref === b)) || (p.a === b && (p.b === a || p.ref === a)) || (p.ref && ((p.ref === a && p.b === b) || (p.ref === b && p.b === a))));
+  if (p && !DK.found.includes(p.why)) {
+    DK.found.push(p.why);
+    if (p.thread) { DK.threads.add(p.thread); Audio.thread(); notify("Нить заговора!", p.why, "thread"); }
+    else { if (p.clue) DK.clues.add(p.clue); Audio.clue(); notify("Противоречие найдено", p.why, "clue"); }
+  } else if (p) toast("Уже записано", "Это противоречие вы уже нашли.");
+  else { Audio.tone(140, .3, .2, "sawtooth"); toast("Противоречия нет", "Эти слова друг другу не перечат.", true); }
+  renderDeskSteps(); refreshDeskPanel();
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+canvas.addEventListener("click", e => {
+  if (MODE !== "desk" || ui.busy) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, desk.cam);
+  const hit = ray.intersectObjects(desk.clickables, true)[0];
+  if (!hit) return;
+  let o = hit.object; while (o && !o.userData.click) o = o.parent; if (!o) return;
+  if (o.userData.click === "person") { const k = o.userData.who; if (k === desk.seated) openDesk("ask"); else callPerson(k); return; }
+  if (o.visible !== false) openDesk(o.userData.click, true);
+});
+document.querySelectorAll("[data-desk]").forEach(b => b.addEventListener("click", () => { if (!ui.busy) openDesk(b.dataset.desk); }));
+$("deskMusic").addEventListener("click", () => Audio.toggleMusic());
+$("stepsCard").addEventListener("click", () => { const c = $("stepsCard"); c.classList.toggle("open"); $("stepsTog").textContent = c.classList.contains("open") ? "свернуть ▴" : "все шаги ▾"; });
+
+/* =====================================================================
+   РЕЖИМ ПОЛЯ
+   ===================================================================== */
+const field = { scene: null, world: null };
+const camera = new THREE.PerspectiveCamera(55, 1, .3, 700);
+let F = null; /* состояние поля */
+let W = null; /* мир */
+function disposeWorld() {
+  if (!field.scene) return;
+  field.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== mats.bark && !Object.values(mats).includes(o.material)) { if (o.material.map) o.material.map.dispose(); o.material.dispose && o.material.dispose(); } });
+  field.scene = null;
+}
+function goField() {
+  hidePanel(); closeDialog(); $("loading").hidden = false; $("loading").textContent = "Дорога на межу…";
+  setTimeout(() => { buildField(CASE); $("loading").hidden = true; startFieldIntro(); }, 60);
+}
+function buildField(c) {
+  disposeWorld();
+  const cf = c.field; seed = cf.seed;
+  const S = new THREE.Scene(); field.scene = S;
+  const fogCol = new THREE.Color(cf.sky.fog[0]); S.background = fogCol; S.fog = new THREE.Fog(fogCol, 30, 95);
+  const skyU = { top: { value: new THREE.Color(cf.sky.top[0]) }, mid: { value: new THREE.Color(cf.sky.mid[0]) }, bot: { value: fogCol.clone() } };
+  S.add(new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+    vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: "uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.06 ? mix(mid, top, smoothstep(0.06, 0.6, h)) : mix(bot, mid, smoothstep(-0.05, 0.06, h)); gl_FragColor = vec4(c,1.0); }" })));
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(14, 24), new THREE.MeshBasicMaterial({ color: "#ffe2a8", fog: false, transparent: true, opacity: .9, depthWrite: false })); S.add(sunDisc);
+  const hemi = new THREE.HemisphereLight("#e8eef0", cf.snow ? "#9aa0a8" : "#5b5a3a", .8); S.add(hemi);
+  const sun = new THREE.DirectionalLight("#ffd7a0", 2.1); sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 160 }); sun.shadow.bias = -0.0008; S.add(sun); S.add(sun.target);
+  const H = (x, z) => cf.H(x, z), wz = x => cf.waterZ(x);
+  const inWater = (x, z) => Math.abs(z - wz(x)) < cf.waterW / 2 - .2;
+  const onBridge = (x, z) => cf.bridgeX !== null && Math.abs(x - cf.bridgeX) < 1.2 && Math.abs(z - wz(cf.bridgeX)) < cf.waterW / 2 + 1.4;
+  const roadDist = (x, z) => { let best = 1e9; const R = cf.road; for (let i = 0; i < R.length - 1; i++) { const [ax, az] = R[i], [bx, bz] = R[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return best; };
+  W = { S, H, wz, inWater, onBridge, roadDist, skyU, sunDisc, hemi, sun, fogCol, colliders: [], interact: [], swaying: [], sheep: [], npcs: {}, anim: [], puffs: [], stakeObjs: [], rope: null, sightLine: null, ropeLine: null, cf };
+  const put = (o, x, z, dy = 0) => { o.position.set(x, H(x, z) + dy, z); S.add(shadowy(o)); return o; };
+  W.put = put;
+  const addI = o => { W.interact.push(o); o.i = W.interact.length - 1; return o; };
+  W.addI = addI;
+  const col = (x, z, r) => W.colliders.push({ x, z, r });
+  /* земля */
+  const SIZE = 180, SEG = mobile ? 130 : 170;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, H(p.getX(i), p.getZ(i)));
+  const tg = geo.toNonIndexed(); tg.computeVertexNormals();
+  const tp = tg.attributes.position, tn = tg.attributes.normal, cols = new Float32Array(tp.count * 3);
+  const A = new THREE.Color(cf.grass[0]), B = new THREE.Color(cf.grass[1]), Dd = new THREE.Color(cf.snow ? "#ffffff" : "#c2b573"), Md = new THREE.Color(cf.snow ? "#b9c1c6" : "#7a6a46"), R = new THREE.Color(cf.snow ? "#cfc8bc" : "#b49a6b"), t = new THREE.Color();
+  for (let i = 0; i < tp.count; i += 3) {
+    const x = (tp.getX(i) + tp.getX(i + 1) + tp.getX(i + 2)) / 3, z = (tp.getZ(i) + tp.getZ(i + 1) + tp.getZ(i + 2)) / 3, y = (tp.getY(i) + tp.getY(i + 1) + tp.getY(i + 2)) / 3, ny = (tn.getY(i) + tn.getY(i + 1) + tn.getY(i + 2)) / 3;
+    t.copy(A).lerp(B, Math.min(1, Math.max(0, (y + 1) / 8)));
+    if (y > 6) t.lerp(Dd, Math.min(1, (y - 6) / 5));
+    t.lerp(Md, Math.max(0, Math.min(.7, (.92 - ny) * 3)));
+    if (Math.abs(z - wz(x)) < cf.waterW / 2 + .9) t.lerp(Md, .45);
+    const rd = roadDist(x, z); if (rd < 1.6) t.lerp(R, rd < 1 ? .85 : .5);
+    if (c.fieldPaint) c.fieldPaint(x, z, t);
+    t.offsetHSL(0, 0, (rnd() - .5) * .035);
+    for (let k = 0; k < 3; k++) cols.set([t.r, t.g, t.b], (i + k) * 3);
+  }
+  tg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .95 })); ground.receiveShadow = true; S.add(ground);
+  /* вода */
+  const wg = new THREE.PlaneGeometry(SIZE, cf.waterW, 140, 1); wg.rotateX(-Math.PI / 2);
+  { const q = wg.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), sz = wz(x); q.setZ(i, q.getZ(i) + sz); q.setY(i, H(x, sz) + (cf.waterW > 6 ? 1.1 : .9)); } wg.computeVertexNormals(); }
+  W.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: cf.snow ? "#7f97a8" : "#5f8aa6", roughness: .12, metalness: .25, transparent: true, opacity: .88 })); S.add(W.water);
+  if (cf.snow) { const ice = W.water.clone(); ice.material = new THREE.MeshStandardMaterial({ color: "#dfe8ee", roughness: .3, transparent: true, opacity: .45 }); ice.position.y = .05; ice.scale.set(1, 1, .5); S.add(ice); }
+  /* фабрики с учётом сезона */
+  const leafMats = cf.season === "winter" ? null : cf.season === "autumn" ? [mats.leafAu, mats.leafAu2, mats.leafB] : [mats.leafA, mats.leafB, mats.leafC];
+  W.oak = function (s = 1) {
+    const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, 3.2, 7), cf.snow ? mats.barkW : mats.bark); tr.position.y = 1.6; g.add(tr);
+    const crown = new THREE.Group(); crown.position.y = 3;
+    if (leafMats) [[0, 1.4, 0, 2.3, 0], [1.3, .9, .5, 1.7, 1], [-1.2, 1, -.4, 1.8, 2], [.2, 2.4, -.6, 1.6, 1]].forEach(([x, y, z, r, m]) => { const q = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafMats[m]); q.position.set(x, y, z); q.rotation.set(rnd() * 3, rnd() * 3, 0); crown.add(q); });
+    else for (let k = 0; k < 6; k++) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.05, .12, 2.2, 5), mats.barkW); br.position.set(0, .8, 0); br.rotation.set((rnd() - .5) * 1.6, rnd() * 6, (rnd() - .5) * 1.6); br.geometry.translate(0, 1.1, 0); crown.add(br); if (rnd() < .5) { const sn = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 0), mats.snow); sn.position.set((rnd() - .5) * 1.6, 1.6 + rnd(), (rnd() - .5) * 1.6); crown.add(sn); } }
+    g.add(crown); W.swaying.push({ o: crown, ph: rnd() * 6, a: .025 }); g.scale.setScalar(s); g.rotation.y = rnd() * 6; return g;
+  };
+  W.pine = function (s = 1) {
+    const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 1.6, 6), mats.bark); tr.position.y = .8; g.add(tr);
+    const top = new THREE.Group(); for (let i = 0; i < 3; i++) { const cn = new THREE.Mesh(new THREE.ConeGeometry(1.7 - i * .45, 2.4, 7), mats.pine); cn.position.y = 1.4 + i * 1.3; top.add(cn); if (cf.snow) { const sc = new THREE.Mesh(new THREE.ConeGeometry(1.2 - i * .38, .7, 7), mats.snow); sc.position.y = 2.1 + i * 1.3; top.add(sc); } }
+    top.position.y = .8; g.add(top); W.swaying.push({ o: top, ph: rnd() * 6, a: .03 }); g.scale.setScalar(s); return g;
+  };
+  W.willow = function (s = 1) {
+    const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.3, .5, 2.4, 7), mats.bark); tr.position.y = 1.2; tr.rotation.z = .12; g.add(tr);
+    const crown = new THREE.Group(); crown.position.y = 2.6;
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, m = new THREE.Mesh(new THREE.ConeGeometry(.5, 2.6, 5), cf.snow ? mats.barkW : mats.reed); m.rotation.x = Math.PI; m.position.set(Math.cos(a) * 1.3, -.4, Math.sin(a) * 1.3); crown.add(m); }
+    const top = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), cf.snow ? mats.snow : mats.leafB); top.scale.y = .6; crown.add(top);
+    g.add(crown); W.swaying.push({ o: crown, ph: rnd() * 6, a: .03 }); g.scale.setScalar(s); return g;
+  };
+  W.rock = function (s = 1) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(.6 * s, 0), rnd() > .5 ? mats.stone : mats.stoneD); r.scale.set(1, .6 + rnd() * .3, .8 + rnd() * .4); r.rotation.set(rnd(), rnd() * 6, rnd()); if (cf.snow) { const sn = new THREE.Mesh(new THREE.SphereGeometry(.45 * s, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), mats.snow); sn.position.y = .2 * s; const g = new THREE.Group(); g.add(r, sn); return g; } return r; };
+  W.bush = function () { const b = new THREE.Group(); for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.IcosahedronGeometry(.6 + rnd() * .3, 0), cf.snow ? mats.snow : cf.season === "autumn" ? mats.leafAu2 : mats.leafC); q.position.set((rnd() - .5) * 1.1, .4, (rnd() - .5) * 1.1); b.add(q); } return b; };
+  W.roofed = function (w, d, h, wallMat = mats.wall, roofMat = mats.straw) {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); body.position.y = h / 2; g.add(body);
+    const sh = new THREE.Shape(); sh.moveTo(-d / 2 - .4, 0); sh.lineTo(0, d * .6); sh.lineTo(d / 2 + .4, 0); sh.lineTo(-d / 2 - .4, 0);
+    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: w + .6, bevelEnabled: false }), cf.snow ? mats.snow : roofMat); roof.rotation.y = Math.PI / 2; roof.position.set(-(w + .6) / 2, h, 0); g.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1, 1.7, .1), mats.woodD); door.position.set(0, .85, d / 2 + .05); g.add(door); return g;
+  };
+  W.sheepMesh = function (s = 1) { const o = new THREE.Group(), b = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 1), mats.wool); b.scale.set(1.3, .9, .9); b.position.y = .7; o.add(b); const hd = new THREE.Mesh(new THREE.BoxGeometry(.35, .35, .4), mats.black); hd.position.set(.85, .85, 0); o.add(hd); [[-.4, -.3], [-.4, .3], [.4, -.3], [.4, .3]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .5, 4), mats.black); l.position.set(x, .25, z); o.add(l); }); o.scale.setScalar(s); return o; };
+  W.cross = function () { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.45, 2.6, .4), mats.stoneD); a.position.y = 1.3; const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, .4, .4), mats.stoneD); b.position.y = 2.05; g.add(a, b); return g; };
+  W.npc = function (key, x, z, rotY = 0) { const n = PEOPLE[key](); put(n, x, z); n.rotation.y = rotY; col(x, z, .5); W.npcs[key] = n; addI({ name: NAMES[key].split(",")[0], npc: key, x, z, h: 2.6, known: true, mesh: n }); return n; };
+  W.landmark = function (mesh, x, z, name, look, opt = {}) { if (mesh) put(mesh, x, z, opt.dy || 0); if (opt.r) col(x, z, opt.r); return addI(Object.assign({ name, x, z, h: opt.h || 2.4, look }, opt)); };
+  W.col = col;
+  /* инстансы травы */
+  {
+    const N = mobile ? 4000 : 8000, gg = new THREE.ConeGeometry(.045, .38, 3); gg.translate(0, .19, 0);
+    const grass = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), N);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), cc = new THREE.Color(); let n = 0;
+    for (let i = 0; i < N * 3 && n < N; i++) { const x = (rnd() - .5) * 110, z = (rnd() - .5) * 110; if (Math.abs(z - wz(x)) < cf.waterW / 2 + .2 || roadDist(x, z) < 1.2) continue;
+      ps.set(x, H(x, z) - .03, z); q.setFromEuler(new THREE.Euler((rnd() - .5) * .5, rnd() * 6, (rnd() - .5) * .5)); const s = .55 + rnd() * .6; sc.set(s, s * (.7 + rnd() * .7), s); m4.compose(ps, q, sc); grass.setMatrixAt(n, m4);
+      if (cf.snow) cc.setHSL(.12, .25, .55 + rnd() * .15); else cc.setHSL(.2 + rnd() * .06, .38 + rnd() * .15, .3 + rnd() * .12); grass.setColorAt(n, cc); n++; }
+    grass.count = cf.snow ? Math.floor(n * .35) : n; grass.receiveShadow = true; S.add(grass);
+    if (!cf.snow) { const Fn = cf.season === "spring" ? 1200 : 500, fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.09, 0), new THREE.MeshStandardMaterial({ flatShading: true }), Fn), fc = ["#f1d27a", "#efe9dc", "#b58ac2", "#d9645a", "#f2c3d0"]; n = 0;
+      for (let i = 0; i < Fn * 3 && n < Fn; i++) { const x = (rnd() - .5) * 100, z = (rnd() - .5) * 100; if (Math.abs(z - wz(x)) < cf.waterW / 2 + .2 || roadDist(x, z) < 1.2) continue; ps.set(x, H(x, z) + .35, z); m4.compose(ps, q.identity(), sc.set(1, 1, 1)); fl.setMatrixAt(n, m4); fl.setColorAt(n, cc.set(fc[n % fc.length])); n++; }
+      fl.count = n; S.add(fl); }
+  }
+  /* облака, птицы, светлячки, снег */
+  W.clouds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + rnd() * 2.5, 0), new THREE.MeshStandardMaterial({ color: cf.snow ? "#e6e9ec" : "#fbf6ec", flatShading: true, fog: false })); b.position.set(k * 3.5 - 5, rnd() * 1.5, rnd() * 2); g.add(b); } g.position.set((rnd() - .5) * 220, 48 + rnd() * 14, (rnd() - .5) * 220); S.add(g); W.clouds.push(g); }
+  W.birds = []; if (!cf.snow) { const bg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.6, .2, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(.6, .2, 0)]); for (let i = 0; i < 7; i++) { const b = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: "#2c2a35" })); S.add(b); W.birds.push({ b, r: 14 + rnd() * 10, ph: rnd() * 6, sp: .2 + rnd() * .15, y: 18 + rnd() * 6, cx: (rnd() - .5) * 30, cz: (rnd() - .5) * 30 }); } }
+  if (cf.snow) { const NS = mobile ? 500 : 1000, sg = new THREE.BufferGeometry(), sp = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { sp[i * 3] = (rnd() - .5) * 60; sp[i * 3 + 1] = rnd() * 30; sp[i * 3 + 2] = (rnd() - .5) * 60; } sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); W.snowP = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#ffffff", size: .09, transparent: true, opacity: .9, depthWrite: false })); S.add(W.snowP); }
+  if (!cf.snow) { const FF = 60, fg = new THREE.BufferGeometry(), fp = new Float32Array(FF * 3); W.ffBase = []; for (let i = 0; i < FF; i++) { const x = (rnd() - .5) * 60, z = wz(x) + (rnd() - .5) * 10; W.ffBase.push([x, H(x, z) + 1 + rnd() * 1.5, z, rnd() * 6]); } fg.setAttribute("position", new THREE.BufferAttribute(fp, 3)); W.ff = new THREE.Points(fg, new THREE.PointsMaterial({ color: "#ffe680", size: .35, transparent: true, opacity: 0, fog: false, depthWrite: false })); S.add(W.ff); }
+  /* землемер */
+  const me = person(mats.red, mats.blue, mats.blue);
+  { const staff = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.4, 5), mats.wood); staff.position.set(0, -.4, .05); me.userData.arm.add(staff); }
+  const lantern = new THREE.PointLight("#ffb35c", 0, 16, 1.4); lantern.position.set(.45, 1.1, .3); me.add(lantern);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffd27a" })); glow.position.copy(lantern.position); glow.visible = false; me.add(glow);
+  W.me = me; W.lantern = lantern; W.lampGlow = glow; put(me, cf.start[0], cf.start[1]);
+  /* ориентиры дела */
+  CASE_WORLD[c.id](W);
+  /* ? общая природа вне поля */
+  const cs = cf.corners, minX = Math.min(...cs.map(p => p[0])) - 10, maxX = Math.max(...cs.map(p => p[0])) + 10, minZ = Math.min(...cs.map(p => p[1])) - 10, maxZ = Math.max(...cs.map(p => p[1])) + 10;
+  const busy = (x, z) => (x > minX && x < maxX && z > minZ && z < maxZ) || Math.abs(z - wz(x)) < cf.waterW / 2 + 3 || roadDist(x, z) < 3 || W.colliders.some(cc => Math.hypot(cc.x - x, cc.z - z) < cc.r + 2);
+  for (let i = 0; i < 110; i++) { const x = (rnd() - .5) * 170, z = (rnd() - .5) * 170; if (busy(x, z)) continue; const pn = cf.season === "winter" ? rnd() > .35 : rnd() > .55; put(pn ? W.pine(.8 + rnd() * .7) : W.oak(.7 + rnd() * .5), x, z); col(x, z, .7); }
+  for (let i = 0; i < 50; i++) { const x = (rnd() - .5) * 130, z = (rnd() - .5) * 120; if (busy(x, z)) continue; put(W.bush(), x, z); }
+  W.crowns = W.swaying.map(s => s.o);
+}
+const CASE_WORLD = {
+  c1(W) {
+    const cf = W.cf, C = cf.corners, H = W.H;
+    const OAK = [C[0][0] - 1.4, C[0][1] - .9];
+    W.put(W.oak(1.25), OAK[0], OAK[1]); W.col(OAK[0], OAK[1], .8);
+    W.landmark(null, OAK[0], OAK[1], "Старый дуб", "Старый дуб. Кора исчерчена зарубками прежних межевиков. Отсюда начинается межа.", { h: 6.5, known: true });
+    W.moved = [C[1][0] - 10 * STEP, C[1][1] - 1.2];
+    const sg = new THREE.Group(), slab = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.8, .5), mats.stone); slab.position.y = .8; slab.rotation.set(.05, .3, -.06); sg.add(slab); const dirt = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .12, 9), mats.soil); dirt.position.y = .02; sg.add(dirt);
+    W.put(sg, W.moved[0], W.moved[1]); W.stoneMesh = sg; W.stoneCol = { x: W.moved[0], z: W.moved[1], r: .55 }; W.colliders.push(W.stoneCol);
+    W.stoneI = W.landmark(null, W.moved[0], W.moved[1], "Межевой камень", "Межевой камень. Дёрн вокруг срезан, земля свежая: камень двигали совсем недавно.", { h: 2.2, clue: "soil" });
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(.9, .6, .2, 9), mats.soil); W.put(pit, C[1][0], C[1][1], -.06);
+    const rut = new THREE.Mesh(new THREE.BoxGeometry(5, .05, .25), mats.soil); W.put(rut, C[1][0] - 3, C[1][1] + 1.2, .02);
+    W.landmark(null, C[1][0], C[1][1], "Ямка", "Ямка с примятыми краями, как раз под большой камень. Рядом колея от тяжёлой телеги.", { h: 1, clue: "pit" });
+    W.landmark(W.willow(1.1), C[3][0] + 1.2, C[3][1] - .5, "Старая ива", "Старая ива над ручьём, дуплистая, в три обхвата. Четвёртый угол межи.", { r: .7, h: 5 });
+    W.landmark(W.willow(.7), C[3][0] + 9, C[3][1] - .6, "Молодая ива", "Молодая ива, лет десять. В грамоте 1058 года её быть не могло.", { r: .5, h: 4 });
+    W.landmark(W.cross(), C[4][0] - .9, C[4][1] - .3, "Каменный крест", "Каменный крест, мох по пояс. Пятый угол межи.", { r: .5, h: 3 });
+    [[-28, 1], [21, 27], [-6, 27], [-2, -20]].forEach(([x, z]) => W.landmark(W.oak(1 + rnd() * .2), x, z, "Дуб", "Старый дуб, но зарубок на нём нет. Не межевой.", { r: .8, h: 6 }));
+    W.landmark(W.rock(1.3), 27, 25, "Вросший камень", "Похож на межевой, но врос в землю по пояс. Его не трогали веками.", { r: .6, h: 1.8 });
+    [[-3, 15], [13, 4], [7, -4], [-19, 3], [19, 17], [6, 16], [-9, 6], [-10, 20], [11, -6], [-1, 9], [20, 8]].forEach(([x, z]) => W.landmark(W.rock(1 + rnd() * .8), x, z, "Валун", "Простой валун. Мох да лишайник.", { r: .55, h: 1.2, dy: .15 }));
+    W.put(W.roofed(6, 4, 2.6), 34, 4); W.col(34, 4, 3.6); W.landmark(null, 34, 6.4, "Амбар Гуго", "Амбар манора. На воротах висит лопата в свежей глине.", { h: 4 });
+    const house = W.put(W.roofed(4.5, 3.5, 2.2), 40, 15); house.rotation.y = .5; W.col(40, 15, 3);
+    for (let z = -4; z < 24; z += 1.6) { if (Math.abs(z - 12.5) < 2.4) continue; const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(.85, 0), mats.leafC); W.put(hd, 23 + (rnd() - .5) * .4, z, .55); W.col(23, z, .8); }
+    [[28, 18], [31, 20], [44, 2]].forEach(([x, z]) => { const hs = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2, 8), mats.hay); W.put(hs, x, z, .9); W.col(x, z, 1.2); });
+    const ch = W.roofed(5, 3.6, 3, mats.white, mats.woodD); const tower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 1.4), mats.white); tower.position.set(2.2, 4.2, 0); ch.add(tower); const sp = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 4), mats.woodD); sp.position.set(2.2, 6.2, 0); ch.add(sp);
+    W.put(ch, -30, -3); ch.rotation.y = Math.PI / 2; W.col(-30, -3, 3.2);
+    W.landmark(null, -28, -3, "Часовня", "Часовня святого Кутберта. Алтарь, как всегда, обращён на восток: по нему можно сверить стороны света.", { h: 8 });
+    { const bz = W.wz(-24), g = new THREE.Group(), deck = new THREE.Mesh(new THREE.BoxGeometry(2.4, .2, 8), mats.wood); g.add(deck); [-1.2, 1.2].forEach(x => { const r = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, 8), mats.woodD); r.position.set(x, .7, 0); g.add(r); }); g.position.set(-24, H(-24, bz) + 1.15, bz); W.S.add(shadowy(g)); }
+    [[-42, -24], [-48, -18], [-36, -28], [-46, -30]].forEach(([x, z]) => { const b = W.put(W.roofed(3.6, 3, 2), x, z); b.rotation.y = rnd() * 2; W.col(x, z, 2.6); });
+    for (let i = 0; i < 9; i++) { const s = W.sheepMesh(), x = 27 + rnd() * 16, z = rnd() * 20; W.put(s, x, z); W.sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [26, 45], bz: [-1, 21] }); }
+    W.SHEP = [-33, 31];
+    for (let i = 0; i < 5; i++) { const s = W.sheepMesh(), x = W.SHEP[0] + (rnd() - .5) * 8, z = W.SHEP[1] + 2 + rnd() * 5; W.put(s, x, z); W.sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [W.SHEP[0] - 6, W.SHEP[0] + 6], bz: [W.SHEP[1], W.SHEP[1] + 8] }); }
+    for (let i = 0; i < 18; i++) { const x = -60 + rnd() * 20, z = -50 + rnd() * 14; W.put(W.pine(.8 + rnd() * .6), x, z); W.col(x, z, .7); }
+    W.npc("ulf", C[0][0] + .4, C[0][1] + 1.5, -2.3);
+    W.npc("hugo", W.moved[0] + 1.2, W.moved[1] + 3.5, 2.6);
+    W.npc("priest", -26.8, -.6, 1.2);
+    W.npc("shep", W.SHEP[0], W.SHEP[1]);
+    W.lamb = W.sheepMesh(.8); W.put(W.lamb, -52, -40);
+    W.lambI = W.addI({ name: "Овца с синей меткой", npc: "lamb", x: -52, z: -40, h: 1.6, mesh: W.lamb, hidden: true });
+    W.sons = [PEOPLE.son(), PEOPLE.son()]; W.cart = new THREE.Group();
+    { const bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, .5, 2.4), mats.wood); bed.position.y = .8; W.cart.add(bed); [[-.9, .8], [.9, .8], [-.9, -.8], [.9, -.8]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .12, 10), mats.woodD); w.rotation.z = Math.PI / 2; w.position.set(x, .45, z); W.cart.add(w); }); }
+    [W.sons[0], W.sons[1], W.cart].forEach(o => { o.visible = false; W.S.add(shadowy(o)); });
+    W.sonsI = W.addI({ name: "Сыновья Гуго", npc: "son", x: 999, z: 999, h: 2.6, known: true, hidden: true });
+    const smoke = []; for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.35, 0), new THREE.MeshStandardMaterial({ color: "#e8e2d6", transparent: true, opacity: .6, flatShading: true })); W.S.add(m); smoke.push({ m, t: i / 8 }); }
+    const chim = new THREE.Vector3(41, H(40, 15) + 4.4, 15.3);
+    W.anim.push((dt, tA) => smoke.forEach(s => { s.t = (s.t + dt * .12) % 1; s.m.position.set(chim.x + Math.sin(s.t * 6 + tA * .3) * .4 + s.t * 2, chim.y + s.t * 6, chim.z); s.m.scale.setScalar(.6 + s.t * 2.2); s.m.material.opacity = .55 * (1 - s.t); }));
+  },
+  c2(W) {
+    const cf = W.cf, C = cf.corners, H = W.H;
+    /* мельница на реке у старта */
+    const mill = W.roofed(4.4, 3.8, 3.2); W.put(mill, C[0][0] + 3.5, C[0][1] + 2.6); W.col(C[0][0] + 3.5, C[0][1] + 2.6, 2.9);
+    W.landmark(null, C[0][0] + 2, C[0][1] + 1, "Мельница", "Мельница аббатства. Отсюда начинается луг по записи сотни.", { h: 6, known: true });
+    const wheel = new THREE.Group(); { const rim = new THREE.Mesh(new THREE.TorusGeometry(1.6, .12, 6, 14), mats.woodD); wheel.add(rim); for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(.12, 3.2, .5), mats.wood); sp.rotation.z = i * Math.PI / 8; wheel.add(sp); } }
+    wheel.rotation.y = Math.PI / 2; wheel.position.set(C[0][0] + 6, H(C[0][0] + 6, C[0][1] + 4) + 1.4, C[0][1] + 4.4); W.S.add(shadowy(wheel)); W.anim.push(dt => wheel.rotation.x += dt * .8);
+    W.landmark(W.willow(1.2), C[1][0] - .4, C[1][1] + 1.2, "Старая ива", "Старая ива на берегу Окка. Второй угол луга.", { r: .7, h: 5 });
+    W.landmark(W.willow(.8), C[1][0] + 10, C[1][1] + 1.4, "Ива", "Ива помоложе, у неё не было межевых зарубок.", { r: .5, h: 4 });
+    W.landmark(W.cross(), C[3][0] + .6, C[3][1] - 1.1, "Придорожный крест", "Деревянный крест у дороги. Четвёртый угол луга.", { r: .5, h: 3 });
+    const men = new THREE.Mesh(new THREE.BoxGeometry(.9, 2.6, .7), mats.stoneD); men.rotation.set(.04, .5, .05); W.landmark(men, C[4][0] + .8, C[4][1], "Камень-менгир", "Древний стоячий камень. Пятый угол луга.", { r: .6, h: 3.2, dy: 1.2 });
+    const elm = W.oak(1.15); W.landmark(elm, C[5][0] + 1, C[5][1] + .4, "Дуплистый вяз", "Старый вяз с дуплом, в дупле сорочье гнездо. Шестой угол луга.", { r: .8, h: 6.5 });
+    /* колья аббатства за дорогой */
+    for (let x = C[2][0]; x <= C[3][0] + 18; x += 3) { const z = -16.5 + Math.sin(x) * .3, g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.6, 5), mats.wood); p.position.y = .8; const s = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, .05), mats.hay); s.position.set(0, 1.5, 0); g.add(p, s); W.put(g, x, z); W.col(x, z, .2); if (Math.abs(x - (C[2][0] + 9)) < 1.6) W.landmark(null, x, z, "Кол аббатства", "Новый кол со снопом — знаком аббатства. Стоит за дорогой, на общинном выпасе.", { h: 2, clue: "stakes" }); }
+    /* утонувший столб в излучине */
+    W.postPos = [C[1][0] + 2.5, W.wz(C[1][0] + 2.5) - 1.6];
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 1.2, 6), mats.woodD); post.rotation.z = 1.1; W.put(post, W.postPos[0], W.postPos[1], .4);
+    W.postI = W.landmark(null, W.postPos[0], W.postPos[1], "Тёмное в воде", "В воде у берега лежит старый межевой столб с меткой сотни Хормер.", { h: 1.4, clue: "post", hidden: true });
+    /* аббатство вдали */
+    const ab = new THREE.Group(), nave = new THREE.Mesh(new THREE.BoxGeometry(16, 7, 6), mats.white); nave.position.y = 3.5; ab.add(nave); const tw = new THREE.Mesh(new THREE.BoxGeometry(5, 14, 5), mats.white); tw.position.set(6, 7, 0); ab.add(tw); const tr = new THREE.Mesh(new THREE.ConeGeometry(4, 6, 4), mats.woodD); tr.position.set(6, 17, 0); tr.rotation.y = Math.PI / 4; ab.add(tr);
+    W.put(ab, 55, -45); W.col(55, -45, 9);
+    [[-44, -24], [-52, -18], [-36, -28], [-28, -26]].forEach(([x, z]) => { const b = W.put(W.roofed(3.6, 3, 2), x, z); b.rotation.y = rnd() * 2; W.col(x, z, 2.6); });
+    for (let i = 0; i < 10; i++) { const s = W.sheepMesh(), x = -30 + rnd() * 30, z = -24 + rnd() * 6; W.put(s, x, z); W.sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [-32, 2], bz: [-25, -17] }); }
+    /* камыш у реки */
+    for (let i = 0; i < 140; i++) { const x = (rnd() - .5) * 120, z = W.wz(x) + (rnd() < .5 ? -1 : 1) * (cf.waterW / 2 - .2 + rnd() * .8), r = new THREE.Mesh(new THREE.ConeGeometry(.06, 1.2, 4), mats.reed); W.put(r, x, z, .5); }
+    W.npc("edmund", C[0][0] - 1.5, C[0][1] - 1.6, .6);
+    W.npc("osgot", C[2][0] + 6, C[2][1] - 2.4, 2);
+  },
+  c3(W) {
+    const cf = W.cf, C = cf.corners;
+    W.landmark(W.pine(1.2), C[0][0] - 1.2, C[0][1], "Одинокая сосна", "Одинокая сосна на краю гребня. Отсюда начинается межа.", { r: .6, h: 6, known: true });
+    const bar = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mats.snow); m.scale.set(1, .6, 1); m.position.set((i - 1) * 2.2, 0, 0); bar.add(m); }
+    W.landmark(bar, C[1][0], C[1][1] - 1.6, "Три кургана", "Три древних кургана под снегом. Второй угол межи.", { r: 2.4, h: 2.4 });
+    const bar2 = new THREE.Group(); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mats.snow); m.scale.set(1, .6, 1); m.position.set((i - .5) * 2.2, 0, 0); bar2.add(m); }
+    W.landmark(bar2, 2, 10, "Два кургана", "Два кургана на склоне. В грамоте сказано про три.", { r: 2, h: 2.2 });
+    W.landmark(W.oak(1.15), C[2][0] + 1, C[2][1], "Межевой дуб", "Голый дуб с вырезанным крестом на коре. Третий угол межи.", { r: .8, h: 6.5 });
+    W.landmark(null, C[3][0], C[3][1] + 1, "Брод", "Мелкий брод через замёрзший ручей. Четвёртый угол межи.", { h: 1.5 });
+    const ruin = new THREE.Group(); [[0, 0, 3, 1.6, .4], [-1.3, 0, .4, 1.2, 2.6], [1.3, 0, .4, 2, 2.6]].forEach(([x, z, w, h, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.stoneD); b.position.set(x, h / 2, z); ruin.add(b); });
+    W.landmark(ruin, C[4][0] - 1.6, C[4][1] + 1, "Старая мельница", "Развалины старой мельницы. Пятый угол межи.", { r: 1.6, h: 3 });
+    W.landmark(W.oak(1), 10, 10, "Дуб", "Голый дуб, без метки. Не межевой.", { r: .8, h: 6 });
+    W.robertZ = 3.4;
+    for (let x = C[0][0]; x <= C[1][0]; x += 3) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.8, 5), mats.wood); p.position.y = .9; const rag = new THREE.Mesh(new THREE.BoxGeometry(.3, .15, .03), mats.red); rag.position.set(.15, 1.6, 0); g.add(p, rag); W.put(g, x, W.robertZ); W.col(x, W.robertZ, .2); }
+    W.landmark(null, C[0][0] + 9, W.robertZ, "Кол Робера", "Свежий кол с красной тряпкой — метка людей Робера. Стоит ниже гребня, на деревенском склоне.", { h: 2.2, clue: "rstakes" });
+    W.letterI = W.landmark(null, C[0][0] + 21.5, W.robertZ + 1.2, "Клочок пергамента", "В снегу записка: «Гуго, сделай, как в Комптоне. Р.» Печать с вепрем.", { h: 1.2, thread: "letter" });
+    const lp = new THREE.Mesh(new THREE.BoxGeometry(.25, .02, .18), mats.paper); W.put(lp, C[0][0] + 21.5, W.robertZ + 1.2, .05);
+    [[-12, 30], [-4, 31.5], [4, 30.6], [-18, 33]].forEach(([x, z]) => { const b = W.put(W.roofed(3.6, 3, 2), x, z); b.rotation.y = rnd() * .6; W.col(x, z, 2.6); });
+    for (let i = 0; i < 6; i++) { const s = W.sheepMesh(), x = -10 + rnd() * 16, z = 12 + rnd() * 6; W.put(s, x, z); W.sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [-14, 8], bz: [10, 19] }); }
+    for (let x = 6; x < 30; x += 1.5) for (let z = -18; z < -8; z += 1.6) if (rnd() < .45) { const px = x + (rnd() - .5) * .8, pz = z + (rnd() - .5) * .8; W.put(W.pine(.7 + rnd() * .5), px, pz); W.col(px, pz, .6); }
+    W.npc("leofwine", C[0][0] + 1.2, C[0][1] + 2, 2.2);
+    W.npc("hugo", C[0][0] + 14, W.robertZ + 1.6, -2.4);
+    W.hunter = PEOPLE.shep(); W.put(W.hunter, 18, -6); W.col(18, -6, .5); W.addI({ name: "Охотник", npc: "hunter", x: 18, z: -6, h: 2.6, known: true, mesh: W.hunter });
+    W.horse = new THREE.Group(); { const b = new THREE.Mesh(new THREE.BoxGeometry(.7, .8, 2), mats.horse); b.position.y = 1.4; W.horse.add(b); const n = new THREE.Mesh(new THREE.BoxGeometry(.4, 1, .5), mats.horse); n.position.set(0, 2, .9); n.rotation.x = -.5; W.horse.add(n); [[-.25, .7], [.25, .7], [-.25, -.7], [.25, -.7]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(.15, 1, .15), mats.horse); l.position.set(x, .5, z); W.horse.add(l); }); const rider = PEOPLE.robert(); poseSit(rider); rider.position.set(0, .95, 0); rider.scale.setScalar(.95); W.horse.add(rider); }
+    W.horse.visible = false; W.S.add(shadowy(W.horse));
+    W.robertI = W.addI({ name: "Сэр Робер", npc: "robert", x: 999, z: 999, h: 3.4, known: true, hidden: true });
+  }
+};
+
+/* =====================================================================
+   СОСТОЯНИЕ ПОЛЯ, УЛИКИ
+   ===================================================================== */
+function newFieldState() {
+  const cf = CASE.field;
+  F = { phase: "intro", total: 0, since: 0, acc: 0, time: cf.time[0], hmel: DK.drank ? 1 : 0, drinks: DK.drank ? 1 : 0, soberT: 0, clues: new Set(DK.clues), threads: new Set(DK.threads), known: new Set(), closed: false, talked: {}, flags: {}, stakes: [], ff: null, rope: false, sight: D.sight, ropeAcc: 0, warned: {} };
+  W.interact.forEach(o => { if (o.known || D.preknown) F.known.add(o.i); });
+}
+function proofScore() { let s = 0; F.clues.forEach(c => s += (CASE.clues[c] || { w: 0 }).w); return s; }
+function addClue(id) {
+  if (F.clues.has(id)) return false; F.clues.add(id); Audio.clue();
+  const c = CASE.clues[id]; notify("Улика: " + c.t, c.d + " Вес: +" + c.w + ".", "clue"); $("bookDot").hidden = false; renderQuest(); return true;
+}
+function addThread(id, text) { if (F.threads.has(id)) return; F.threads.add(id); Audio.thread(); notify("Нить заговора!", text, "thread"); $("bookDot").hidden = false; }
+function renderQuest() {
+  const legs = CASE.field.legs, step = F.closed ? legs.length : Math.min(legs.length - 1, F.stakes.length - 1);
+  const items = legs.map(legText).concat(["Вынести решение"]);
+  $("questList").innerHTML = items.map((q, i) => `<li class="${i < step ? "done" : i === step ? "now" : ""}">${esc(q)}</li>`).join("");
+  $("hmelTag").textContent = F.hmel ? "хмель " + "●".repeat(F.hmel) : "";
+  $("proofBar").style.setProperty("--p", Math.min(100, proofScore() / 8 * 100) + "%");
+  const side = sideTasks();
+  $("sideList").hidden = !side.length; $("sideList").innerHTML = side.map(x => `<div>${esc(x)}</div>`).join("");
+}
+function sideTasks() {
+  const f = F.flags, s = [];
+  if (CASE.id === "c1") { if (f.shep === "on") s.push(f.lamb ? "Ведите овцу к пастуху у западного выпаса" : "Найти овцу с синей меткой за ручьём, у южного ельника"); if (!f.book && (f.oath === "refused" || f.priestDrunk)) s.push(f.oath === "refused" ? "Отец Эльфвине даст книгу только после клятвы" : "Отец Эльфвине ждёт вас трезвым"); if (f.night === "coming" || f.night === "at") s.push("К межевому камню едет телега Гуго"); }
+  if (CASE.id === "c2") { if (f.miller === "on") s.push("Найти утонувший столб у излучины, возле старой ивы"); if (f.mist && F.time < 7 * 60 + 30) s.push("Туман рассеется к половине восьмого"); }
+  if (CASE.id === "c3") { if (f.robert === "coming") s.push("На гребень едет сэр Робер"); if (f.hunter === "on") s.push("Охотник ждёт свою пропавшую ловушку у ельника"); }
+  return s;
+}
+
+/* ---------- разговоры ---------- */
+function faceTo(n) { if (n) n.lookAt(W.me.position.x, n.position.y, W.me.position.z); }
+function talk(who) {
+  const f = F.flags; faceTo(W.npcs[who]);
+  const c = CASE.id;
+  if (c === "c1") {
+    if (who === "ulf") {
+      if (!F.talked.ulf) { F.talked.ulf = true; return dialog("ulf", "Вот он, дуб с зарубками. Межа: сорок шагов на восток до камня, потом на север до ручья, вдоль ручья до старой ивы и наискосок к кресту. Ивы там две, господин, наша — старая, дуплистая. Если нужен свидетель — пастух Вульфстан у западного выпаса или отец Эльфвине в часовне.", [{ label: "Пройду межу" }, { label: "Глотнуть эля", sub: "Хмель развяжет кому-нибудь язык, но собьёт шаг", fn: () => drink("Глоток эля Ульфа") }]); }
+      if (F.closed) return dialog("ulf", "Ну что, господин писарь? Деревня ждёт.", [{ label: "Вынести решение", fn: openVerdict }, { label: "Ещё похожу" }]);
+      return dialog("ulf", "Считайте шаги. Говорят, ночью у манора опять скрипит телега… Если подождать сумерек, может, что и увидите.", [{ label: "Хорошо" }]);
+    }
+    if (who === "hugo") {
+      if (f.bribe === "took") return dialog("hugo", "Мы договорились, писарь.", [{ label: "Уйти" }]);
+      if (F.hmel >= 1 && !F.clues.has("hugo")) return dialog("hugo", "О, писарь, от тебя пахнет элем! Свой человек. Мои парни малость подвинули камушек. Шагов на десять. По слову хозяина, — тут Гуго осёкся.", [{ label: "Какого хозяина?", sub: "Подтолкнуть", fn: () => { addClue("hugo"); dialog("hugo", "Да так… Сэр Робер велел помогать нашим. Забудь, писарь.", [{ label: "Запомню" }]); } }]);
+      if (proofScore() >= 3 && !f.bribe) return dialog("hugo", "Вижу, ты копаешь. Пять шиллингов, и камень стоит, где стоит.", [
+        { label: "Взять пять шиллингов", sub: "Ночью телега не приедет", style: "gold", fn: () => { f.bribe = "took"; toast("Кошель в рукаве", "Пять шиллингов. Гуго ухмыляется.", true); } },
+        { label: "Отказаться", sub: "Гуго это не понравится", fn: () => { f.bribe = "refused"; notify("Гуго багровеет", "«Пожалеешь, писарь». Ночью у манора будет неспокойно.", "quest"); } }]);
+      return dialog("hugo", "У меня бумага шерифа: камень стоит, где стоял. Не задерживайся на моей земле.", [{ label: "Уйти" }]);
+    }
+    if (who === "priest") {
+      if (f.book) return dialog("priest", "Ступай с Богом. Помни о клятве.", [{ label: "Уйти" }]);
+      if (F.hmel >= 1) { f.priestDrunk = true; renderQuest(); return dialog("priest", "От тебя разит элем. Протрезвей и возвращайся. Посиди, отдохни.", [{ label: "Уйти" }]); }
+      return dialog("priest", "Приходская книга помнит все межи. Поклянись на мощах святого Кутберта, что запишешь правду, какой бы она ни была.", [
+        { label: "Клянусь", sub: "Солгать потом будет грехом", fn: () => { f.oath = "sworn"; f.book = true; Audio.bell(); addClue("book"); renderQuest(); } },
+        { label: "Не стану клясться", fn: () => { f.oath = "refused"; renderQuest(); } }]);
+    }
+    if (who === "shep") {
+      if (f.shep === "done") return dialog("shep", "Спасибо за овцу. Камень стоял на десять шагов восточнее.", [{ label: "Уйти" }]);
+      if (f.lamb) return shepDone();
+      if (f.shep === "on") return dialog("shep", "Овца ушла за ручей, к южному ельнику. Через мост.", [{ label: "Иду" }]);
+      return dialog("shep", "Помню, где стоял камень. Только пропала моя лучшая овца с синей меткой — ушла за ручей, к южному ельнику. Приведёшь — расскажу.", [
+        { label: "Найду овцу", fn: () => { f.shep = "on"; W.lambI.hidden = false; notify("Новое дело: овца", "Найти овцу у южного ельника за ручьём и пригнать пастуху.", "quest"); renderQuest(); } }, { label: "Некогда" }]);
+    }
+    if (who === "lamb") { if (f.shep !== "on") return toast("Овца", "Чья-то овца с синей меткой."); if (f.lamb) return; f.lamb = true; Audio.baa(); renderQuest(); return notify("Овца пошла за вами", "Ведите её к пастуху у западного выпаса, через мост.", "quest"); }
+    if (who === "son") return nightEncounter();
+  }
+  if (c === "c2") {
+    if (who === "edmund") {
+      if (!F.talked.edmund) { F.talked.edmund = true; return dialog("edmund", "Луг наш по грамоте короля, писарь. Колья стоят там, где велено. Не слушайте деревенских.", [{ label: "Посмотрим" }, { label: "Угоститься мёдом", sub: "Келарь разговорится", fn: () => { drink("Монастырский мёд"); if (!F.threads.has("scriptorium")) dialog("edmund", "Хорош мёд? Между нами: брат Ансельм грамоты не только для нас переписывает. Для рыцаря с кабаном на перстне тоже. Платит щедро.", [{ label: "Запомню", fn: () => addThread("scriptorium", "Скрипторий Абингдона переписывает грамоты для Робера де Борна.") }]); } }]); }
+      if (proofScore() >= 3 && !f.bribe) return dialog("edmund", "Писарь, монастырь умеет быть благодарным. Три шиллинга на свечи — и луг до леса.", [{ label: "Взять", style: "gold", sub: "Монахи довольны", fn: () => { f.bribe = "took"; toast("Монастырское серебро", "Три шиллинга. Келарь крестит вас.", true); } }, { label: "Отказаться", fn: () => { f.bribe = "refused"; } }]);
+      return dialog("edmund", "Мерьте, мерьте. Грамота всё равно наша.", [{ label: "Уйти" }]);
+    }
+    if (who === "osgot") {
+      if (f.miller === "done") return dialog("osgot", "Нашёл столб? Вот и я говорю: луг до дороги.", [{ label: "Уйти" }]);
+      if (f.miller === "on") return dialog("osgot", "Столб утонул в излучине у старой ивы. Смотри у берега, в воде.", [{ label: "Иду" }]);
+      return dialog("osgot", "Монахи врут. У старой ивы стоял межевой столб сотни, его в половодье свалило в реку. Найдёшь — увидишь метку. И мельник подтвердит: луг всегда кончался у дороги.", [{ label: "Поищу столб", fn: () => { f.miller = "on"; W.postI.hidden = false; addClue("miller"); notify("Новое дело: столб", "Найти утонувший столб в излучине у старой ивы.", "quest"); renderQuest(); } }]);
+    }
+  }
+  if (c === "c3") {
+    if (who === "leofwine") {
+      if (!F.talked.leofwine) { F.talked.leofwine = true; return dialog("leofwine", "Вот сосна. Межа по гребню на восток до курганов. В снегу гребень не видно глазами — смотрите на высоту, она в углу. Колья Робера ниже, на нашем склоне.", [{ label: "Пройду межу" }]); }
+      if (F.closed) return dialog("leofwine", "Ну что, писарь?", [{ label: "Вынести решение", fn: openVerdict }, { label: "Ещё похожу" }]);
+      return dialog("leofwine", "Охотник у ельника видел, кто вбивал колья. Только он не любит болтать задаром.", [{ label: "Хорошо" }]);
+    }
+    if (who === "hugo") {
+      if (F.hmel >= 1) return dialog("hugo", "Опять ты, писарь? И опять с элем… Ну давай выпьем за Комптон. Хозяин тогда был доволен, — Гуго подмигивает.", [{ label: "Какой хозяин?", fn: () => dialog("hugo", "Сэр Робер, кто ж ещё. Камни, колья, бумаги — всё его забота.", [{ label: "Запомню" }]) }]);
+      return dialog("hugo", "Колья стоят по слову сэра Робера. Он скоро сам приедет, с ним и говори.", [{ label: "Уйти" }]);
+    }
+    if (who === "hunter") {
+      if (f.hunter === "done") return dialog("hunter", "Видел я, как Гуго колья вбивал в метель. Так и скажу.", [{ label: "Уйти" }]);
+      if (f.hunter === "on") return dialog("hunter", "Ловушку ищи у старой мельницы, под снегом.", [{ label: "Иду" }]);
+      return dialog("hunter", "Видел кое-что. Но у меня пропала ловушка, у старой мельницы занесло. Найдёшь — поговорим.", [{ label: "Найду", fn: () => { f.hunter = "on"; W.trapI.hidden = false; notify("Новое дело: ловушка", "Найти ловушку охотника у старой мельницы.", "quest"); renderQuest(); } }]);
+    }
+    if (who === "robert") return robertMeet();
+  }
+}
+function shepDone() { const f = F.flags; f.shep = "done"; f.lamb = false; Audio.baa(); renderQuest(); W.lambI.hidden = true; dialog("shep", "Нашлась! Слушай: камень стоял у трёх кочек, на десять шагов восточнее, чем теперь. Хоть шерифу повторю.", [{ label: "Запомню", fn: () => addClue("witness") }]); }
+function nightEncounter() {
+  const f = F.flags; if (f.nightChoice) return; f.night = "met";
+  const opts = [
+    { label: "Спрятаться и смотреть", sub: "Увидеть всё своими глазами", fn: () => { f.nightChoice = "watch"; moveStone(-1.5); addClue("caught"); f.night = "leaving"; } },
+    { label: "Окликнуть их", sub: "Спугнуть", fn: () => { f.nightChoice = "shout"; Audio.creak(); addClue("shovel"); f.night = "leaving"; } }];
+  if (F.hmel >= 2) opts.push({ label: "Помочь им толкать", sub: "Хмель шепчет, что это весело", style: "gold", fn: () => { f.nightChoice = "help"; moveStone(-1.5); toast("«Раз-два, взяли!»", "Вы помогли сдвинуть камень.", true); f.night = "leaving"; } });
+  dialog("son", "В сумерках у межевого камня двое парней с ломом и телегой. Это сыновья Гуго. Они вас не заметили.", opts);
+}
+function moveStone(dx) { W.moved[0] += dx; W.stoneMesh.position.x = W.moved[0]; W.stoneCol.x = W.moved[0]; W.stoneI.x = W.moved[0]; Audio.thud(); }
+function robertMeet() {
+  const f = F.flags; if (f.robertDone) return dialog("robert", "Мы всё сказали друг другу, писарь.", [{ label: "Уйти" }]);
+  f.robertDone = true;
+  dialog("robert", "Писарь королевских комиссаров? Слышал о тебе из Комптона. Двадцать шиллингов, и гребень будет там, где мои колья. А если откажешь — дороги зимой опасные.", [
+    { label: "Взять двадцать шиллингов", sub: "Робер запомнит вас как своего", style: "gold", fn: () => { f.bribe = "took"; toast("Тяжёлый кошель", "Двадцать шиллингов. Робер усмехается.", true); } },
+    { label: "Отказать", sub: "Робер это запомнит", fn: () => { f.bribe = "refused"; notify("Робер разворачивает коня", "«Пожалеешь, сакс». Он уезжает, но угроза осталась.", "bad"); } },
+    { label: "Спросить про Комптон", sub: "Рискованно", fn: () => { f.bribe = "refused"; if (F.threads.size >= 1) { dialog("robert", "Что ты знаешь о Комптоне?! — Робер бледнеет и хватается за перстень с вепрем. — Не твоего ума дело.", [{ label: "Уже моего", fn: () => addThread("letter2", "Робер выдал себя, услышав про Комптон.") }]); } else dialog("robert", "Не понимаю, о чём ты. Прочь с дороги.", [{ label: "Уйти" }]); } }]);
+}
+function inspect(o) {
+  Audio.chime(); F.known.add(o.i);
+  if (o.npc) return talk(o.npc);
+  if (o.thread) { addThread(o.thread, o.look); return; }
+  if (o.clue) { if (o.clue === "post") F.flags.miller = "done"; if (!addClue(o.clue)) toast(o.name, o.look); renderQuest(); return; }
+  if (o.trap) { F.flags.hunter = "done"; o.hidden = true; addClue("hunter"); renderQuest(); return; }
+  toast(o.name, o.look);
+}
+function drink(label) {
+  if (F.hmel >= 3) return toast("Хватит", "Ещё глоток, и вы не найдёте даже сосну.", true);
+  F.hmel++; F.drinks++; F.soberT = 0; Audio.gulp();
+  toast(label || "Глоток из фляги", F.hmel === 1 ? "Язык развязался, земля чуть покачивается." : F.hmel === 2 ? "Шаги неуверенные, счёт плывёт." : "Мир кружится.", F.hmel > 1);
+  renderQuest();
+}
+
+/* ---------- вешки, верёвка, визир ---------- */
+function rebuildRope() {
+  if (W.rope) { W.S.remove(W.rope); W.rope.geometry.dispose(); }
+  const st = F.stakes; if (st.length < 2) { W.rope = null; return; }
+  const list = F.closed ? st.concat([st[0]]) : st, pts = [];
+  for (let i = 0; i < list.length - 1; i++) { const a = list[i], b = list[i + 1], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; pts.push(new THREE.Vector3(x, W.H(x, z) + 1.55, z)); } }
+  W.rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: "#f1c64e", dashSize: .5, gapSize: .3 })); W.rope.computeLineDistances(); W.S.add(W.rope);
+}
+function makeStake(x, z) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.2, 5), mats.wood); p.position.y = 1.1; const fl = new THREE.Mesh(new THREE.BoxGeometry(.7, .4, .03), mats.flag); fl.position.set(.38, 1.95, 0); g.add(p, fl); const y0 = W.H(x, z); g.position.set(x, y0 + 4, z); g.userData = { y0, drop: 0 }; W.S.add(shadowy(g)); W.stakeObjs.push(g); }
+function placeStake() {
+  if (F.phase !== "play" || ui.busy) return;
+  if (F.closed) return toast("Межа замкнута", "Пора выносить решение.", true);
+  const p = [W.me.position.x, W.me.position.z], st = F.stakes;
+  if (st.length && Math.hypot(p[0] - st[st.length - 1][0], p[1] - st[st.length - 1][1]) < 1.2) return toast("Слишком близко", "Отойдите от прошлой вешки.", true);
+  if (st.length >= 3 && Math.hypot(p[0] - st[0][0], p[1] - st[0][1]) < 2.6) return closeLoop();
+  st.push(p); makeStake(p[0], p[1]); F.since = 0; F.acc = 0; F.ropeAcc = 0; bump(); rebuildRope();
+  const kc = CASE.field.corners[CASE.field.keyCorner];
+  if (Math.hypot(p[0] - kc[0], p[1] - kc[1]) / STEP <= 3) addClue(CASE.field.keyClue);
+  else toast("Вешка " + st.length, "Шнур натянут, счёт начат заново.");
+  renderQuest();
+}
+function closeLoop() { F.closed = true; rebuildRope(); Audio.thud(); notify("Межа замкнута", "Шнур обошёл всю землю. Ищите улики дальше или выносите решение.", "quest"); $("verdictBtn").hidden = false; renderQuest(); }
+function bump() { const b = $("since"); b.textContent = F.rope ? `${Math.floor(F.since / 10)} в. ${F.since % 10}` : F.since; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); $("total").textContent = F.total; }
+
+/* ---------- книга, отдых, вердикт ---------- */
+function planSVG() {
+  const cs = CASE.field.corners, all = cs.concat(F.stakes), xs = all.map(p => p[0]), zs = all.map(p => p[1]);
+  const X0 = Math.min(...xs) - 18, X1 = Math.max(...xs) + 18, Z0 = Math.min(...zs) - 18, Z1 = Math.max(...zs) + 18, Wd = 340, Hh = Math.round(Wd * (Z1 - Z0) / (X1 - X0));
+  const px = x => ((x - X0) / (X1 - X0) * Wd).toFixed(1), pz = z => ((z - Z0) / (Z1 - Z0) * Hh).toFixed(1);
+  let wp = ""; for (let x = X0; x <= X1; x += 2) wp += `${px(x)},${pz(W.wz(x))} `;
+  const rp = CASE.field.road.map(([x, z]) => `${px(x)},${pz(z)}`).join(" ");
+  const known = W.interact.filter(o => F.known.has(o.i) && !o.hidden && o.x < 900 && !/Валун|Дуб$|Ива$|Кол |Тёмное|Клочок/.test(o.name));
+  const marks = known.map(o => `<circle cx="${px(o.x)}" cy="${pz(o.z)}" r="2.4" fill="#2c2a35"/><text x="${+px(o.x) + 4}" y="${+pz(o.z) + 3}" font-size="7.5">${esc(o.name)}</text>`).join("");
+  const sp = F.closed ? F.stakes.concat([F.stakes[0]]) : F.stakes; let rope = "", lens = "";
+  for (let i = 0; i < sp.length - 1; i++) { const a = sp[i], b = sp[i + 1]; rope += `<line x1="${px(a[0])}" y1="${pz(a[1])}" x2="${px(b[0])}" y2="${pz(b[1])}" stroke="#c4952c" stroke-width="2" stroke-dasharray="4 2"/>`; if (D.lens) lens += `<text x="${(+px(a[0]) + +px(b[0])) / 2}" y="${(+pz(a[1]) + +pz(b[1])) / 2 - 2}" font-size="8" text-anchor="middle" fill="#a4432c" font-weight="700">${Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP)}</text>`; }
+  const st = F.stakes.map(s => `<circle cx="${px(s[0])}" cy="${pz(s[1])}" r="2.4" fill="#f1c64e" stroke="#2c2a35"/>`).join("");
+  const scale = 20 * STEP / (X1 - X0) * Wd;
+  return `<svg class="plan" viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="План межи"><polyline points="${wp}" fill="none" stroke="#5f8aa6" stroke-width="5" stroke-linecap="round"/><polyline points="${rp}" fill="none" stroke="#c9b48a" stroke-width="3"/>${rope}${st}${lens}${marks}<circle cx="${px(W.me.position.x)}" cy="${pz(W.me.position.z)}" r="4" fill="#a4432c" stroke="#2c2a35"/><g transform="translate(${Wd - 18} 18)"><path d="M0 -10 L4 4 L0 1 L-4 4 Z" fill="#2c2a35"/><text y="-12" font-size="8" text-anchor="middle">С</text></g><g transform="translate(10 ${Hh - 10})"><line x1="0" y1="0" x2="${scale}" y2="0" stroke="#2c2a35" stroke-width="2"/><text x="${scale / 2}" y="-4" font-size="8" text-anchor="middle">20 шагов</text></g></svg>`;
+}
+function openBook() {
+  if (F.phase !== "play" || ui.busy) return; $("bookDot").hidden = true;
+  const ps = proofScore(), word = ps >= 6 ? "неопровержимо" : ps >= 4 ? "убедительно" : ps >= 2 ? "шатко" : "доказательств нет";
+  showPanel(`<div class="eyebrow">Книга писаря · Дело ${CASE.num}</div><h2>План межи</h2>${planSVG()}
+    <p class="note">${D.lens ? "Цифры на шнуре — длина сторон в шагах. " : ""}По грамоте: ${CASE.field.expectedNote}.</p>
+    <h2>Улики</h2><p>Вес доказательств: <b>${D.proofNums === false ? "?" : ps}</b>, ${word}. Чтобы решение против сильного устояло, нужно хотя бы 4.</p>
+    <table class="tbl"><tbody>${Object.keys(CASE.clues).filter(k => F.clues.has(k)).map(k => `<tr><td><b>${CASE.clues[k].t}</b><br><span style="color:var(--soft)">${CASE.clues[k].d}</span></td><td>+${CASE.clues[k].w}</td></tr>`).join("") || `<tr><td class="empty">Пока ничего.</td><td></td></tr>`}</tbody></table>
+    <p class="note">Нити заговора в этом деле: ${F.threads.size ? "найдена" : "не найдена"}. Всего в кампании: ${new Set([...CAMP.threads, ...F.threads]).size} из 3.</p>
+    ${sideTasks().length ? `<h3>Дела</h3><ul class="list">${sideTasks().map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+    <h3>Инструменты землемера</h3><p class="note"><b>Шаги</b> — быстро, но счёт сбивается. <b>Верёвка</b> с узлами через 10 шагов — медленнее, зато точно и без хмеля. <b>Визир</b> — линия вдоль вех, чтобы идти прямо. Компаса в 1086 году ещё нет: север ищут по солнцу, восток — по алтарю церкви.</p>
+    <h3>Записи</h3><div class="log">${LOGS.slice(0, 14).map(l => `<div><time>${l.t}</time><span><b>${esc(l.title)}</b>. ${esc(l.text)}</span></div>`).join("") || `<p class="empty">Пусто.</p>`}</div>
+    <button class="btn" data-x style="width:100%">Вернуться на межу</button>`);
+  panel.querySelector("[data-x]").addEventListener("click", hidePanel);
+}
+function openRest() {
+  if (F.phase !== "play" || ui.busy) return;
+  const [t0, t1] = CASE.field.time, opts = [];
+  if (F.time < t1) opts.push([30, "Посидеть полчаса", "Хмель немного выветрится"]);
+  if (F.time < t1 - 20) opts.push([60, "Вздремнуть час", "Голова прояснится"]);
+  if (CASE.id === "c1" && !F.flags.night && F.time < t1 - 50 && F.flags.bribe !== "took") opts.push([t1 - 50 - F.time, "Ждать сумерек у межи", "Говорят, ночью у камня что-то будет"]);
+  if (CASE.id === "c2" && F.time < 7 * 60 + 30) opts.push([7 * 60 + 30 - F.time, "Ждать, пока рассеется туман", "Станет видно дальше"]);
+  if (CASE.id === "c3" && !F.flags.robert && F.time < 13 * 60 + 30) opts.push([13 * 60 + 30 - F.time, "Ждать сэра Робера", "Он обещал приехать"]);
+  showPanel(`<div class="eyebrow">Отдых</div><h2>Присесть на кочку</h2><p>Сейчас ${hm(F.time)}. Конец дня в ${hm(t1)}. Пока сидите, время летит, а хмель выветривается.</p>
+    <div class="choices">${opts.map((o, i) => `<button class="choice" data-r="${i}"><b>${o[1]}</b><span>${o[2]} · до ${hm(F.time + o[0])}</span></button>`).join("") || "<p>Отдыхать некогда.</p>"}</div><button class="btn ghost" data-x style="margin-top:10px">Не отдыхать</button>`);
+  panel.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { hidePanel(); const m = opts[+b.dataset.r][0]; F.ff = { left: m, rate: m / 1.6, sober: 0 }; ui.busy = true; $("ff").hidden = false; }));
+  panel.querySelector("[data-x]").addEventListener("click", hidePanel);
+}
+function evaluate() {
+  const cs = CASE.field.corners, st = F.stakes;
+  const errs = cs.map(c => { let b = Infinity; st.forEach(s => b = Math.min(b, Math.hypot(s[0] - c[0], s[1] - c[1]))); return b / STEP; });
+  const area = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2 / (STEP * STEP); };
+  const avg = errs.reduce((s, e) => s + e, 0) / errs.length;
+  return { errs, area: area(st), expected: area(cs), stars: avg <= 2 ? 3 : avg <= 4.5 ? 2 : avg <= 9 ? 1 : 0 };
+}
+function openVerdict() {
+  if (!F.closed) return toast("Межа не замкнута", "Обойдите землю и вернитесь к первой вешке.", true);
+  F.phase = "verdict"; closeDialog();
+  const ev = evaluate(), ps = proofScore();
+  showPanel(`<div class="eyebrow">Решение писаря · Дело ${CASE.num}</div><h2>Чья земля?</h2>
+    <p>Обмер: ${Math.round(ev.area)} квадратных шагов, по грамоте ${Math.round(ev.expected)}. Вес доказательств: <b>${ps}</b>${ps >= 4 ? ", решение устоит" : ", против сильного этого мало"}.</p>
+    ${F.flags.oath === "sworn" ? "<p><i>Вы поклялись на мощах записать правду.</i></p>" : ""}${F.flags.bribe === "took" ? "<p><i>В рукаве чужое серебро.</i></p>" : ""}
+    <div class="choices">${CASE.verdicts.map(v => `<button class="choice" data-v="${v.id}"><b>${v.label}</b><span>${v.sub}</span></button>`).join("")}</div>
+    <button class="btn ghost" data-x style="margin-top:10px">Вернуться на межу</button>`);
+  panel.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => finishCase(b.dataset.v, ev)));
+  panel.querySelector("[data-x]").addEventListener("click", () => { hidePanel(); F.phase = "play"; });
+}
+function finishCase(vid, ev) {
+  const v = CASE.verdicts.find(x => x.id === vid), ps = proofScore(), strong = ps >= 6, ok = ps >= 4, bribe = F.flags.bribe === "took";
+  let title, text;
+  if (v.right) {
+    if (bribe) { title = "Двойная игра"; text = "Вы взяли серебро и всё равно решили по правде. Тот, кто платил, донёс шерифу о взятке."; }
+    else if (strong && ev.stars >= 2) { title = "Мастер-межевик"; text = "Межа пройдена шаг в шаг, доказательства неопровержимы. Спорить с вашей записью никто не посмел."; }
+    else if (ok) { title = "Правда устояла"; text = "Доказательств хватило. Жалобу отклонили."; }
+    else { title = "Угадал, но не доказал"; text = "Вы решили верно, но почти без улик. Решение обжаловали, и шериф его отменил."; }
+  } else if (vid === "split") { title = "Соломоново решение"; text = strong ? "Вы знали правду, но поделили землю. Обиженными остались все." : "Землю поделили пополам. Мир без правды."; }
+  else { title = bribe ? "Продажный писарь" : ok ? "Знал и промолчал" : "Обманутый писарь"; text = bribe ? "Серебро решило межу. Слабые снова проиграли сильным." : ok ? "Улики были у вас, но запись ушла сильному." : "Вас обвели вокруг пальца."; }
+  const notes = [];
+  if (F.flags.oath === "sworn" && !v.right) notes.push("Вы нарушили клятву на мощах. Отец Эльфвине отказал вам в причастии.");
+  if (F.flags.nightChoice === "help") notes.push("История о писаре, который спьяну помогал двигать камень, дошла до Винчестера.");
+  if (F.flags.shep === "done") notes.push("Пастух Вульфстан теперь здоровается с вами первым.");
+  if (F.flags.hunter === "done") notes.push("Охотник подарил вам заячью шапку на зиму.");
+  if (F.time >= CASE.field.time[1]) notes.push("Обмер закончился в темноте. Комиссары сомневаются в точности.");
+  if (F.drinks) notes.push(`Выпито глотков: ${F.drinks}.`);
+  const newThreads = [...F.threads].map(t => t === "letter2" ? "letter" : t).filter(t => !CAMP.threads.includes(t));
+  newThreads.forEach(t => CAMP.threads.push(t));
+  CAMP.done[CASE.id] = true; CAMP.results[CASE.id] = title; CAMP.results[CASE.id + "_right"] = !!v.right && !bribe; saveCamp();
+  const names = CASE.field.legs.filter(l => l.steps).map(l => l.from).concat([CASE.field.legs[CASE.field.legs.length - 1].from]);
+  F.phase = "result";
+  showPanel(`<div class="band" aria-hidden="true"></div><div class="eyebrow">Итог · Дело ${CASE.num}</div><h2>${title}</h2>
+    <div class="stars" aria-label="Точность ${ev.stars} из 3">${"★".repeat(ev.stars)}<i>${"★".repeat(3 - ev.stars)}</i></div><p>${text}</p>
+    <table class="tbl"><tbody>${ev.errs.map((e, i) => `<tr><td>Угол ${i + 1}${names[i] ? ": " + names[i] : ""}</td><td>ошибка ${fmt(e)} шага</td></tr>`).join("")}
+      <tr><td>Площадь</td><td>${Math.round(ev.area)} из ${Math.round(ev.expected)}</td></tr><tr><td>Вес доказательств</td><td>${ps}</td></tr><tr><td>Пройдено</td><td>${F.total} шагов</td></tr></tbody></table>
+    ${newThreads.length ? `<p class="note"><b>Нить заговора добыта.</b> Всего: ${CAMP.threads.length} из 3.</p>` : ""}
+    ${notes.length ? `<ul class="list">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+    <button class="btn" data-next style="width:100%">К книге дел</button>`);
+  panel.querySelector("[data-next]").addEventListener("click", () => { $("hud").hidden = true; MODE = "chapters"; showChapters(); });
+}
+function startFieldIntro() {
+  MODE = "field"; $("deskHud").hidden = true; newFieldState(); Audio.setTheme("field");
+  const cf = CASE.field;
+  showPanel(`<div class="band" aria-hidden="true"></div><div class="eyebrow">Дело ${CASE.num} · ${CASE.place}</div><h2>Выход на межу</h2>
+    <p>Со стола вы взяли улик на <b>${proofScore()}</b>${F.threads.size ? " и одну нить заговора" : ""}. Теперь пройдите межу ногами.</p>
+    <ol class="charter-list">${cf.legs.map(l => `<li>${esc(legText(l))}</li>`).join("")}</ol>
+    <p class="note">Стороны: «С» вверху джойстика — на север. Наискосок (СВ, ЮЗ…) — держите джойстик между сторонами. <b>Визир</b> поможет идти прямо, <b>верёвка</b> — считать точно. Время до ${hm(cf.time[1])}, кнопка «Отдых» его промотает.</p>
+    <button class="btn" data-go style="width:100%">Начать обмер</button>`);
+  panel.querySelector("[data-go]").addEventListener("click", () => {
+    hidePanel(); $("hud").hidden = false; F.phase = "play";
+    F.stakes.push([cf.start[0], cf.start[1]]); makeStake(cf.start[0], cf.start[1]);
+    $("verdictBtn").hidden = true; $("clockLbl").textContent = cf.timeLbl; $("questTitle").firstChild.textContent = "Грамота ";
+    setTool(); renderQuest(); bump();
+    setTimeout(() => talk(CASE.petitioner === "edmund" ? "osgot" : CASE.petitioner), 300);
+  });
+}
+function setTool() {
+  $("ropeBtn").classList.toggle("on", F.rope); $("ropeBtn").setAttribute("aria-pressed", F.rope);
+  $("sightBtn").classList.toggle("on", F.sight); $("sightBtn").setAttribute("aria-pressed", F.sight);
+  $("stepsLbl").textContent = F.rope ? "Верёвкой с вешки" : "С последней вешки";
+}
+
+/* =====================================================================
+   УПРАВЛЕНИЕ
+   ===================================================================== */
+const joy = { x: 0, y: 0, id: null }, joyEl = $("joy"), knob = $("knob");
+function setKnob() { knob.style.transform = `translate(${joy.x * 40}px, ${joy.y * 40}px)`; }
+joyEl.addEventListener("pointerdown", e => { e.preventDefault(); joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); moveJoy(e); Audio.resume(); });
+joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) moveJoy(e); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => joyEl.addEventListener(ev, e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; setKnob(); } }));
+function moveJoy(e) { const r = joyEl.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), l = Math.hypot(dx, dy); joy.x = l > 1 ? dx / l : dx; joy.y = l > 1 ? dy / l : dy; setKnob(); }
+const keys = new Set();
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (ui.busy && dlgButtons.length && /^[1-4]$/.test(k)) return choose(+k - 1);
+  if (MODE !== "field" || !F || F.phase !== "play") return; keys.add(k);
+  if (k === " ") { e.preventDefault(); placeStake(); }
+  if ((k === "e" || k === "у") && !ui.busy && nearest) inspect(nearest);
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+let yaw = 0, pitch = .74, dist = 15, camDrag = null;
+canvas.addEventListener("pointerdown", e => { if (MODE !== "field") return; camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => { if (!camDrag || e.pointerId !== camDrag.id) return; yaw = camDrag.yaw - (e.clientX - camDrag.x) * .006; pitch = Math.max(.18, Math.min(1.15, camDrag.pitch + (e.clientY - camDrag.y) * .004)); });
+["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { camDrag = null; }));
+canvas.addEventListener("wheel", e => { if (MODE !== "field") return; dist = Math.max(6, Math.min(30, dist + e.deltaY * .01)); e.preventDefault(); }, { passive: false });
+$("stakeBtn").addEventListener("click", placeStake);
+$("ctxBtn").addEventListener("click", () => { if (nearest && !ui.busy) inspect(nearest); });
+$("flaskBtn").addEventListener("click", () => { if (F && F.phase === "play" && !ui.busy) drink(); });
+$("musicBtn").addEventListener("click", () => Audio.toggleMusic());
+$("restBtn").addEventListener("click", openRest);
+$("bookBtn").addEventListener("click", openBook);
+$("verdictBtn").addEventListener("click", openVerdict);
+$("ropeBtn").addEventListener("click", () => { if (!F) return; F.rope = !F.rope; F.since = 0; F.acc = 0; toast(F.rope ? "Мерная верёвка" : "Шаги", F.rope ? "Узлы через каждые 10 шагов. Идёте медленнее, зато счёт точный. Счёт с вешки начат заново." : "Снова считаете шагами. Счёт начат заново."); setTool(); bump(); });
+$("sightBtn").addEventListener("click", () => { if (!F) return; F.sight = !F.sight; setTool(); });
+$("questHead").addEventListener("click", () => { const q = $("quest"); q.classList.toggle("open"); $("questToggle").textContent = q.classList.contains("open") ? "свернуть ▴" : "все шаги ▾"; });
+
+/* =====================================================================
+   ЦИКЛ ПОЛЯ
+   ===================================================================== */
+let nearest = null, tAll = 0, footAlt = false;
+const v3 = new THREE.Vector3(), camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), ghostRay = new THREE.Raycaster();
+const ghost = new THREE.MeshStandardMaterial({ color: "#6f7a6a", transparent: true, opacity: .25, flatShading: true, depthWrite: false });
+const labelsEl = $("labels"), labelPool = [];
+function moveNpc(o, tx, tz, speed, dt) { const dx = tx - o.position.x, dz = tz - o.position.z, d = Math.hypot(dx, dz); if (d < .15) { animWalk(o, 0); return true; } const s = Math.min(d, speed * dt); o.position.x += dx / d * s; o.position.z += dz / d * s; o.position.y = W.H(o.position.x, o.position.z); o.rotation.y = Math.atan2(dx, dz); animWalk(o, s); return false; }
+function caseTick(dt) {
+  const f = F.flags, c = CASE.id, t1 = CASE.field.time[1];
+  if (c === "c1") {
+    if (!f.night && F.time >= t1 - 50 && f.bribe !== "took") { f.night = "coming"; W.sons.forEach((s, i) => { s.visible = true; s.position.set(33 + i * .8, 0, 7.5 + i * .4); }); W.cart.visible = true; W.sonsI.hidden = false; Audio.creak(); notify("Скрип телеги", "Со стороны манора скрипит телега. Кто-то едет к межевому камню.", "quest"); renderQuest(); }
+    if (f.night === "coming" || f.night === "at" || f.night === "met") {
+      const tgt = f.night === "coming" && W.sons[0].position.x > 23.3 ? [23, 12.5] : [W.moved[0] + 1.4, W.moved[1] + .2];
+      const a = moveNpc(W.sons[0], tgt[0], tgt[1], 1.6, dt); moveNpc(W.sons[1], tgt[0] + .9, tgt[1] + .7, 1.6, dt);
+      if (a && tgt[0] < 20 && f.night === "coming") f.night = "at";
+      if (f.night === "at") W.sons.forEach((s, i) => { s.userData.arm.rotation.x = -1.2 + Math.sin(tAll * 4 + i) * .5; });
+      W.cart.position.set(W.sons[0].position.x + 1.6, W.H(W.sons[0].position.x + 1.6, W.sons[0].position.z + 1.4), W.sons[0].position.z + 1.4);
+      W.sonsI.x = W.sons[0].position.x; W.sonsI.z = W.sons[0].position.z;
+      if (f.night === "at" && !ui.busy && Math.hypot(W.me.position.x - W.moved[0], W.me.position.z - W.moved[1]) < 8) nightEncounter();
+    }
+    if (f.night === "leaving") { const a = moveNpc(W.sons[0], 33, 7.5, f.nightChoice === "shout" ? 3.4 : 1.6, dt); moveNpc(W.sons[1], 33.8, 7.9, 3, dt); W.cart.position.set(W.sons[0].position.x + 1.6, W.H(W.sons[0].position.x + 1.6, W.sons[0].position.z + 1.4), W.sons[0].position.z + 1.4); W.sonsI.x = 999; if (a) { f.night = "gone"; W.sons.forEach(s => s.visible = false); W.cart.visible = false; } }
+    if (f.lamb) {
+      const L = W.lamb, d = Math.hypot(W.me.position.x - L.position.x, W.me.position.z - L.position.z);
+      if (d > 2) { const dx = W.me.position.x - L.position.x, dz = W.me.position.z - L.position.z, s = Math.min(d - 2, Math.min(4, 1.2 + d * .5) * dt); L.position.x += dx / d * s; L.position.z += dz / d * s; L.rotation.y = Math.atan2(-dz, dx); }
+      L.position.y = W.H(L.position.x, L.position.z); W.lambI.x = L.position.x; W.lambI.z = L.position.z;
+      if (Math.hypot(L.position.x - W.SHEP[0], L.position.z - W.SHEP[1]) < 7.5 && !ui.busy) { faceTo(W.npcs.shep); shepDone(); }
+    }
+  }
+  if (c === "c2") { if (f.mist === undefined) f.mist = true; if (f.mist && F.time >= 7 * 60 + 30) { f.mist = false; toast("Туман рассеялся", "Теперь луг видно до самой дороги."); renderQuest(); } }
+  if (c === "c3") {
+    if (!W.trapI) { W.trapI = W.addI({ name: "Ловушка охотника", x: CASE.field.corners[4][0] + 1, z: CASE.field.corners[4][1] - 2.4, h: 1.2, look: "Ловушка охотника под снегом.", trap: true, hidden: true }); const tr = new THREE.Mesh(new THREE.TorusGeometry(.3, .05, 5, 10), mats.stoneD); tr.rotation.x = Math.PI / 2; W.put(tr, W.trapI.x, W.trapI.z, .05); }
+    if (!f.robert && F.time >= 13 * 60 + 30) { f.robert = "coming"; W.horse.visible = true; W.horse.position.set(30, W.H(30, -2), -2); W.robertI.hidden = false; Audio.hoof(); notify("Стук копыт", "На гребень въезжает всадник с вепрем на щите. Сэр Робер.", "quest"); renderQuest(); }
+    if (f.robert === "coming") {
+      const tx = W.me.position.x + 3, tz = W.me.position.z - 2, dx = tx - W.horse.position.x, dz = tz - W.horse.position.z, d = Math.hypot(dx, dz);
+      if (d > 2.5) { const s = Math.min(d, 4 * dt); W.horse.position.x += dx / d * s; W.horse.position.z += dz / d * s; W.horse.rotation.y = Math.atan2(dx, dz); } else if (!ui.busy && !f.robertDone) { f.robert = "here"; robertMeet(); renderQuest(); }
+      W.horse.position.y = W.H(W.horse.position.x, W.horse.position.z); W.robertI.x = W.horse.position.x; W.robertI.z = W.horse.position.z;
+    }
+    if (f.robert === "here" && f.robertDone) { f.robert = "gone"; }
+    if (f.robert === "gone") { const dx = 40 - W.horse.position.x, d = Math.abs(dx); if (d > 1) { W.horse.position.x += Math.sign(dx) * 5 * dt; W.horse.rotation.y = Math.PI / 2; W.horse.position.y = W.H(W.horse.position.x, W.horse.position.z); W.robertI.x = 999; } else W.horse.visible = false; }
+    if (W.snowP) { const a = W.snowP.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 30; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(tAll + i) * dt * .3); } a.needsUpdate = true; W.snowP.position.set(W.me.position.x, W.me.position.y - 2, W.me.position.z); }
+  }
+}
+function simulate(dt) {
+  tAll += dt;
+  if (!F || !W) return;
+  const cf = CASE.field, [t0, t1] = cf.time;
+  if (F.ff) { const s = Math.min(F.ff.left, F.ff.rate * dt); F.ff.left -= s; F.time = Math.min(t1 + 40, F.time + s); F.ff.sober += s; if (F.ff.sober >= 30 && F.hmel > 0) { F.ff.sober = 0; F.hmel--; renderQuest(); } $("ffClock").textContent = hm(F.time); if (F.ff.left <= 0) { F.ff = null; ui.busy = false; $("ff").hidden = true; toast("Отдохнули", "Сейчас " + hm(F.time) + "."); } }
+  if (F.phase === "play") {
+    if (!F.ff) F.time = Math.min(t1 + 40, F.time + dt * (180 / D.day));
+    if (!F.warned.end && F.time >= t1 - 30) { F.warned.end = true; toast("Скоро стемнеет", "Полчаса до конца светового дня.", true); }
+    if (F.hmel > 0 && !F.ff) { F.soberT += dt; if (F.soberT > 75) { F.soberT = 0; F.hmel--; renderQuest(); } }
+    caseTick(dt);
+  }
+  /* небо */
+  const dayT = Math.min(1, Math.max(0, (F.time - t0) / (t1 - t0))), sk = cf.sky, sunA = cf.sun[0] + (cf.sun[1] - cf.sun[0]) * dayT;
+  const lerpC = (a, b, t, out) => out.set(a).lerp(new THREE.Color(b), t);
+  lerpC(sk.top[0], sk.top[1], dayT, W.skyU.top.value); lerpC(sk.mid[0], sk.mid[1], dayT, W.skyU.mid.value); lerpC(sk.fog[0], sk.fog[1], dayT, W.fogCol); W.skyU.bot.value.copy(W.fogCol);
+  const evening = cf.sun[1] < cf.sun[0];
+  const sx = -Math.cos(.6) * Math.cos(sunA), sy = Math.sin(sunA), sz = Math.sin(.6) * Math.cos(sunA) * .66;
+  W.sun.position.set(W.me.position.x + sx * 70, sy * 70 + 2, W.me.position.z + sz * 70); W.sun.target.position.copy(W.me.position);
+  W.sunDisc.position.set(camera.position.x + sx * 300, camera.position.y + sy * 300, camera.position.z + sz * 300); W.sunDisc.lookAt(camera.position);
+  const dark = evening ? dayT : 0;
+  W.sun.intensity = (cf.snow ? 1.5 : 2.1) - dark * 1.4 + (evening ? 0 : dayT * .3); W.hemi.intensity = .8 - dark * .4;
+  let near = 30 - dark * 12 - F.hmel * 8, far = 95 - dark * 40 - F.hmel * 18;
+  if (cf.mist && F.time < 7 * 60 + 30) { const m = 1 - (F.time - t0) / 90; near = Math.max(4, near - 24 * m); far = Math.max(18, far - 70 * m); }
+  W.S.fog.near = Math.max(4, near); W.S.fog.far = Math.max(18, far);
+  renderer.toneMappingExposure = 1.05 - dark * .25;
+  if (W.ff) W.ff.material.opacity = evening ? Math.max(0, (dayT - .6) * 2.2) : 0;
+  W.lantern.intensity = evening ? Math.max(0, (dayT - .55) * 6) : 0; W.lampGlow.visible = evening && dayT > .6;
+  /* ход */
+  let ix = joy.x, iy = joy.y;
+  if (keys.has("w") || keys.has("ц") || keys.has("arrowup")) iy -= 1; if (keys.has("s") || keys.has("ы") || keys.has("arrowdown")) iy += 1;
+  if (keys.has("a") || keys.has("ф") || keys.has("arrowleft")) ix -= 1; if (keys.has("d") || keys.has("в") || keys.has("arrowright")) ix += 1;
+  if (ui.busy || F.phase !== "play") ix = iy = 0;
+  const me = W.me, mag = Math.min(1, Math.hypot(ix, iy)); let moved = 0;
+  if (mag > .08) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    let mx = rx * ix + fx * -iy, mz = rz * ix + fz * -iy; const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
+    if (F.hmel && !F.rope) { const w = Math.sin(tAll * 2.3) * .35 * F.hmel + (Math.random() - .5) * .25 * F.hmel; const c = Math.cos(w), s = Math.sin(w); [mx, mz] = [mx * c - mz * s, mx * s + mz * c]; }
+    const bridge = W.onBridge(me.position.x, me.position.z), wet = !bridge && W.inWater(me.position.x, me.position.z), road = W.roadDist(me.position.x, me.position.z) < 1.2;
+    const speed = 3.1 * mag * (wet ? .5 : road ? 1.12 : 1) * (F.rope ? .55 : 1) * (cf.snow ? .85 : 1);
+    const ox = me.position.x, oz = me.position.z; let nx = ox + mx * speed * dt, nz = oz + mz * speed * dt;
+    W.colliders.forEach(c => { const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), r = c.r + .35; if (d < r && d > 1e-4) { nx = c.x + dx / d * r; nz = c.z + dz / d * r; } });
+    nx = Math.max(-80, Math.min(80, nx)); nz = Math.max(-80, Math.min(80, nz));
+    moved = Math.hypot(nx - ox, nz - oz); me.position.x = nx; me.position.z = nz;
+    let dr = Math.atan2(mx, mz) - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 10);
+    F.acc += moved;
+    while (F.acc >= STEP) { F.acc -= STEP; F.total++; let cnt = 1; if (!F.rope) { if (F.hmel && Math.random() < .07 * F.hmel) cnt = Math.random() < .5 ? 0 : 2; else if (D.noise && Math.random() < D.noise) cnt = Math.random() < .5 ? 0 : 2; } F.since += cnt; footAlt = !footAlt; Audio.step(footAlt, bridge ? "wood" : wet ? "wet" : cf.snow ? "snow" : "grass"); if (F.rope && F.since % 10 === 0) Audio.tone(660, .15, .06, "triangle"); bump(); }
+  }
+  animWalk(me, moved);
+  const brY = W.onBridge(me.position.x, me.position.z) ? W.H(cf.bridgeX, W.wz(cf.bridgeX)) + 1.25 : -99;
+  me.position.y = Math.max(W.H(me.position.x, me.position.z), brY) + Math.abs(Math.sin(me.userData.phase)) * .06;
+  Object.values(W.npcs).forEach((n, i) => { n.userData.body.scale.y = 1 + Math.sin(tAll * 1.6 + i) * .015; });
+  /* визир и верёвка */
+  if (W.sightLine) { W.S.remove(W.sightLine); W.sightLine.geometry.dispose(); W.sightLine = null; }
+  const last = F.stakes[F.stakes.length - 1];
+  if (last && F.phase === "play" && !F.closed) {
+    const dx = me.position.x - last[0], dz = me.position.z - last[1], d = Math.hypot(dx, dz);
+    if (F.sight && d > 1.5) { const ux = dx / d, uz = dz / d, pts = []; for (let k = 0; k <= 50; k++) { const x = last[0] + ux * k, z = last[1] + uz * k; pts.push(new THREE.Vector3(x, W.H(x, z) + .15, z)); } W.sightLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: .25, gapSize: .5, transparent: true, opacity: .8 })); W.sightLine.computeLineDistances(); W.S.add(W.sightLine); }
+    if (F.rope && d > .5) { const pts = []; for (let k = 0; k <= 10; k++) { const x = last[0] + dx * k / 10, z = last[1] + dz * k / 10; pts.push(new THREE.Vector3(x, W.H(x, z) + .4, z)); } if (!W.sightLine) { W.sightLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#8a6440" })); W.S.add(W.sightLine); } }
+  }
+  /* мир живёт */
+  W.swaying.forEach(s => { s.o.rotation.z = Math.sin(tAll * 1.1 + s.ph) * s.a; s.o.rotation.x = Math.cos(tAll * .9 + s.ph) * s.a * .6; });
+  W.water.material.opacity = .84 + Math.sin(tAll * 1.5) * .04;
+  W.clouds.forEach(c => { c.position.x += dt * 1.2; if (c.position.x > 140) c.position.x = -140; });
+  W.birds.forEach(b => { const a = tAll * b.sp + b.ph; b.b.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(a * 2) * .8, b.cz + Math.sin(a) * b.r); b.b.rotation.y = -a; b.b.scale.y = 1 + Math.sin(tAll * 8 + b.ph) * .6; });
+  if (W.ff) { const a = W.ff.geometry.attributes.position; W.ffBase.forEach(([x, y, z, p], i) => { a.setXYZ(i, x + Math.sin(tAll * .7 + p) * 1.2, y + Math.sin(tAll * 1.3 + p) * .4, z + Math.cos(tAll * .6 + p) * 1.2); }); a.needsUpdate = true; }
+  W.sheep.forEach(s => { const o = s.o; s.wait -= dt; if (s.wait <= 0) { const dx = s.tx - o.position.x, dz = s.tz - o.position.z, d = Math.hypot(dx, dz); if (d < .2) { s.wait = 2 + rnd() * 6; s.tx = Math.max(s.bx[0], Math.min(s.bx[1], o.position.x + (rnd() - .5) * 8)); s.tz = Math.max(s.bz[0], Math.min(s.bz[1], o.position.z + (rnd() - .5) * 8)); } else { o.position.x += dx / d * .6 * dt; o.position.z += dz / d * .6 * dt; o.rotation.y = Math.atan2(-dz, dx); } } o.position.y = W.H(o.position.x, o.position.z); });
+  W.anim.forEach(fn => fn(dt, tAll));
+  W.stakeObjs.forEach(g => { const u = g.userData; if (u.drop < 1) { u.drop = Math.min(1, u.drop + dt * 4.5); g.position.y = u.y0 + 4 * (1 - u.drop * u.drop); if (u.drop === 1) Audio.thud(); } });
+  if (Audio.ctx && F.phase === "play" && Math.random() < dt * .22) { const t = Audio.now(); if (cf.snow) Audio.noise(.6, 400, .03, "lowpass"); else if (!evening || dayT < .65) { const fr = 2200 + Math.random() * 900; Audio.tone(fr, .08, .025, "sine", t, fr * 1.3); } else for (let k = 0; k < 4; k++) Audio.tone(4200, .03, .012, "square", t + k * .06); }
+  /* камера */
+  const sway = F.hmel ? Math.sin(tAll * 1.3) * .12 * F.hmel : 0, yw = yaw + sway * .3;
+  const target = v3.set(me.position.x, me.position.y + 1.6, me.position.z);
+  camPos.set(target.x + Math.sin(yw) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(yw) * Math.cos(pitch) * dist);
+  const gh = W.H(camPos.x, camPos.z) + 1.2; if (camPos.y < gh) camPos.y = gh;
+  camera.position.lerp(camPos, Math.min(1, dt * 6)); camLook.lerp(target, Math.min(1, dt * 8)); camera.lookAt(camLook); camera.rotation.z += sway * .25;
+  $("rose").style.transform = `rotate(${yaw}rad)`;
+  const toMe = me.position.clone().add(new THREE.Vector3(0, 1.2, 0)).sub(camera.position);
+  ghostRay.set(camera.position, toMe.clone().normalize()); ghostRay.far = toMe.length();
+  const hp = new Set(ghostRay.intersectObjects(W.crowns, true).map(h => h.object.parent));
+  W.crowns.forEach(c => { const want = hp.has(c); c.children.forEach(m => { if (want && !m.userData.orig) { m.userData.orig = m.material; m.material = ghost; } else if (!want && m.userData.orig) { m.material = m.userData.orig; m.userData.orig = null; } }); });
+  /* ближайшее */
+  nearest = null; let bd = 2.7;
+  W.interact.forEach(o => { if (o.hidden && o.npc !== "lamb") return; const d = Math.hypot(o.x - me.position.x, o.z - me.position.z); if (d < bd) { bd = d; nearest = o; } });
+  const cb = $("ctxBtn");
+  if (nearest && F.phase === "play" && !ui.busy) { cb.hidden = false; cb.textContent = nearest.npc ? (nearest.npc === "lamb" ? "Погнать овцу" : "Поговорить: " + nearest.name) : "Осмотреть: " + (F.known.has(nearest.i) ? nearest.name : "?"); } else cb.hidden = true;
+  $("clock").textContent = hm(F.time);
+  $("vign").style.background = F.hmel ? `radial-gradient(ellipse at center, transparent ${60 - F.hmel * 10}%, rgba(80,45,15,${.2 * F.hmel}) 100%)` : "none";
+}
+function wantsTalk(o) {
+  const f = F.flags;
+  if (CASE.id === "c1") return (o.npc === "shep" && (!f.shep || f.lamb)) || (o.npc === "priest" && !f.book) || (o.npc === "hugo" && !f.bribe && (proofScore() >= 3 || (F.hmel >= 1 && !F.clues.has("hugo")))) || (o.npc === "ulf" && (!F.talked.ulf || F.closed));
+  if (CASE.id === "c2") return (o.npc === "osgot" && !f.miller) || (o.npc === "edmund" && !F.talked.edmund);
+  if (CASE.id === "c3") return (o.npc === "hunter" && !f.hunter) || (o.npc === "robert") || (o.npc === "leofwine" && (!F.talked.leofwine || F.closed));
+  return false;
+}
+function updateLabels() {
+  let n = 0;
+  const put = (cls, text, x, y) => { let el = labelPool[n]; if (!el) { el = document.createElement("div"); labelsEl.appendChild(el); labelPool.push(el); } el.className = "lbl " + cls; el.textContent = text; el.style.display = "block"; el.style.left = x + "px"; el.style.top = y + "px"; n++; };
+  if (MODE === "field" && F && F.phase === "play") {
+    W.interact.forEach(o => {
+      if (o.hidden) return;
+      const d = Math.hypot(o.x - W.me.position.x, o.z - W.me.position.z), known = F.known.has(o.i);
+      if (known ? d > (o.npc ? 32 : 22) : (d > 7 || CAMP.diff === "hard")) return;
+      const yy = o.mesh ? o.mesh.position.y + o.h : W.H(o.x, o.z) + o.h;
+      v3.set(o.x, yy, o.z).project(camera); if (v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) return;
+      const bang = o.npc && wantsTalk(o);
+      put(!known ? "q" : bang ? "bang" : o.npc ? "npc" : "", !known ? "?" : bang ? "! " + o.name : o.name, (v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight);
+    });
+    if (D.markers) {
+      const f = F.flags, marks = [];
+      if (CASE.id === "c1") { if (f.shep === "on" && !f.lamb) marks.push(["Овца", W.lamb.position.x, W.lamb.position.y + 1.8, W.lamb.position.z]); if (f.lamb) marks.push(["Пастух", W.SHEP[0], W.H(W.SHEP[0], W.SHEP[1]) + 3, W.SHEP[1]]); if (f.night === "coming" || f.night === "at") marks.push(["Межевой камень", W.moved[0], W.H(W.moved[0], W.moved[1]) + 3, W.moved[1]]); }
+      if (CASE.id === "c2" && f.miller === "on") marks.push(["Излучина", W.postPos[0], W.H(W.postPos[0], W.postPos[1]) + 2, W.postPos[1]]);
+      if (CASE.id === "c3" && f.hunter === "on") marks.push(["Ловушка", W.trapI.x, W.H(W.trapI.x, W.trapI.z) + 2, W.trapI.z]);
+      marks.forEach(([name, x, y, z]) => {
+        const d = Math.hypot(x - W.me.position.x, z - W.me.position.z); if (d < 4) return;
+        v3.set(x, y, z).project(camera); let sx = v3.x, sy = v3.y; if (v3.z > 1) { sx = -sx; sy = -sy; }
+        const off = v3.z > 1 || Math.abs(sx) > .92 || Math.abs(sy) > .9; if (off) { const m = Math.max(Math.abs(sx) / .86, Math.abs(sy) / .62); sx /= m; sy /= m; }
+        const ang = Math.atan2(-(z - W.me.position.z), x - W.me.position.x) - yaw, arrows = ["→", "↗", "↑", "↖", "←", "↙", "↓", "↘"], ai = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+        put("mark", `◆ ${name} · ${Math.round(d / STEP)} шагов ${off ? arrows[ai] : ""}`, Math.max(95, Math.min(innerWidth - 95, (sx + 1) / 2 * innerWidth)), Math.max(150, Math.min(innerHeight - 190, (1 - sy) / 2 * innerHeight)));
+      });
+    }
+  }
+  for (let i = n; i < labelPool.length; i++) labelPool[i].style.display = "none";
+}
+
+/* =====================================================================
+   ГЛАВНЫЙ ЦИКЛ
+   ===================================================================== */
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix(); desk.cam.aspect = w / h; desk.cam.fov = w < h ? 62 : 50; if (w < h) { desk.base.set(0, 1.72, 1.42); desk.look.set(0, 1.0, -.72); } else { desk.base.set(0, 1.46, 1.08); desk.look.set(0, .92, -.62); } desk.cam.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+let last = performance.now();
+function deskTick(dt) {
+  desk.t += dt;
+  const fl = 1 + Math.sin(desk.t * 11) * .07 + Math.sin(desk.t * 23) * .05 + (Math.random() - .5) * .07;
+  desk.light.intensity = 2.6 * fl; desk.flame.scale.set(1, 2.4 * fl, 1); desk.glow.material.opacity = .16 + fl * .07;
+  desk.light2.intensity = .7 * (1 + Math.sin(desk.t * 13 + 2) * .1); desk.flame2.scale.y = 1.6 * (1 + Math.sin(desk.t * 13 + 2) * .1);
+  desk.cam.position.copy(desk.base); desk.cam.position.x += Math.sin(desk.t * .3) * .015; desk.cam.position.y += Math.sin(desk.t * .9) * .003; desk.cam.lookAt(desk.look);
+  stepPeople(dt); stepHands(dt);
+}
+window.__deskStep = s => { for (let i = 0; i < s * 30; i++) { desk.t += 1 / 30; stepPeople(1 / 30); stepHands(1 / 30); } };
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (MODE === "field" && field.scene) { simulate(dt); renderer.render(field.scene, camera); }
+  else { deskTick(dt); renderer.render(desk.scene, desk.cam); }
+  updateLabels(); requestAnimationFrame(loop);
+}
+camera.position.set(0, 12, 14);
+$("loading").hidden = true;
+showTitle();
+requestAnimationFrame(loop);
+
+window.G = {
+  get F() { return F; }, get W() { return W; }, CAMP, DK, CASES,
+  pickDiff(k) { CAMP.diff = k; saveCamp(); showChapters(); }, start(i) { startCase(CASES[i]); closeDialog(); },
+  desk: openDesk, call(k) { callPerson(k); }, pick(id) { const i = DK.sel.indexOf(id); if (i < 0) DK.sel.push(id); if (DK.sel.length > 2) DK.sel.shift(); }, compare: deskCompare, ask(id) { DK.asked[id] = true; const q = CASE.desk.questions.find(x => x.id === id); if (q.drink) DK.drank = true; },
+  goField() { buildField(CASE); startFieldIntro(); panel.querySelector("[data-go]").click(); closeDialog(); },
+  walkDir(dir, steps) { const [dx, dz] = DIRS[dir], s0 = F.total; let g = 0; const ys = yaw; yaw = 0; while (F.total - s0 < steps && g++ < 40000) { joy.x = dx; joy.y = dz; simulate(1 / 60); } joy.x = joy.y = 0; yaw = ys; },
+  walkTo(x, z) { let g = 0; const ys = yaw; yaw = 0; while (g++ < 40000) { const dx = x - W.me.position.x, dz = z - W.me.position.z, d = Math.hypot(dx, dz); if (d < .4) break; joy.x = dx / d; joy.y = dz / d; simulate(1 / 60); } joy.x = joy.y = 0; yaw = ys; },
+  stake: placeStake, use() { simulate(1 / 60); if (nearest) inspect(nearest); return nearest && nearest.name; }, choose, closeDialog, openVerdict, evaluate, proofScore, openBook, setTime(m) { F.time = m; }, tick(s) { for (let i = 0; i < s * 60; i++) simulate(1 / 60); }, settle() { for (let i = 0; i < 90; i++) simulate(1 / 60); renderer.render(field.scene, camera); updateLabels(); },
+  rope(on) { F.rope = on; setTool(); }, sight(on) { F.sight = on; setTool(); }
+};
+window.__ready = true;
+})();
+</script>

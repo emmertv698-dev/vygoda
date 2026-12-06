@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Межевой сыск · Дело I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Forum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: гобелен из Байё, ожившая вышивка; суховатый летописный юмор.
+   IDEA: всё дело — полотно, которое вышивается по ходу игры; в конце вы получаете свой кусок гобелена.
+   PICTURE: вышитые фигуры, деревья-завитки, чертёж межи как вышитая карта.
+   COLOUR/TYPE: лён #e9dcc0, шерсть: красный #a4432c, горчица #c4952c, шалфей #77874f, вайда #3d5872, контур #2c2a35. Forum + Alegreya.
+   LAYOUT: сцена 1280×720 с бордюрами сверху и снизу, масштабируется под окно. */
+:root{--ink:#2c2a35;--red:#a4432c;--mus:#c4952c;--sage:#77874f;--woad:#3d5872;--linen:#e9dcc0;--lin2:#dccdab}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1b1712;overflow:hidden;color:var(--ink);font-family:Alegreya,Georgia,serif;user-select:none;-webkit-user-select:none}
+button{font-family:inherit}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;overflow:hidden;
+  background:
+   repeating-linear-gradient(0deg,rgba(90,70,40,.05) 0 1px,transparent 1px 3px),
+   repeating-linear-gradient(90deg,rgba(90,70,40,.05) 0 1px,transparent 1px 3px),
+   radial-gradient(ellipse at 50% 40%,#efe4cb,#e3d4b2 70%,#d6c49d)}
+.st{stroke:var(--ink);stroke-width:1.7;stroke-dasharray:4.4 1.3;stroke-linecap:round;stroke-linejoin:round}
+.band{position:absolute;left:0;width:1280px;height:40px;z-index:30;pointer-events:none}
+#bTop{top:0}#bBot{bottom:0}
+.sc{position:absolute;left:0;top:40px;width:1280px;height:640px;display:none}
+.sc.on{display:block}
+
+/* кнопки-нашивки */
+.btn{border:none;cursor:pointer;font-size:19px;padding:9px 18px;border-radius:4px;color:var(--ink);background:var(--linen);
+  box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--linen),0 0 0 5.5px var(--mus),0 4px 8px rgba(0,0,0,.25);transition:transform .1s}
+.btn:hover{transform:translateY(-2px);background:#f3ead6}
+.btn.main{background:var(--red);color:#f6efdf}
+.btn.main:hover{background:#b9503a}
+.btn.dim{opacity:.45}
+.btn small{font-size:14px;opacity:.75}
+
+/* титул */
+#scTitle{text-align:center}
+#scTitle .logo{margin-top:40px}
+#scTitle .sub{font-size:22px;font-style:italic;margin-top:4px}
+#scTitle .hook{max-width:760px;margin:18px auto 0;font-size:20px;line-height:1.45}
+.diffs{display:flex;gap:26px;justify-content:center;margin-top:30px}
+.diffs .btn{width:270px;text-align:left;padding:14px 18px;font-size:22px}
+.diffs .btn small{display:block;font-size:15px;line-height:1.3;margin-top:4px}
+#scTitle .foot{position:absolute;bottom:14px;left:0;right:0;font-size:15px;opacity:.6}
+
+/* интро */
+#introWrap{position:absolute;left:0;top:0;width:1280px;height:470px;overflow:hidden}
+#introStrip{position:absolute;left:0;top:0;transition:transform 1.6s cubic-bezier(.6,0,.3,1)}
+#introText{position:absolute;left:150px;right:150px;top:488px;font-size:23px;line-height:1.45;text-align:center;min-height:100px}
+#introNext{position:absolute;right:60px;bottom:22px}
+#introSkip{position:absolute;left:60px;bottom:22px;font-size:16px}
+
+/* стол */
+#deskSvg,#map{position:absolute;left:0;top:0}
+.item{cursor:pointer;transition:filter .15s}
+.item:hover{filter:brightness(1.12) drop-shadow(0 0 6px #fff8d0)}
+.item.new{animation:glint 1.4s infinite}
+@keyframes glint{50%{filter:brightness(1.18) drop-shadow(0 0 10px #fff3b0)}}
+#deskBar{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:22px}
+.flame{animation:fl .18s infinite alternate;transform-origin:center bottom;transform-box:fill-box}
+@keyframes fl{to{transform:scale(.92,1.08) rotate(2deg)}}
+.hud{position:absolute;right:18px;top:8px;font-size:17px;background:rgba(233,220,192,.92);padding:5px 12px;border-radius:4px;box-shadow:0 0 0 1.5px var(--ink);z-index:5}
+
+/* диалог */
+#dlg{position:absolute;left:230px;top:92px;width:820px;z-index:40;display:none;cursor:pointer;
+  background:var(--linen);padding:16px 26px 18px;font-size:21px;line-height:1.42;
+  box-shadow:0 0 0 2px var(--ink),0 0 0 6px var(--linen),0 0 0 8px var(--red),0 10px 30px rgba(0,0,0,.45)}
+#dlg.on{display:block;animation:pop .25s}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}}
+#dlgWho{font-family:Forum,serif;color:var(--red);font-size:19px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+#dlgWho:empty{display:none}
+#dlg.narr #dlgTxt{font-style:italic}
+#dlgCh{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#dlgCh:empty{display:none}
+.ch{border:none;text-align:left;font-size:19px;padding:7px 14px;background:#f3ead6;cursor:pointer;box-shadow:0 0 0 1.5px var(--ink);border-radius:3px}
+.ch:hover{background:#fff6e0;box-shadow:0 0 0 2px var(--red)}
+#dlgNext{position:absolute;right:14px;bottom:4px;font-size:14px;opacity:.55}
+
+/* слова */
+.w{color:var(--woad);border-bottom:2px dotted var(--woad);cursor:pointer;padding:0 1px}
+.w:hover{background:rgba(61,88,114,.12)}
+.w.got{color:var(--red);border-bottom:2px solid var(--red);font-weight:700}
+body.easy .w:not(.got){background:rgba(196,149,44,.28)}
+.fly{position:fixed;z-index:99;pointer-events:none;background:var(--red);color:#f6efdf;font-family:Forum,serif;padding:3px 10px;border-radius:3px;
+  transition:left .7s cubic-bezier(.5,0,.6,1),top .7s cubic-bezier(.5,-.6,.6,1),opacity .7s,transform .7s;white-space:nowrap}
+
+/* оверлеи */
+.ov{position:absolute;inset:0;z-index:50;background:rgba(30,24,16,.55);display:none}
+.ov.on{display:block}
+.parch{position:absolute;left:190px;top:56px;width:900px;height:608px;padding:30px 56px;overflow:auto;
+  background:radial-gradient(ellipse at 30% 20%,#f8f0dc,#ecdfc0 70%,#ddcba2);font-size:21px;line-height:1.6;
+  box-shadow:0 0 0 2px var(--ink),0 0 0 7px #ecdfc0,0 0 0 9px var(--woad),0 20px 50px rgba(0,0,0,.5)}
+.parch h2{font-family:Forum,serif;font-weight:400;color:var(--red);font-size:32px;margin:0 0 4px;letter-spacing:.04em}
+.parch .muted{font-size:16px;font-style:italic;opacity:.7;margin:0 0 10px}
+.parch p{margin:10px 0}
+.x{position:absolute;right:16px;top:14px;z-index:2}
+.seal{display:inline-block;width:46px;height:46px;border-radius:50%;vertical-align:middle;margin-left:8px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),0 0 0 2px var(--ink)}
+.tip{font-size:15px;font-style:italic;opacity:.65;border-top:1px dashed rgba(44,42,53,.4);margin-top:20px;padding-top:6px}
+.kind{font-family:Forum,serif;color:var(--red);font-size:19px;letter-spacing:.1em;margin:12px 0 6px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#f3ead6;padding:4px 12px;border-radius:3px;box-shadow:0 0 0 1.5px var(--ink);font-size:18px;cursor:pointer;border:none}
+.chip:hover{box-shadow:0 0 0 2px var(--red)}
+.chip.none{opacity:.5;cursor:default;box-shadow:0 0 0 1px rgba(44,42,53,.4)}
+
+/* поле */
+#fSide{position:absolute;left:930px;top:0;width:350px;height:640px;padding:10px 16px;font-size:15px;line-height:1.3;
+  background:linear-gradient(90deg,rgba(44,42,53,.12),transparent 8px),rgba(239,228,203,.75);display:flex;flex-direction:column;gap:8px}
+#fSide h3{font-family:Forum,serif;font-weight:400;color:var(--red);margin:0;font-size:21px;letter-spacing:.06em}
+#legs{list-style:none;margin:0;padding:0;font-size:15px}
+#legs li{padding:2px 0 2px 20px;position:relative;opacity:.6}
+#legs li.cur{opacity:1;font-weight:700}
+#legs li.done{opacity:.85}
+#legs li::before{content:"○";position:absolute;left:2px}
+#legs li.done::before{content:"✓";color:var(--sage);font-weight:700}
+#legs li.cur::before{content:"▸";color:var(--red)}
+#finfo{flex:1;min-height:90px;background:rgba(255,250,235,.6);box-shadow:0 0 0 1px rgba(44,42,53,.35);padding:8px 10px;overflow:auto;font-size:16px}
+#fBtns{display:flex;flex-wrap:wrap;gap:12px}
+#fBtns .btn{font-size:15px;padding:5px 11px}
+#wbar{height:10px;background:rgba(44,42,53,.15);border-radius:5px;overflow:hidden;margin-top:4px}
+#wbar i{display:block;height:100%;background:var(--sage);width:0;transition:width .5s}
+#map.drunk{animation:sway 3s infinite ease-in-out}
+@keyframes sway{25%{transform:rotate(.8deg) translateX(4px)}75%{transform:rotate(-.8deg) translateX(-4px)}}
+#map{cursor:pointer}
+
+/* свиток */
+.grp{margin:14px 0 18px;padding:10px 14px;position:relative;box-shadow:0 0 0 1px rgba(44,42,53,.3);background:rgba(255,250,235,.45)}
+.grp h4{margin:0 0 4px;font-family:Forum,serif;font-weight:400;font-size:19px;color:var(--woad);letter-spacing:.08em;text-transform:uppercase}
+.blank{display:inline-block;min-width:110px;border:none;border-bottom:2px solid var(--ink);background:rgba(196,149,44,.18);font-size:20px;padding:0 8px;cursor:pointer;font-family:inherit;color:var(--red);font-weight:700}
+.blank.empty{color:rgba(44,42,53,.45);font-weight:400}
+.grp.sealed .blank{background:none;cursor:default;color:var(--ink)}
+.stamp{position:absolute;right:-34px;top:-30px;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#c4513a,#7c2312 70%);
+  color:#f3dfc0;font-family:Forum,serif;font-size:15px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;
+  box-shadow:0 0 0 3px rgba(124,35,18,.5),0 4px 10px rgba(0,0,0,.4);transform:rotate(-12deg);animation:stampin .45s cubic-bezier(.3,1.6,.6,1)}
+@keyframes stampin{from{transform:scale(2.6) rotate(-12deg);opacity:0}}
+#picker{position:absolute;z-index:60;background:var(--linen);padding:10px 12px;box-shadow:0 0 0 2px var(--ink),0 8px 20px rgba(0,0,0,.4);max-width:430px;display:none}
+.vopt{display:block;padding:6px 10px;margin:4px 0;cursor:pointer;border-radius:3px;font-size:19px}
+.vopt:hover{background:rgba(164,67,44,.08)}
+.vopt.sel{box-shadow:0 0 0 2px var(--red);background:rgba(164,67,44,.08)}
+.vopt small{display:block;font-size:15px;opacity:.7;margin-left:28px}
+#smsg{font-style:italic;color:var(--red);margin-left:12px}
+
+/* итог */
+#endStrip{position:absolute;left:0;top:0;width:1280px;height:300px}
+#endInfo{position:absolute;left:60px;right:60px;top:306px;bottom:10px;display:grid;grid-template-columns:1.25fr 1fr;gap:30px;font-size:18px;line-height:1.45}
+#endInfo h2{font-family:Forum,serif;font-weight:400;font-size:38px;color:var(--red);margin:0;letter-spacing:.04em}
+#share{width:100%;height:150px;font-family:inherit;font-size:16px;background:#fbf4e2;border:none;box-shadow:0 0 0 1.5px var(--ink);padding:8px;resize:none}
+#toast{position:absolute;left:50%;top:50px;transform:translate(-50%,-90px);z-index:90;background:var(--ink);color:#f3ead6;padding:8px 18px;font-size:18px;
+  border-radius:3px;box-shadow:0 0 0 2px var(--mus);transition:transform .3s;pointer-events:none;max-width:900px;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+#mus{position:absolute;right:10px;top:6px;z-index:35;width:30px;height:28px;padding:0;font-size:15px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs id="gdefs"></defs></svg>
+<div id="stage">
+  <svg id="bTop" class="band" viewBox="0 0 1280 40"></svg>
+  <svg id="bBot" class="band" viewBox="0 0 1280 40"></svg>
+  <button id="mus" class="btn" title="Музыка">♪</button>
+
+  <section id="scTitle" class="sc on">
+    <svg class="logo" width="1000" height="150" viewBox="0 0 1000 150" id="logoSvg"></svg>
+    <div class="sub">кадастровый детектив · Англия, лето Господне 1086-е</div>
+    <div class="hook">Король велел описать каждую пядь Англии. Вы — писарь королевских комиссаров. Читайте грамоты, ловите лжецов на слове и мерьте землю верёвкой, как мерили девятьсот лет назад. Каждое ваше решение вышьют на гобелене.</div>
+    <div class="diffs">
+      <button class="btn" data-d="easy">Ученик<small>Восток подскажут, важные слова подсвечены, все места подписаны.</small></button>
+      <button class="btn main" data-d="normal">Писарь<small>Восток ищете сами по алтарю и теням. Подписей нет.</small></button>
+      <button class="btn" data-d="hard">Мастер<small>Короткий вечер. Ошибётесь с востоком — вся межа уйдёт вкось.</small></button>
+    </div>
+    <div class="foot">Дело I из трёх · около 20 минут · лучше со звуком</div>
+  </section>
+
+  <section id="scIntro" class="sc">
+    <div id="introWrap"><svg id="introStrip" width="3840" height="470" viewBox="0 0 3840 470"></svg></div>
+    <div id="introText"></div>
+    <button id="introSkip" class="btn">Пропустить</button>
+    <button id="introNext" class="btn main">Далее ▸</button>
+  </section>
+
+  <section id="scDesk" class="sc">
+    <svg id="deskSvg" width="1280" height="640" viewBox="0 0 1280 640"></svg>
+    <div class="hud"><span class="hCoins"></span> · <span class="hWords"></span></div>
+    <div id="deskBar">
+      <button class="btn" id="bAsk">Расспросить</button>
+      <button class="btn" id="bCall">Позвать Гуго</button>
+      <button class="btn" id="bBank">Сума слов</button>
+      <button class="btn main" id="bGo">Выехать на межу ▸</button>
+    </div>
+  </section>
+
+  <section id="scField" class="sc">
+    <svg id="map" width="930" height="640" viewBox="0 0 930 640"></svg>
+    <aside id="fSide">
+      <div style="display:flex;align-items:center;gap:10px"><svg id="sun" width="96" height="52" viewBox="0 0 96 52"></svg><div><b id="tLbl"></b><br><span id="tLeft" style="font-size:15px"></span></div></div>
+      <div><h3>Межа по грамоте</h3><ul id="legs"></ul></div>
+      <div id="roseBox"></div>
+      <div style="font-size:15px">Вес доказательств: <b id="wNum">0</b> <span style="opacity:.7">(устоит от 4)</span><div id="wbar"><i></i></div></div>
+      <div id="finfo"></div>
+      <div id="fBtns">
+        <button class="btn" id="bUndo">Выдернуть вешку</button>
+        <button class="btn" id="bBank2">Сума</button>
+        <button class="btn main" id="bBack">К столу ▸</button>
+      </div>
+      <div style="font-size:15px"><span class="hCoins"></span> · <span class="hWords"></span></div>
+    </aside>
+  </section>
+
+  <section id="scEnd" class="sc">
+    <svg id="endStrip" width="1280" height="300" viewBox="0 0 1280 300"></svg>
+    <div id="endInfo"></div>
+  </section>
+
+  <div id="ovDoc" class="ov"><div class="parch" id="docP"></div></div>
+  <div id="ovBank" class="ov"><div class="parch" id="bankP"></div></div>
+  <div id="ovScroll" class="ov"><div class="parch" id="scrollP"></div><div id="picker"></div></div>
+  <div id="dlg"><div id="dlgWho"></div><div id="dlgTxt"></div><div id="dlgCh"></div><div id="dlgNext">щёлкните ▸</div></div>
+  <div id="toast"></div>
+</div>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

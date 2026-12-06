@@ -1,0 +1,1071 @@
+<title>Межа в 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Forum&display=swap">
+<style>
+/* Layout: full-screen 3D field; HUD in Bayeux-embroidery plates (linen, ink outline, wool colours). Single committed look. */
+:root {
+  --ink: #2c2a35; --parch: #f6efdd; --linen: #efe6d1; --edge: #c3b08a; --soft: #685c50;
+  --red: #a4432c; --mustard: #c4952c; --sage: #77874f; --woad: #3d5872; --ok: #4d6e33;
+  --f-display: "Forum", "Times New Roman", serif; --f-body: "Alegreya", Georgia, serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #b9c7c9; color: var(--ink); font-family: var(--f-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.plate { background: rgba(246, 239, 221, .94); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(44, 42, 53, .55); }
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.btn { font: inherit; font-family: var(--f-display); letter-spacing: .04em; font-size: 17px; line-height: 1.1; border: 2px solid var(--ink); border-radius: 4px; padding: 10px 14px; cursor: pointer; background: var(--red); color: #fbefd8; box-shadow: 0 3px 0 var(--ink); touch-action: manipulation; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn.ghost { background: var(--parch); color: var(--ink); }
+.btn.sage { background: var(--sage); }
+.btn.gold { background: var(--mustard); color: var(--ink); }
+.btn:focus-visible, .choice:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+.top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.clock { padding: 4px 9px; display: grid; gap: 2px; text-align: center; min-width: 74px; }
+.clock b { font-family: var(--f-display); font-weight: 400; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1; }
+.clock span, .steps span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.steps { justify-self: center; padding: 4px 12px 6px; text-align: center; min-width: 150px; }
+.steps span { display: block; }
+.steps b { font-family: var(--f-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; display: inline-block; }
+.steps b.pop { animation: pop .18s ease-out; }
+@keyframes pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.steps small { display: block; white-space: nowrap; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.rightcol { display: grid; gap: 6px; justify-items: end; }
+.compass { width: 56px; height: 56px; border-radius: 50%; position: relative; }
+.compass .rose { position: absolute; inset: 4px; transition: transform .08s linear; }
+.compass svg { width: 100%; height: 100%; display: block; }
+.iconbtn { width: 56px; height: 38px; padding: 0; font-size: 13px; display: grid; place-items: center; }
+.iconbtn .dot { position: absolute; margin: -22px 0 0 40px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--ink); }
+
+.quest { position: absolute; top: calc(90px + env(safe-area-inset-top, 0px)); left: 10px; max-width: min(320px, calc(100% - 84px)); padding: 7px 10px 8px; font-size: 13.5px; line-height: 1.35; }
+.quest h3 { margin: 0 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 15px; letter-spacing: .06em; color: var(--woad); display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+.quest h3 small { font-family: var(--f-body); font-size: 11px; letter-spacing: 0; color: var(--soft); }
+.quest ol { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.quest li { color: #8a7c6c; }
+.quest li.now { color: var(--ink); font-weight: 700; }
+.quest li.done { text-decoration: line-through; }
+.quest:not(.open) li:not(.now) { display: none; }
+.quest:not(.open) ol { list-style: none; padding-left: 0; }
+.proof { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11.5px; color: var(--soft); }
+.proof i { flex: 1; height: 7px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--linen); overflow: hidden; position: relative; }
+.proof i::after { content: ""; position: absolute; inset: 0; width: var(--p, 0%); background: linear-gradient(90deg, var(--mustard), var(--ok)); transition: width .4s; }
+
+.joy { position: absolute; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 136px; height: 136px; border-radius: 50%; background: rgba(246, 239, 221, .35); border: 2px solid rgba(44, 42, 53, .55); touch-action: none; }
+.joy i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--parch); border: 2px solid var(--ink); box-shadow: 0 3px 0 rgba(44,42,53,.6); }
+.joy::after { content: "С"; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-family: var(--f-display); font-size: 13px; color: rgba(44,42,53,.6); }
+.acts { position: absolute; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: end; width: min(200px, 48vw); }
+.acts .btn { width: 100%; }
+.acts .stake { font-size: 20px; padding: 14px 10px; background: var(--mustard); color: var(--ink); }
+.ctx { font-size: 15px; }
+[hidden] { display: none !important; }
+
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 12.5px; padding: 1px 7px; background: rgba(246, 239, 221, .92); border: 1.5px solid var(--ink); border-radius: 3px; }
+.lbl.q { font-family: var(--f-display); font-size: 15px; padding: 0 7px; background: var(--mustard); }
+.lbl.npc { background: var(--woad); color: #fbefd8; }
+.lbl.bang { background: var(--red); color: #fbefd8; font-family: var(--f-display); font-size: 16px; }
+
+.toasts { position: absolute; z-index: 3; left: 50%; top: calc(96px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(400px, calc(100% - 20px)); display: grid; gap: 6px; pointer-events: none; }
+.toast { position: relative; padding: 8px 34px 8px 12px; border-left: 7px solid var(--ok); animation: rise .25s ease-out; pointer-events: auto; cursor: pointer; }
+.toast.k-quest { border-left-color: var(--woad); }
+.toast.k-clue { border-left-color: var(--mustard); background: #fbf1d4; }
+.toast .x { position: absolute; right: 8px; top: 6px; font-family: var(--f-display); font-size: 18px; line-height: 1; color: var(--soft); }
+.toast small { display: block; font-size: 11.5px; color: var(--soft); margin-top: 3px; }
+.side { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--edge); display: grid; gap: 3px; font-size: 12.5px; }
+.side div::before { content: "◆ "; color: var(--woad); }
+.lbl.mark { background: var(--woad); color: #fbefd8; font-size: 13px; }
+.plan { width: 100%; height: auto; display: block; border: 1.5px solid var(--edge); border-radius: 3px; background: #fbf5e6; margin: 4px 0 6px; }
+.log { margin: 4px 0 12px; display: grid; gap: 4px; font-size: 13.5px; }
+.log div { display: grid; grid-template-columns: 42px 1fr; gap: 6px; border-bottom: 1px dashed var(--edge); padding-bottom: 3px; }
+.log time { color: var(--soft); font-variant-numeric: tabular-nums; }
+.ff { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.ff b { font-family: var(--f-display); font-weight: 400; font-size: 44px; color: #fbefd8; text-shadow: 0 2px 0 var(--ink), 0 0 20px rgba(0,0,0,.4); font-variant-numeric: tabular-nums; }
+.toast.k-bad { border-left-color: var(--red); }
+.toast b { font-family: var(--f-display); font-weight: 400; font-size: 17px; display: block; }
+.toast p { margin: 0; font-size: 14px; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dialog { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; animation: rise2 .25s ease-out; max-height: 70vh; overflow-y: auto; }
+@keyframes rise2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.dialog svg { width: 66px; height: 66px; }
+.dialog h4 { margin: 0 0 3px; font-family: var(--f-display); font-weight: 400; font-size: 19px; color: var(--red); }
+.dialog p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.45; }
+.dialog .row { display: grid; gap: 7px; }
+.dialog .row .btn { text-align: left; font-size: 16px; }
+.dialog .row .btn small { display: block; font-family: var(--f-body); font-size: 12.5px; letter-spacing: 0; opacity: .85; margin-top: 2px; }
+
+.screen { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(44, 42, 53, .45); overflow-y: auto; }
+.card { width: 100%; max-width: 520px; padding: 18px 18px 20px; background: var(--parch); border: 2px solid var(--ink); border-radius: 4px; outline: 1.5px dashed rgba(61,88,114,.45); outline-offset: -8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.band { height: 12px; border-block: 2px solid var(--ink); margin: -2px -2px 14px; background: linear-gradient(45deg, transparent 40%, var(--red) 40% 60%, transparent 60%) 0 0 / 12px 8px, linear-gradient(-45deg, transparent 40%, var(--sage) 40% 60%, transparent 60%) 6px 0 / 12px 8px, var(--mustard); }
+.card .eyebrow { font-family: var(--f-display); letter-spacing: .14em; font-size: 12.5px; text-transform: uppercase; color: var(--soft); }
+.card h1 { margin: 2px 0 10px; font-family: var(--f-display); font-weight: 400; font-size: clamp(34px, 10vw, 48px); line-height: 1; }
+.card h1 span { color: var(--red); }
+.card h2 { margin: 0 0 8px; font-family: var(--f-display); font-weight: 400; font-size: 26px; color: var(--red); }
+.card h3 { margin: 12px 0 4px; font-family: var(--f-display); font-weight: 400; font-size: 18px; color: var(--woad); }
+.card p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.5; }
+.charter { background: #fbf5e6; border: 1.5px solid var(--edge); border-radius: 3px; padding: 10px 12px 10px 30px; margin: 10px 0; font-style: italic; }
+.charter li + li { margin-top: 3px; }
+.controls { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 14px; margin: 10px 0 14px; }
+.controls b { font-family: var(--f-display); font-weight: 400; color: var(--woad); }
+.choices { display: grid; gap: 8px; margin-top: 10px; }
+.choice { font: inherit; text-align: left; cursor: pointer; padding: 11px 13px; border-radius: 4px; border: 2px solid var(--ink); background: var(--linen); color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.choice b { font-family: var(--f-display); font-weight: 400; font-size: 19px; display: block; }
+.choice span { font-size: 14px; color: var(--soft); }
+.stars { font-size: 30px; letter-spacing: 4px; color: var(--mustard); -webkit-text-stroke: 1px var(--ink); margin: 0 0 6px; }
+.stars i { font-style: normal; color: #ddd2bb; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+.tbl td { padding: 3px 0; border-bottom: 1px dashed var(--edge); vertical-align: top; }
+.tbl td:last-child { text-align: right; padding-left: 10px; white-space: nowrap; }
+.list { margin: 4px 0 12px; padding-left: 18px; font-size: 14.5px; display: grid; gap: 3px; }
+.qs { display: grid; gap: 6px; margin: 6px 0 12px; }
+.qs div { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 14px; border-bottom: 1px dashed var(--edge); padding-bottom: 4px; }
+.qs em { font-style: normal; font-size: 12px; padding: 0 7px; border-radius: 9px; border: 1.5px solid var(--ink); align-self: start; }
+.qs em.done { background: var(--ok); color: #fbefd8; } .qs em.on { background: var(--mustard); } .qs em.no { background: var(--linen); color: var(--soft); }
+.vign { position: fixed; inset: 0; pointer-events: none; transition: background 1s; }
+@media (max-width: 420px) {
+  .quest { font-size: 12.5px; }
+  .joy { width: 124px; height: 124px; }
+  .steps b { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<canvas id="c" aria-label="Межа Ульфа, 3D"></canvas>
+<div id="labels"></div>
+<div class="vign" id="vign"></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="top">
+    <div class="plate clock"><b id="clock">17:00</b><span>до заката</span></div>
+    <div class="plate steps"><span>С последней вешки</span><b id="since">0</b><small>шагов · всего <span id="total">0</span></small></div>
+    <div class="rightcol">
+      <div class="plate compass" aria-hidden="true"><div class="rose" id="rose"><svg viewBox="0 0 48 48"><path d="M24 4 L29 24 L24 21 L19 24 Z" fill="#a4432c" stroke="#2c2a35" stroke-width="1.5"/><path d="M24 44 L19 24 L24 27 L29 24 Z" fill="#efe6d1" stroke="#2c2a35" stroke-width="1.5"/><text x="24" y="14.5" text-anchor="middle" font-size="7" font-family="Georgia" fill="#fbefd8">С</text><text x="41" y="27" text-anchor="middle" font-size="7" font-family="Georgia" fill="#2c2a35">В</text><text x="7" y="27" text-anchor="middle" font-size="7" font-family="Georgia" fill="#2c2a35">З</text></svg></div></div>
+      <button class="btn ghost iconbtn" id="bookBtn" aria-label="Книга улик">Книга<span class="dot" id="bookDot" hidden></span></button>
+      <button class="btn ghost iconbtn" id="flaskBtn" aria-label="Фляга">Фляга</button>
+      <button class="btn ghost iconbtn" id="restBtn" aria-label="Отдых">Отдых</button>
+      <button class="btn ghost iconbtn" id="musicBtn" aria-label="Музыка">♪</button>
+    </div>
+  </div>
+  <div class="plate quest" id="quest">
+    <h3 id="questHead"><span>Грамота Ульфа <small id="questToggle">все шаги ▾</small></span><span id="hmelTag"></span></h3>
+    <ol id="questList"></ol>
+    <div class="proof">Доказательства <i id="proofBar"></i></div>
+    <div class="side" id="sideList" hidden></div>
+  </div>
+  <div class="joy" id="joy" aria-label="Джойстик"><i id="knob"></i></div>
+  <div class="acts">
+    <button class="btn ghost ctx" id="ctxBtn" hidden></button>
+    <button class="btn sage" id="verdictBtn" hidden>Вынести решение</button>
+    <button class="btn stake" id="stakeBtn">Вбить вешку</button>
+  </div>
+  <div class="toasts" id="toastSlot"></div>
+  <div id="dialogSlot"></div>
+</div>
+
+<div class="screen" id="title">
+  <div class="card">
+    <div class="band" aria-hidden="true"></div>
+    <div class="eyebrow">Беркшир · 1086 · день второй</div>
+    <h1>Межа <span>Ульфа</span></h1>
+    <p>Сакс Ульф уверен: нормандец Гуго сдвинул межевой камень и отрезал ему поле. Пройдите межу шагами по старой грамоте, соберите доказательства и решите, кто прав. В округе есть те, кто знает больше, но каждый чего-то хочет взамен. Солнце садится в восемь.</p>
+    <ol class="charter">
+      <li>От старого дуба с зарубками 40 шагов на восток до межевого камня.</li>
+      <li>От камня 30 шагов на север до ручья.</li>
+      <li>Вдоль ручья 40 шагов на запад до каменного креста.</li>
+      <li>От креста назад к дубу.</li>
+    </ol>
+    <div class="controls">
+      <b>Ходьба</b><span>джойстик слева или W A S D</span>
+      <b>Камера</b><span>проведите пальцем по полю или мышью</span>
+      <b>Вешка</b><span>большая кнопка справа или пробел</span>
+      <b>Осмотр</b><span>подойдите к предмету или человеку, появится кнопка (клавиша E)</span>
+      <b>Книга</b><span>все улики, задания и вес доказательств</span>
+    </div>
+    <button class="btn" id="startBtn" style="width:100%">Начать обмер</button>
+  </div>
+</div>
+<div class="screen" id="panel" hidden></div>
+<div class="ff" id="ff" hidden><b id="ffClock">17:00</b></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(function () {
+"use strict";
+/* =====================================================================
+   ЗВУК
+   ===================================================================== */
+const Audio = {
+  ctx: null, master: null, music: false, timer: null, next: 0, idx: 0, beat: 0, drone: [],
+  mel: [[57,2],[60,1],[62,1],[64,3],[62,1],[60,1],[62,1],[57,2],[0,2],[64,1],[67,1],[69,2],[67,1],[64,1],[62,2],[60,1],[62,1],[64,1],[60,1],[57,4],[69,2],[67,1],[64,1],[67,2],[64,1],[62,1],[60,2],[62,1],[60,1],[57,4],[0,2]],
+  f: m => 440 * Math.pow(2, (m - 69) / 12),
+  init() { if (this.ctx) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = .6; this.master.connect(this.ctx.destination); return true; },
+  resume() { if (this.init()) try { this.ctx.resume(); } catch (e) {} },
+  now() { return this.ctx ? this.ctx.currentTime : 0; },
+  noise(dur, freq, gain, type = "lowpass", t0) {
+    if (!this.ctx) return; const c = this.ctx, t = t0 || c.currentTime;
+    const b = c.createBuffer(1, Math.max(1, c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; fl.type = type; fl.frequency.value = freq; g.gain.value = gain; s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t);
+  },
+  tone(freq, dur, gain, type = "triangle", t0, slide) {
+    if (!this.ctx) return; const c = this.ctx, t = t0 || c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05);
+  },
+  step(alt, wet, wood) { wood ? this.tone(alt ? 160 : 140, .08, .2, "square") : wet ? this.noise(.12, 2200, .16, "highpass") : this.noise(.07, alt ? 520 : 420, .32); },
+  thud() { this.tone(70, .35, .5, "sine"); this.noise(.18, 300, .5); },
+  chime() { const t = this.now(); [0, 7, 12].forEach((iv, i) => this.tone(this.f(69 + iv), .9, .07, "triangle", t + i * .07)); },
+  clue() { const t = this.now(); [0, 4, 7, 12].forEach((iv, i) => this.tone(this.f(62 + iv), 1.1, .08, "triangle", t + i * .09)); },
+  gulp() { const t = this.now(); [0, .13, .26].forEach(d => this.tone(180 - d * 120, .12, .2, "sine", t + d)); },
+  baa() { this.tone(330, .5, .08, "sawtooth", 0, 300); },
+  creak() { const t = this.now(); [0, .35, .7].forEach(d => this.tone(220, .3, .05, "sawtooth", t + d, 150)); },
+  bell() { const t = this.now(); [0, 1.6].forEach(d => { this.tone(392, 2.5, .09, "sine", t + d); this.tone(784, 1.8, .03, "sine", t + d); }); },
+  toggleMusic() { this.music ? this.stopMusic() : this.startMusic(); },
+  startMusic() {
+    if (!this.init()) return; this.resume(); this.music = true; const c = this.ctx;
+    const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.035, c.currentTime + 2);
+    const fl = c.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = 480; fl.connect(g); g.connect(this.master);
+    [33, 40].forEach(m => { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = this.f(m); o.connect(fl); o.start(); this.drone.push(o); });
+    this.drone.push(g);
+    this.idx = 0; this.beat = 0; this.next = c.currentTime + .2; clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      const spb = 60 / 68;
+      while (this.next < c.currentTime + .4) {
+        const [m, b] = this.mel[this.idx % this.mel.length], d = b * spb;
+        if (m) { const o = c.createOscillator(), gg = c.createGain(), v = c.createOscillator(), vg = c.createGain(); o.type = "triangle"; o.frequency.value = this.f(m); v.frequency.value = 5; vg.gain.value = this.f(m) * .006; v.connect(vg); vg.connect(o.frequency); gg.gain.setValueAtTime(0, this.next); gg.gain.linearRampToValueAtTime(.05, this.next + .04); gg.gain.setValueAtTime(.045, this.next + d * .8); gg.gain.linearRampToValueAtTime(0, this.next + d * .98); o.connect(gg); gg.connect(this.master); o.start(this.next); v.start(this.next); o.stop(this.next + d); v.stop(this.next + d); }
+        if (this.beat % 4 === 0) [0, 7, 12].forEach((iv, i) => this.tone(this.f(45 + iv), 1, .03, "sawtooth", this.next + i * .06));
+        this.beat += b; this.idx++; this.next += d;
+      }
+    }, 90);
+    document.getElementById("musicBtn").classList.add("gold");
+  },
+  stopMusic() { this.music = false; clearInterval(this.timer); const c = this.ctx; this.drone.forEach(n => { try { n.stop ? n.stop(c.currentTime + .3) : n.gain.linearRampToValueAtTime(0, c.currentTime + .25); } catch (e) {} }); this.drone = []; document.getElementById("musicBtn").classList.remove("gold"); }
+};
+
+/* =====================================================================
+   ПОРТРЕТЫ
+   ===================================================================== */
+const FACES = {
+  ulf: { skin: "#dfb68c", hair: "#c8a05a", style: "long", beard: "moustache", tunic: "#77874f", trim: "#a4432c", brows: "sad", bg: "#d9c99f" },
+  hugo: { skin: "#e3bf98", hair: "#6b3f22", style: "norman", tunic: "#a4432c", trim: "#3d5872", brows: "stern", bg: "#e3b8a6" },
+  priest: { skin: "#e6c29b", hair: "#9a958a", style: "tonsure", beard: "full", tunic: "#2c2a35", trim: "#c4952c", brows: "calm", bg: "#bfcbd6" },
+  shep: { skin: "#d9b088", hair: "#d2cbbd", style: "long", beard: "full", tunic: "#8a6440", trim: "#77874f", brows: "calm", bg: "#c9cf9f" },
+  son: { skin: "#e8c7a0", hair: "#3a2a20", style: "norman", tunic: "#3d5872", trim: "#a4432c", brows: "stern", bg: "#e3b8a6" }
+};
+const SPEAK = { ulf: "Ульф, сын Тостига", hugo: "Гуго, управляющий манора", priest: "Отец Эльфвине", shep: "Вульфстан, пастух", son: "Сыновья Гуго" };
+let fseq = 0;
+function face(key) {
+  const f = FACES[key], id = "pf" + (++fseq), S = 'stroke="#2c2a35" stroke-width="2.2" stroke-linejoin="round"';
+  const br = f.brows === "stern" ? ["M38.5 36.5 L46 40", "M54 40 L61.5 36.5"] : f.brows === "sad" ? ["M39 39.5 L46 36.5", "M54 36.5 L61 39.5"] : ["M39 38.5 L46 38.5", "M54 38.5 L61 38.5"];
+  let back = "", hair = "";
+  if (f.style === "long") { back = `<path d="M30 42 C27 17 73 17 70 42 L73 68 L62 61 L38 61 L27 68 Z" fill="${f.hair}" ${S}/>`; hair = `<path d="M32 39 C30 17 70 17 68 39 C61 32 39 32 32 39 Z" fill="${f.hair}" ${S}/>`; }
+  else if (f.style === "norman") hair = `<path d="M34.5 34 C33 17 67 17 65.5 34 C58 29.5 42 29.5 34.5 34 Z" fill="${f.hair}" ${S}/>`;
+  else hair = `<path d="M33 43 Q33 29 50 30 Q67 29 67 43" fill="none" stroke="${f.hair}" stroke-width="6.5" stroke-linecap="round"/>`;
+  let beard = `<path d="M45 60 Q50 59 55 60" fill="none" stroke="#2c2a35" stroke-width="1.8"/>`;
+  if (f.beard === "moustache") beard = `<path d="M40 61 Q44 55 50 56.5 Q56 55 60 61 L58 63 Q54 58.5 50 59.5 Q46 58.5 42 63 Z" fill="${f.hair}" ${S} stroke-width="1.6"/>`;
+  if (f.beard === "full") beard = `<path d="M33 49 Q32 74 50 75 Q68 74 67 49 Q63 63 50 62 Q37 63 33 49 Z" fill="${f.hair}" ${S}/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="47"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="100" fill="${f.bg}"/>${back}<path d="M13 102 C15 79 31 71 50 71 C69 71 85 79 87 102 Z" fill="${f.tunic}" ${S}/><path d="M36 74 Q50 84 64 74" fill="none" stroke="${f.trim}" stroke-width="5"/><rect x="44" y="60" width="12" height="14" fill="${f.skin}" ${S} stroke-width="1.6"/><ellipse cx="50" cy="45" rx="17" ry="20.5" fill="${f.skin}" ${S}/>${hair}${beard}<path d="${br[0]}" stroke="#2c2a35" stroke-width="2"/><path d="${br[1]}" stroke="#2c2a35" stroke-width="2"/><ellipse cx="43" cy="44" rx="2" ry="2.4" fill="#2c2a35"/><ellipse cx="57" cy="44" rx="2" ry="2.4" fill="#2c2a35"/><path d="M50 45 L47.5 53.5 L51.5 53.5" fill="none" stroke="#2c2a35" stroke-width="1.6"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#2c2a35" stroke-width="3"/></svg>`;
+}
+
+/* =====================================================================
+   МИР
+   ===================================================================== */
+const STEP = .75;
+const canvas = document.getElementById("c");
+const mobile = matchMedia("(pointer: coarse)").matches;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(mobile ? 1.5 : 2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const fogCol = new THREE.Color("#cfd9d6");
+scene.background = fogCol; scene.fog = new THREE.Fog(fogCol, 30, 95);
+const skyU = { top: { value: new THREE.Color("#7f9fb8") }, mid: { value: new THREE.Color("#ead8b2") }, bot: { value: new THREE.Color("#cfd9d6") } };
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+  fragmentShader: "uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.06 ? mix(mid, top, smoothstep(0.06, 0.6, h)) : mix(bot, mid, smoothstep(-0.05, 0.06, h)); gl_FragColor = vec4(c,1.0); }" })));
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(14, 24), new THREE.MeshBasicMaterial({ color: "#ffe2a8", fog: false, transparent: true, opacity: .9, depthWrite: false })); scene.add(sunDisc);
+const hemi = new THREE.HemisphereLight("#e8eef0", "#5b5a3a", .8); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#ffd7a0", 2.1); sun.castShadow = true;
+sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 160 }); sun.shadow.bias = -0.0008;
+scene.add(sun); scene.add(sun.target);
+
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gs = (x, z, cx, cz, r) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * r * r));
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const streamZ = x => -13 + smooth(20, 32, Math.abs(x)) * 3.2 * Math.sin(x * .06);
+function H(x, z) {
+  let h = 1.4 * Math.sin(x * .045 + 1.3) * Math.cos(z * .04) + .8 * Math.sin(x * .1 + z * .07);
+  h += 10 * gs(x, z, 40, -50, 18) + 7 * gs(x, z, -48, -38, 14) + 3.6 * gs(x, z, 0, 1, 5.2) + 8 * gs(x, z, 52, 32, 16) + 4 * gs(x, z, -40, 38, 11);
+  const sd = Math.abs(z - streamZ(x)); h -= 2.6 * Math.exp(-(sd * sd) / 9);
+  return h;
+}
+/* дорога */
+const ROAD = [[-62, -30], [-44, -24], [-30, -19], [-24, -13], [-24, -4], [-21, 8], [-19, 19], [-4, 23], [12, 22], [22, 13], [32, 9]];
+function roadDist(x, z) {
+  let best = 1e9;
+  for (let i = 0; i < ROAD.length - 1; i++) { const [ax, az] = ROAD[i], [bx, bz] = ROAD[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
+  return best;
+}
+const inWater = (x, z) => Math.abs(z - streamZ(x)) < 2.3;
+const onBridge = (x, z) => Math.abs(x - -24) < 1.2 && Math.abs(z - streamZ(-24)) < 3.6;
+
+const SIZE = 180, SEG = mobile ? 130 : 170;
+{
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, H(p.getX(i), p.getZ(i)));
+  const tg = geo.toNonIndexed(); tg.computeVertexNormals();
+  const tp = tg.attributes.position, tn = tg.attributes.normal, cols = new Float32Array(tp.count * 3);
+  const A = new THREE.Color("#7d9a55"), B = new THREE.Color("#a6ad62"), D = new THREE.Color("#c2b573"), Md = new THREE.Color("#7a6a46"), P1 = new THREE.Color("#8b6a42"), P2 = new THREE.Color("#a07c4c"), R = new THREE.Color("#b49a6b"), t = new THREE.Color(), PS = new THREE.Color("#93a65c");
+  for (let i = 0; i < tp.count; i += 3) {
+    const x = (tp.getX(i) + tp.getX(i + 1) + tp.getX(i + 2)) / 3, z = (tp.getZ(i) + tp.getZ(i + 1) + tp.getZ(i + 2)) / 3, y = (tp.getY(i) + tp.getY(i + 1) + tp.getY(i + 2)) / 3, ny = (tn.getY(i) + tn.getY(i + 1) + tn.getY(i + 2)) / 3;
+    t.copy(A).lerp(B, Math.min(1, Math.max(0, (y + 1) / 8)));
+    if (y > 6) t.lerp(D, Math.min(1, (y - 6) / 5));
+    t.lerp(Md, Math.max(0, Math.min(.7, (.92 - ny) * 3)));
+    if (Math.abs(z - streamZ(x)) < 3.3) t.lerp(Md, .45);
+    if (x > -42 && x < -28 && z > 4 && z < 26) t.copy(Math.floor((z - 4) / 1.5) % 2 ? P1 : P2);
+    if (x > 24 && x < 46 && z > -2 && z < 22) t.lerp(PS, .5);
+    const rd = roadDist(x, z); if (rd < 1.6) t.lerp(R, rd < 1 ? .85 : .5);
+    t.offsetHSL(0, 0, (rnd() - .5) * .035);
+    for (let k = 0; k < 3; k++) cols.set([t.r, t.g, t.b], (i + k) * 3);
+  }
+  tg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .95 }));
+  ground.receiveShadow = true; scene.add(ground);
+}
+const wg = new THREE.PlaneGeometry(SIZE, 5, 140, 1); wg.rotateX(-Math.PI / 2);
+{ const p = wg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), sz = streamZ(x); p.setZ(i, p.getZ(i) + sz); p.setY(i, H(x, sz) + .9); } wg.computeVertexNormals(); }
+const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: "#5f8aa6", roughness: .12, metalness: .25, transparent: true, opacity: .88 }));
+scene.add(water);
+
+/* ---------- объекты ---------- */
+const MAT = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .9 });
+const mats = { bark: MAT("#6b4a32"), leafA: MAT("#55703a"), leafB: MAT("#6a8443"), leafC: MAT("#4a6234"), pine: MAT("#3f5a3a"), stone: MAT("#9aa1a3"), stoneD: MAT("#7f878c"), wood: MAT("#8a6440"), woodD: MAT("#5e4630"), straw: MAT("#c9ad62"), hay: MAT("#d6b860"), wall: MAT("#d8c49a"), red: MAT("#a4432c"), wool: MAT("#efe9dc"), black: MAT("#2c2a35"), skin: MAT("#e6c09a"), flag: MAT("#f1c64e"), soil: MAT("#5e4a32"), green: MAT("#77874f"), blond: MAT("#c8a05a"), brown: MAT("#6b3f22"), blue: MAT("#3d5872"), grey: MAT("#9a958a"), habit: MAT("#33303b"), tan: MAT("#8a6440"), white: MAT("#e9e4d8") };
+const shadowy = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+const put = (o, x, z, dy = 0) => { o.position.set(x, H(x, z) + dy, z); scene.add(shadowy(o)); return o; };
+const colliders = [], interact = [], swaying = [];
+const addI = o => { interact.push(o); return o; };
+function oak(s = 1) {
+  const t = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, 3.2, 7), mats.bark); tr.position.y = 1.6; t.add(tr);
+  const crown = new THREE.Group(); crown.position.y = 3;
+  [[0, 1.4, 0, 2.3, "leafA"], [1.3, .9, .5, 1.7, "leafB"], [-1.2, 1, -.4, 1.8, "leafC"], [.2, 2.4, -.6, 1.6, "leafB"]].forEach(([x, y, z, r, m]) => { const q = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mats[m]); q.position.set(x, y, z); q.rotation.set(rnd() * 3, rnd() * 3, 0); crown.add(q); });
+  t.add(crown); swaying.push({ o: crown, ph: rnd() * 6, a: .025 }); t.scale.setScalar(s); t.rotation.y = rnd() * 6; return t;
+}
+function pine(s = 1) {
+  const t = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 1.6, 6), mats.bark); tr.position.y = .8; t.add(tr);
+  const top = new THREE.Group(); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.7 - i * .45, 2.4, 7), mats.pine); c.position.y = 1.4 + i * 1.3; top.add(c); }
+  top.position.y = .8; t.add(top); swaying.push({ o: top, ph: rnd() * 6, a: .03 }); t.scale.setScalar(s); return t;
+}
+function rock(s = 1) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(.6 * s, 0), rnd() > .5 ? mats.stone : mats.stoneD); r.scale.set(1, .6 + rnd() * .3, .8 + rnd() * .4); r.rotation.set(rnd(), rnd() * 6, rnd()); return r; }
+function bush() { const b = new THREE.Group(); for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.IcosahedronGeometry(.6 + rnd() * .3, 0), mats.leafC); q.position.set((rnd() - .5) * 1.1, .4, (rnd() - .5) * 1.1); b.add(q); } return b; }
+function roofed(w, d, h, wallMat = mats.wall, roofMat = mats.straw) {
+  const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); body.position.y = h / 2; g.add(body);
+  const sh = new THREE.Shape(); sh.moveTo(-d / 2 - .4, 0); sh.lineTo(0, d * .6); sh.lineTo(d / 2 + .4, 0); sh.lineTo(-d / 2 - .4, 0);
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: w + .6, bevelEnabled: false }), roofMat); roof.rotation.y = Math.PI / 2; roof.position.set(-(w + .6) / 2, h, 0); g.add(roof);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1, 1.7, .1), mats.woodD); door.position.set(0, .85, d / 2 + .05); g.add(door); return g;
+}
+function person(tunic, hair, cap) {
+  const g = new THREE.Group();
+  const legs = [-.16, .16].map(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(.16, .6, .18), mats.black); l.geometry.translate(0, -.3, 0); l.position.set(x, .6, 0); g.add(l); return l; });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.28, .5, 1.05, 8), tunic); body.position.y = 1.05; g.add(body);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(.33, .05, 5, 10), mats.flag); belt.rotation.x = Math.PI / 2; belt.position.y = 1.15; g.add(belt);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10), mats.skin); head.position.y = 1.86; g.add(head);
+  const capM = new THREE.Mesh(new THREE.SphereGeometry(.29, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.9), cap || hair); capM.position.y = 1.9; capM.rotation.x = -.25; g.add(capM);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(.14, .6, .14), tunic); arm.geometry.translate(0, -.3, 0); arm.position.set(.42, 1.5, 0); g.add(arm);
+  g.userData = { legs, body, head, arm, phase: 0 }; return g;
+}
+function sheepMesh(s = 1) {
+  const o = new THREE.Group(), b = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 1), mats.wool); b.scale.set(1.3, .9, .9); b.position.y = .7; o.add(b);
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(.35, .35, .4), mats.black); hd.position.set(.85, .85, 0); o.add(hd);
+  [[-.4, -.3], [-.4, .3], [.4, -.3], [.4, .3]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .5, 4), mats.black); l.position.set(x, .25, z); o.add(l); });
+  o.scale.setScalar(s); return o;
+}
+function animWalk(p, moved, dt) { const u = p.userData; if (moved > 0) u.phase += moved * 3.2; else u.phase *= .85; u.legs[0].rotation.x = Math.sin(u.phase) * .6; u.legs[1].rotation.x = -Math.sin(u.phase) * .6; u.arm.rotation.x = -Math.sin(u.phase) * .3 - .15; }
+
+/* межа */
+const OAK = new THREE.Vector2(-15, 12), START = new THREE.Vector2(-13.6, 12.9);
+const TRUE_STONE = new THREE.Vector2(START.x + 40 * STEP, START.y), BANK = new THREE.Vector2(TRUE_STONE.x, START.y - 30 * STEP), CROSS_PT = new THREE.Vector2(START.x, BANK.y);
+const CROSS = new THREE.Vector2(CROSS_PT.x - 1, CROSS_PT.y - .4), MOVED = new THREE.Vector2(TRUE_STONE.x - 10 * STEP, START.y - 1.2);
+const CORNERS = [START, TRUE_STONE, BANK, CROSS_PT];
+
+put(oak(1.25), OAK.x, OAK.y); colliders.push({ x: OAK.x, z: OAK.y, r: .8 });
+addI({ name: "Старый дуб", x: OAK.x, z: OAK.y, h: 6.5, known: true, look: "Старый дуб. Кора исчерчена зарубками прежних межевиков. Отсюда начинается межа." });
+const stoneGroup = new THREE.Group();
+{ const slab = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.8, .5), mats.stone); slab.position.y = .8; slab.rotation.set(.05, .3, -.06); stoneGroup.add(slab);
+  const dirt = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, .12, 9), mats.soil); dirt.position.y = .02; stoneGroup.add(dirt); put(stoneGroup, MOVED.x, MOVED.y); }
+const stoneCol = { x: MOVED.x, z: MOVED.y, r: .55 }; colliders.push(stoneCol);
+const stoneI = addI({ name: "Межевой камень", x: MOVED.x, z: MOVED.y, h: 2.2, clue: "soil", look: "Межевой камень. Дёрн вокруг срезан, земля свежая: камень двигали совсем недавно." });
+{ const pit = new THREE.Mesh(new THREE.CylinderGeometry(.9, .6, .2, 9), mats.soil); put(pit, TRUE_STONE.x, TRUE_STONE.y, -.06);
+  const rut = new THREE.Mesh(new THREE.BoxGeometry(5, .05, .25), mats.soil); put(rut, TRUE_STONE.x - 3, TRUE_STONE.y + 1.2, .02); rut.rotation.y = .1;
+  addI({ name: "Ямка", x: TRUE_STONE.x, z: TRUE_STONE.y, h: 1, clue: "pit", look: "Ямка с примятыми краями, как раз под большой камень. Рядом колея от тяжёлой телеги." }); }
+{ const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.45, 2.6, .4), mats.stoneD); a.position.y = 1.3; const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, .4, .4), mats.stoneD); b.position.y = 2.05; g.add(a, b); put(g, CROSS.x, CROSS.y);
+  colliders.push({ x: CROSS.x, z: CROSS.y, r: .5 });
+  addI({ name: "Каменный крест", x: CROSS.x, z: CROSS.y, h: 3, look: "Каменный крест у ручья, мох по пояс. Третий угол межи." }); }
+[[-28, 1], [21, 27], [-6, 27], [-2, -22]].forEach(([x, z]) => { put(oak(1 + rnd() * .2), x, z); colliders.push({ x, z, r: .8 }); addI({ name: "Дуб", x, z, h: 6, look: "Старый дуб, но зарубок на нём нет. Не межевой." }); });
+{ const s = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.2, .6), mats.stoneD); s.rotation.y = .4; put(s, 27, 25, .4); colliders.push({ x: 27, z: 25, r: .6 }); addI({ name: "Вросший камень", x: 27, z: 25, h: 1.8, look: "Похож на межевой, но врос в землю по пояс. Его не трогали веками." }); }
+[[-3, 15], [13, 4], [3, -5], [-17, 3], [19, 17], [6, 16], [-7, 2], [-10, 20], [11, -7], [-1, 8], [19.5, 8]].forEach(([x, z]) => { const r = rock(1 + rnd() * .8); put(r, x, z, .15); colliders.push({ x, z, r: .55 }); addI({ name: "Валун", x, z, h: 1.2, look: "Простой валун. Мох да лишайник." }); });
+
+/* манор Гуго */
+const BARN = new THREE.Vector2(34, 4);
+put(roofed(6, 4, 2.6), BARN.x, BARN.y); colliders.push({ x: BARN.x, z: BARN.y, r: 3.6 });
+addI({ name: "Амбар Гуго", x: BARN.x, z: BARN.y + 2.4, h: 4, clue: "cart", look: "Амбар манора. На воротах висит лопата в свежей глине." });
+const house = put(roofed(4.5, 3.5, 2.2), 40, 15); house.rotation.y = .5; colliders.push({ x: 40, z: 15, r: 3 });
+for (let z = -4; z < 24; z += 1.6) { if (Math.abs(z - 12.5) < 2.4) continue; const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(.85, 0), mats.leafC); put(hd, 22 + (rnd() - .5) * .4, z, .55); colliders.push({ x: 22, z, r: .8 }); }
+function fence(x1, z1, x2, z2) {
+  const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 2);
+  for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, z = z1 + (z2 - z1) * i / n; const p = new THREE.Mesh(new THREE.BoxGeometry(.15, 1.1, .15), mats.woodD); put(p, x, z, .55);
+    if (i < n) { const nx = x1 + (x2 - x1) * (i + 1) / n, nz = z1 + (z2 - z1) * (i + 1) / n, len = Math.hypot(nx - x, nz - z); [.45, .85].forEach(hh => { const r = new THREE.Mesh(new THREE.BoxGeometry(len, .08, .08), mats.wood); r.position.set((x + nx) / 2, (H(x, z) + H(nx, nz)) / 2 + hh, (z + nz) / 2); r.rotation.y = -Math.atan2(nz - z, nx - x); scene.add(shadowy(r)); }); } }
+}
+fence(24, -3, 46, -3); fence(46, -3, 46, 23); fence(24, 23, 46, 23);
+[[28, 18], [31, 20], [44, 2]].forEach(([x, z]) => { const hs = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2, 8), mats.hay); put(hs, x, z, .9); colliders.push({ x, z, r: 1.2 }); });
+
+/* часовня и указатель на развилке */
+const CHAPEL = new THREE.Vector2(-30, -3);
+{ const c = roofed(5, 3.6, 3, mats.white, mats.woodD); const tower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 1.4), mats.white); tower.position.set(2.2, 4.2, 0); c.add(tower);
+  const sp = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 4), mats.woodD); sp.position.set(2.2, 6.2, 0); sp.rotation.y = Math.PI / 4; c.add(sp);
+  const cr = new THREE.Mesh(new THREE.BoxGeometry(.1, .7, .1), mats.flag); cr.position.set(2.2, 7.4, 0); c.add(cr); const cr2 = new THREE.Mesh(new THREE.BoxGeometry(.4, .1, .1), mats.flag); cr2.position.set(2.2, 7.5, 0); c.add(cr2);
+  put(c, CHAPEL.x, CHAPEL.y); c.rotation.y = Math.PI / 2; colliders.push({ x: CHAPEL.x, z: CHAPEL.y, r: 3.2 });
+  addI({ name: "Часовня св. Кутберта", x: CHAPEL.x + 2, z: CHAPEL.y, h: 8, look: "Маленькая часовня из беленого камня. Колокол звонит к вечерне." }); }
+{ const g = new THREE.Group(), post = new THREE.Mesh(new THREE.BoxGeometry(.18, 2.4, .18), mats.woodD); post.position.y = 1.2; g.add(post);
+  [[0, "Манор"], [2.3, "Деревня"], [-1.9, "Часовня"]].forEach(([a, label], i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, .3, .06), mats.wood); b.position.set(Math.cos(a) * .55, 2 - i * .38, -Math.sin(a) * .55); b.rotation.y = a; g.add(b); });
+  put(g, -22, -5); addI({ name: "Указатель", x: -22, z: -5, h: 2.7, look: "Развилка. На север — к манору Гуго, на юг через мост — в деревню, на запад — к часовне." }); }
+/* мост */
+{ const bz = streamZ(-24), g = new THREE.Group(), deck = new THREE.Mesh(new THREE.BoxGeometry(2.4, .2, 8), mats.wood); g.add(deck);
+  [-1.2, 1.2].forEach(x => { const rail = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, 8), mats.woodD); rail.position.set(x, .7, 0); g.add(rail); [-3.5, 0, 3.5].forEach(z => { const p = new THREE.Mesh(new THREE.BoxGeometry(.12, .8, .12), mats.woodD); p.position.set(x, .35, z); g.add(p); }); });
+  g.position.set(-24, H(-24, bz) + 1.15, bz); scene.add(shadowy(g)); }
+/* деревня и мельница */
+[[-42, -24], [-48, -18], [-36, -28], [-46, -30]].forEach(([x, z]) => { const b = put(roofed(3.6, 3, 2), x, z); b.rotation.y = rnd() * 2; colliders.push({ x, z, r: 2.6 }); });
+const MILL = new THREE.Vector2(-38, streamZ(-38) + 4.2);
+put(roofed(4, 3.6, 3), MILL.x, MILL.y); colliders.push({ x: MILL.x, z: MILL.y, r: 2.8 });
+const wheel = new THREE.Group();
+{ const rim = new THREE.Mesh(new THREE.TorusGeometry(1.6, .12, 6, 14), mats.woodD); wheel.add(rim); for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(.12, 3.2, .5), mats.wood); sp.rotation.z = i * Math.PI / 8; wheel.add(sp); }
+  wheel.rotation.y = Math.PI / 2; wheel.position.set(MILL.x + 1, H(MILL.x, MILL.y) + 1.1, MILL.y - 2.3); scene.add(shadowy(wheel)); }
+/* природа */
+for (let i = 0; i < 95; i++) { const x = (rnd() - .5) * 170, z = (rnd() - .5) * 170; if (Math.abs(z - streamZ(x)) < 5 || roadDist(x, z) < 3 || (x > -56 && x < 48 && z > -34 && z < 44)) continue; const big = rnd() > .5; put(big ? pine(.8 + rnd() * .7) : oak(.7 + rnd() * .5), x, z); colliders.push({ x, z, r: .7 }); }
+for (let i = 0; i < 18; i++) { const x = -60 + rnd() * 20, z = -50 + rnd() * 14; put(pine(.8 + rnd() * .6), x, z); colliders.push({ x, z, r: .7 }); }
+for (let i = 0; i < 46; i++) { const x = (rnd() - .5) * 130, z = (rnd() - .5) * 120; if (Math.abs(z - streamZ(x)) < 4 || roadDist(x, z) < 2 || (x > -18 && x < 18 && z > -12 && z < 16)) continue; put(bush(), x, z); }
+
+/* трава и цветы (инстансы) */
+{
+  const N = mobile ? 4500 : 9000, geo = new THREE.ConeGeometry(.045, .38, 3); geo.translate(0, .19, 0);
+  const grass = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), N);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color(); let n = 0;
+  for (let i = 0; i < N * 3 && n < N; i++) {
+    const x = (rnd() - .5) * 110, z = (rnd() - .5) * 110;
+    if (Math.abs(z - streamZ(x)) < 2.6 || roadDist(x, z) < 1.2 || (x > -42 && x < -28 && z > 4 && z < 26)) continue;
+    ps.set(x, H(x, z) - .03, z); q.setFromEuler(new THREE.Euler((rnd() - .5) * .5, rnd() * 6, (rnd() - .5) * .5)); const s = .55 + rnd() * .6; sc.set(s, s * (.7 + rnd() * .7), s);
+    m4.compose(ps, q, sc); grass.setMatrixAt(n, m4); col.setHSL(.2 + rnd() * .06, .38 + rnd() * .15, .3 + rnd() * .12); grass.setColorAt(n, col); n++;
+  }
+  grass.count = n; grass.receiveShadow = true; scene.add(grass);
+  const F = mobile ? 300 : 550, fg = new THREE.IcosahedronGeometry(.09, 0), flowers = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ flatShading: true }), F);
+  const fcols = ["#f1d27a", "#efe9dc", "#b58ac2", "#d9645a"]; n = 0;
+  for (let i = 0; i < F * 3 && n < F; i++) { const x = (rnd() - .5) * 100, z = (rnd() - .5) * 100; if (Math.abs(z - streamZ(x)) < 2.6 || roadDist(x, z) < 1.2) continue; ps.set(x, H(x, z) + .35, z); m4.compose(ps, q.identity(), sc.set(1, 1, 1)); flowers.setMatrixAt(n, m4); flowers.setColorAt(n, col.set(fcols[n % 4])); n++; }
+  flowers.count = n; scene.add(flowers);
+}
+/* облака и птицы */
+const clouds = [];
+for (let i = 0; i < 9; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + rnd() * 2.5, 0), new THREE.MeshStandardMaterial({ color: "#fbf6ec", flatShading: true, fog: false })); b.position.set(k * 3.5 - 5, rnd() * 1.5, rnd() * 2); c.add(b); } c.position.set((rnd() - .5) * 220, 48 + rnd() * 14, (rnd() - .5) * 220); scene.add(c); clouds.push(c); }
+const birds = []; const birdGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.6, .2, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(.6, .2, 0)]);
+for (let i = 0; i < 7; i++) { const b = new THREE.Line(birdGeo, new THREE.LineBasicMaterial({ color: "#2c2a35" })); scene.add(b); birds.push({ b, r: 14 + rnd() * 10, ph: rnd() * 6, sp: .2 + rnd() * .15, y: 18 + rnd() * 6, cx: (rnd() - .5) * 30, cz: (rnd() - .5) * 30 }); }
+/* светлячки */
+const FF = 70, ffGeo = new THREE.BufferGeometry(), ffPos = new Float32Array(FF * 3), ffBase = [];
+for (let i = 0; i < FF; i++) { const x = (rnd() - .5) * 60, z = streamZ(x) + (rnd() - .5) * 10; ffBase.push([x, H(x, z) + 1 + rnd() * 1.5, z, rnd() * 6]); }
+ffGeo.setAttribute("position", new THREE.BufferAttribute(ffPos, 3));
+const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: "#ffe680", size: .35, transparent: true, opacity: 0, fog: false, depthWrite: false })); scene.add(fireflies);
+
+/* овцы манора */
+const sheep = [];
+for (let i = 0; i < 9; i++) { const s = sheepMesh(); const x = 27 + rnd() * 16, z = 0 + rnd() * 20; put(s, x, z); sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [25, 45], bz: [-1, 21] }); }
+/* стадо пастуха */
+const SHEP = new THREE.Vector2(-33, 31);
+for (let i = 0; i < 5; i++) { const s = sheepMesh(); const x = SHEP.x + (rnd() - .5) * 8, z = SHEP.y + 2 + rnd() * 5; put(s, x, z); sheep.push({ o: s, tx: x, tz: z, wait: rnd() * 4, bx: [SHEP.x - 6, SHEP.x + 6], bz: [SHEP.y, SHEP.y + 8] }); }
+/* дым */
+const smoke = []; const smokeMat = new THREE.MeshStandardMaterial({ color: "#e8e2d6", transparent: true, opacity: .6, flatShading: true });
+for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.35, 0), smokeMat.clone()); scene.add(m); smoke.push({ m, t: i / 8 }); }
+const chimney = new THREE.Vector3(41, H(40, 15) + 4.4, 15.3);
+
+/* люди */
+const ulf = person(mats.green, mats.blond); put(ulf, -13.2, 14.4); ulf.rotation.y = -2.3;
+const hugo = person(mats.red, mats.brown, mats.blue); put(hugo, 10, 15.3); hugo.rotation.y = 2.6;
+const priest = person(mats.habit, mats.grey); put(priest, CHAPEL.x + 3.2, CHAPEL.y + 2.4); priest.rotation.y = 1.2;
+const shep = person(mats.tan, mats.white); put(shep, SHEP.x, SHEP.y);
+{ const crook = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.2, 5), mats.woodD); crook.position.set(0, -.3, .05); shep.userData.arm.add(crook); }
+colliders.push({ x: -13.2, z: 14.4, r: .5 }, { x: 10, z: 15.3, r: .5 }, { x: CHAPEL.x + 3.2, z: CHAPEL.y + 2.4, r: .5 }, { x: SHEP.x, z: SHEP.y, r: .5 });
+addI({ name: "Ульф", npc: "ulf", x: -13.2, z: 14.4, h: 2.6, known: true, mesh: ulf });
+addI({ name: "Гуго", npc: "hugo", x: 10, z: 15.3, h: 2.6, known: true, mesh: hugo });
+addI({ name: "Отец Эльфвине", npc: "priest", x: CHAPEL.x + 3.2, z: CHAPEL.y + 2.4, h: 2.6, known: true, mesh: priest });
+addI({ name: "Пастух", npc: "shep", x: SHEP.x, z: SHEP.y, h: 2.6, known: true, mesh: shep });
+/* потерявшаяся овца за ручьём */
+const LAMB0 = new THREE.Vector2(-52, -40);
+const lamb = sheepMesh(.8); put(lamb, LAMB0.x, LAMB0.y);
+const lambI = addI({ name: "Овца с синей меткой", npc: "lamb", x: LAMB0.x, z: LAMB0.y, h: 1.6, mesh: lamb, hidden: true });
+/* сыновья Гуго с телегой (ночное событие) */
+const sons = [person(mats.blue, mats.brown), person(mats.blue, mats.black)];
+const cart = new THREE.Group();
+{ const bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, .5, 2.4), mats.wood); bed.position.y = .8; cart.add(bed); [[-.9, .8], [.9, .8], [-.9, -.8], [.9, -.8]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .12, 10), mats.woodD); w.rotation.z = Math.PI / 2; w.position.set(x, .45, z); cart.add(w); }); }
+[sons[0], sons[1], cart].forEach(o => { o.visible = false; scene.add(shadowy(o)); });
+const sonsI = addI({ name: "Сыновья Гуго", npc: "son", x: 999, z: 999, h: 2.6, known: true, mesh: sons[0], hidden: true });
+
+/* землемер */
+const me = person(mats.red, mats.blue, mats.blue);
+{ const staff = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.4, 5), mats.wood); staff.position.set(0, -.4, .05); me.userData.arm.add(staff); }
+put(me, START.x, START.y);
+
+const lantern = new THREE.PointLight("#ffb35c", 0, 16, 1.4); lantern.position.set(.45, 1.1, .3); me.add(lantern);
+const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffd27a" })); lampGlow.position.copy(lantern.position); lampGlow.visible = false; me.add(lampGlow);
+/* частицы */
+const puffs = [];
+function puff(x, y, z, n = 10, col = "#b8a27a") {
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.12 + rnd() * .1, 0), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: .8, flatShading: true })); m.position.set(x, y + .1, z); scene.add(m); puffs.push({ m, v: new THREE.Vector3((rnd() - .5) * 2.2, rnd() * 1.6 + .4, (rnd() - .5) * 2.2), life: .7 + rnd() * .3, age: 0 }); }
+}
+/* вешки и шнур */
+const stakes = [], stakeObjs = [];
+const ropeMat = new THREE.LineDashedMaterial({ color: "#f1c64e", dashSize: .5, gapSize: .3 });
+let rope = null;
+function rebuildRope(closed) {
+  if (rope) { scene.remove(rope); rope.geometry.dispose(); }
+  if (stakes.length < 2) { rope = null; return; }
+  const pts = [], list = closed ? stakes.concat([stakes[0]]) : stakes;
+  for (let i = 0; i < list.length - 1; i++) { const a = list[i], b = list[i + 1], n = Math.max(2, Math.ceil(a.distanceTo(b))); for (let k = 0; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.y + (b.y - a.y) * k / n; pts.push(new THREE.Vector3(x, H(x, z) + 1.55, z)); } }
+  rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ropeMat); rope.computeLineDistances(); scene.add(rope);
+}
+function makeStake(x, z) {
+  const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.2, 5), mats.wood); p.position.y = 1.1;
+  const f = new THREE.Mesh(new THREE.BoxGeometry(.7, .4, .03), mats.flag); f.position.set(.38, 1.95, 0); g.add(p, f);
+  const y0 = H(x, z); g.position.set(x, y0 + 4, z); g.userData = { y0, drop: 0 }; scene.add(shadowy(g)); stakeObjs.push(g);
+}
+
+/* =====================================================================
+   СОСТОЯНИЕ, УЛИКИ, ЗАДАНИЯ
+   ===================================================================== */
+const ST = { phase: "title", total: 0, since: 0, acc: 0, time: 17 * 60, hmel: 0, drinks: 0, soberT: 0, clues: new Set(), known: new Set(), closed: false, talked: {}, dialog: false,
+  oath: null, book: false, shepQuest: "none", lambFollow: false, bribe: null, night: "none", nightChoice: null, nightT: 0, warned: {}, log: [], priestDrunk: false, ff: null };
+interact.forEach((o, i) => { o.i = i; if (o.known) ST.known.add(i); });
+const DAY_SECONDS = 480;
+const CLUES = {
+  pit: { w: 2, t: "Ямка от камня", d: "Ямка с колеёй ровно в 40 шагах от дуба." },
+  soil: { w: 1, t: "Свежая земля", d: "Вокруг нынешнего камня срезан дёрн." },
+  cart: { w: 1, t: "Лопата в глине", d: "На амбаре Гуго лопата в свежей глине." },
+  hugo: { w: 2, t: "Признание Гуго", d: "Гуго спьяну проболтался, что камень подвинули шагов на десять." },
+  witness: { w: 2, t: "Слово пастуха", d: "Вульфстан помнит камень у трёх кочек, на одной линии с колокольней." },
+  book: { w: 3, t: "Приходская книга", d: "Запись 1058 года: от дуба до камня сорок шагов." },
+  caught: { w: 4, t: "Пойманы с поличным", d: "Вы своими глазами видели, как сыновья Гуго двигали камень." },
+  shovel: { w: 1, t: "Брошенная лопата", d: "Сыновья Гуго убежали и бросили лопату у камня." },
+  measure: { w: 3, t: "Обмер шагами", d: "Ваша вешка в 40 шагах от дуба легла точно на ямку." }
+};
+function proofScore() { let s = 0; ST.clues.forEach(c => s += CLUES[c].w); return s; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
+
+const QUEST = ["От дуба 40 шагов на восток до камня", "От камня 30 шагов на север до ручья", "Вдоль ручья 40 шагов на запад до креста", "От креста назад к дубу и замкнуть межу", "Вынести решение"];
+function renderQuest() {
+  const step = ST.closed ? 4 : Math.min(3, stakes.length - 1);
+  $("questList").innerHTML = QUEST.map((q, i) => `<li class="${i < step ? "done" : i === step ? "now" : ""}">${esc(q)}</li>`).join("");
+  $("hmelTag").textContent = ST.hmel ? "хмель " + "●".repeat(ST.hmel) : "";
+  $("proofBar").style.setProperty("--p", Math.min(100, proofScore() / 8 * 100) + "%");
+  const side = [];
+  if (ST.shepQuest === "on") side.push(ST.lambFollow ? "Ведите овцу к пастуху у западного выпаса" : "Найти овцу с синей меткой за ручьём, у южного ельника");
+  if (!ST.book && (ST.oath === "refused" || ST.priestDrunk)) side.push(ST.oath === "refused" ? "Отец Эльфвине даст книгу только после клятвы" : "Отец Эльфвине ждёт вас трезвым");
+  if (ST.night === "coming" || ST.night === "at") side.push("К межевому камню едет телега Гуго");
+  $("sideList").hidden = !side.length; $("sideList").innerHTML = side.map(x => `<div>${esc(x)}</div>`).join("");
+}
+const clockStr = () => { const hh = Math.floor(ST.time / 60), mm = String(Math.floor(ST.time % 60)).padStart(2, "0"); return `${hh}:${mm}`; };
+let toastId = 0;
+function notify(title, text, kind = "info", ms) {
+  ST.log.unshift({ t: clockStr(), title, text, kind });
+  const slot = $("toastSlot"), id = "t" + (++toastId), el = document.createElement("div");
+  el.className = "plate toast k-" + kind; el.id = id; el.setAttribute("role", "status");
+  el.innerHTML = `<span class="x" aria-hidden="true">×</span><b>${esc(title)}</b><p>${esc(text)}</p>${kind === "clue" || kind === "quest" ? "<small>Записано в Книгу. Коснитесь, чтобы закрыть.</small>" : ""}`;
+  el.addEventListener("click", () => el.remove());
+  slot.prepend(el); while (slot.children.length > 2) slot.lastChild.remove();
+  setTimeout(() => el.remove(), ms || (kind === "clue" || kind === "quest" ? 14000 : kind === "bad" ? 5500 : 3200));
+}
+function toast(title, text, bad = false, ms) { notify(title, text, bad ? "bad" : "info", ms); }
+let dlgButtons = [];
+function dialog(who, text, buttons) {
+  ST.dialog = true; joy.x = joy.y = 0; setKnob(); keys.clear(); dlgButtons = buttons;
+  $("dialogSlot").innerHTML = `<div class="plate dialog" role="dialog">${face(who)}<div><h4>${SPEAK[who]}</h4><p>${esc(text)}</p><div class="row">${buttons.map((b, i) => `<button class="btn ${b.style || (i ? "ghost" : "")}" data-dlg="${i}">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ""}</button>`).join("")}</div></div></div>`;
+  $("dialogSlot").querySelectorAll("[data-dlg]").forEach(el => el.addEventListener("click", () => choose(+el.dataset.dlg)));
+  $("ctxBtn").hidden = true;
+}
+function choose(i) { const b = dlgButtons[i]; closeDialog(); if (b && b.fn) b.fn(); }
+function closeDialog() { ST.dialog = false; $("dialogSlot").innerHTML = ""; dlgButtons = []; }
+function addClue(id) {
+  if (ST.clues.has(id)) return false; ST.clues.add(id); Audio.clue();
+  notify("Улика: " + CLUES[id].t, CLUES[id].d + " Вес доказательства: +" + CLUES[id].w + ".", "clue");
+  $("bookDot").hidden = false; renderQuest(); return true;
+}
+
+/* ---------- диалоги и развилки ---------- */
+function face2(n) { n.lookAt(me.position.x, n.position.y, me.position.z); }
+function talk(who) {
+  if (who === "ulf") {
+    face2(ulf);
+    if (!ST.talked.ulf) { ST.talked.ulf = true; return dialog("ulf", "Господин писарь! Вот он, дуб с зарубками, отсюда отец всегда мерил. Сорок шагов на восток стоял камень. Неделю назад ночью скрипела телега, а утром камень оказался ближе. Пройдите сами, считайте каждый шаг. А если нужен свидетель, спросите пастуха Вульфстана у западного выпаса или отца Эльфвине в часовне.", [{ label: "Пройду межу" }, { label: "Дай глотнуть из фляги", sub: "Хмель развяжет кому-нибудь язык, но собьёт шаг", fn: () => drink(true) }]); }
+    if (ST.closed) return dialog("ulf", "Ну что, господин писарь? Вся деревня ждёт, что вы скажете.", [{ label: "Вынести решение", fn: openVerdict }, { label: "Ещё похожу" }]);
+    return dialog("ulf", "Считайте шаги, господин. На повороте вбейте вешку, тогда счёт начнётся заново. Говорят, ночью у манора опять скрипела телега…", [{ label: "Хорошо" }]);
+  }
+  if (who === "hugo") {
+    face2(hugo);
+    if (ST.bribe === "took") return dialog("hugo", "Мы договорились, писарь. Делай своё дело.", [{ label: "Уйти" }]);
+    if (ST.hmel >= 1 && !ST.clues.has("hugo")) return dialog("hugo", "О, писарь, да от тебя пахнет элем! Свой человек. Скажу по секрету: мои парни малость подвинули камушек. Шагов на десять, не больше. Сакс всё равно считать не умеет.", [{ label: "Запомню", fn: () => addClue("hugo") }]);
+    if (proofScore() >= 2 && ST.bribe === null) return dialog("hugo", "Вижу, ты копаешь, писарь. Давай по-хорошему: вот пять шиллингов. Ты ничего не нашёл, камень стоит, где стоит. Всем спокойнее.", [
+      { label: "Взять пять шиллингов", sub: "Гуго будет доволен. Ночью телега не приедет", style: "gold", fn: () => { ST.bribe = "took"; Audio.chime(); toast("Кошель в рукаве", "Пять шиллингов. Гуго ухмыляется.", true); } },
+      { label: "Отказаться", sub: "Гуго это не понравится", fn: () => { ST.bribe = "refused"; toast("Гуго багровеет", "«Пожалеешь, писарь». Похоже, ночью у манора будет неспокойно.", true, 4500); } }]);
+    return dialog("hugo", "Камень стоит там, где стоял всегда. Саксы мерят то ногами, то языком. Делай своё дело, писарь, и не задерживайся на моей земле.", [{ label: "Уйти" }]);
+  }
+  if (who === "priest") {
+    face2(priest);
+    if (ST.book) return dialog("priest", "Ступай с Богом, сын мой. Помни о клятве.", [{ label: "Уйти" }]);
+    if (ST.oath === "refused") return dialog("priest", "Без клятвы книгу не открою. Передумаешь, приходи.", [{ label: "Я поклянусь", sub: "Записать правду, какой бы она ни была", fn: () => { ST.oath = null; talk("priest"); } }, { label: "Уйти" }]);
+    if (ST.hmel >= 1) { ST.priestDrunk = true; renderQuest(); return dialog("priest", "От тебя разит элем, сын мой. Приходская книга не для пьяных глаз. Протрезвей и возвращайся. Можно присесть отдохнуть, хмель и выветрится.", [{ label: "Уйти" }]); }
+    return dialog("priest", "Приходская книга помнит все межи прихода. Я открою её, но сперва поклянись на мощах святого Кутберта, что запишешь правду, какой бы она ни была.", [
+      { label: "Клянусь", sub: "Солгать потом будет грехом", fn: () => { ST.oath = "sworn"; ST.book = true; Audio.bell(); addClue("book"); } },
+      { label: "Не стану клясться", sub: "Книгу не получите", fn: () => { ST.oath = "refused"; renderQuest(); } }]);
+  }
+  if (who === "shep") {
+    face2(shep);
+    if (ST.shepQuest === "done") return dialog("shep", "Спасибо за овцу, господин. Камень стоял у трёх кочек, на одной линии с колокольней часовни. Так и скажу хоть шерифу.", [{ label: "Уйти" }]);
+    if (ST.lambFollow) return finishShep();
+    if (ST.shepQuest === "on") return dialog("shep", "Овца с синей меткой ушла за ручей, к южному ельнику, за деревней. Через мост, а там вдоль опушки.", [{ label: "Иду" }]);
+    return dialog("shep", "Межевой камень? Я пас тут овец, ещё когда Ульф без порток бегал. Помню, где он стоял. Только память моя слабеет от горя: пропала овца, лучшая, с синей меткой. Ушла за ручей, к южному ельнику. Приведёшь — вспомню.", [
+      { label: "Найду овцу", fn: () => { ST.shepQuest = "on"; lambI.hidden = false; notify("Новое дело: овца пастуха", "Найти овцу с синей меткой у южного ельника за ручьём и пригнать пастуху. Метка ◆ покажет путь.", "quest"); renderQuest(); } },
+      { label: "Некогда", sub: "Солнце садится" }]);
+  }
+  if (who === "lamb") {
+    if (ST.shepQuest !== "on") return toast("Овца", "Чья-то овца с синей меткой. Пасётся сама по себе.");
+    if (ST.lambFollow) return toast("Овца идёт за вами", "Ведите её к пастуху Вульфстану у западного выпаса.");
+    ST.lambFollow = true; Audio.baa(); renderQuest(); return notify("Овца пошла за вами", "Ведите её к пастуху Вульфстану у западного выпаса, через мост.", "quest");
+  }
+  if (who === "son") nightEncounter();
+}
+function finishShep() {
+  ST.shepQuest = "done"; ST.lambFollow = false; Audio.baa(); renderQuest();
+  dialog("shep", "Нашлась, родимая! Спасибо, господин. Слушай же: камень стоял у трёх кочек, ровно на одной линии с колокольней часовни, если смотреть от дуба. А теперь он ближе к дубу шагов на десять. Хоть шерифу повторю.", [{ label: "Запомню", fn: () => addClue("witness") }]);
+}
+function nightEncounter() {
+  if (ST.nightChoice) return;
+  ST.night = "met";
+  const opts = [
+    { label: "Спрятаться за кустом и смотреть", sub: "Увидеть всё своими глазами", fn: () => { ST.nightChoice = "watch"; toast("Вы затаились", "Сыновья Гуго поддели камень ломом и сдвинули ещё дальше на запад…", false, 4000); setTimeout(() => { moveStone(-1.5); addClue("caught"); ST.night = "leaving"; }, 1500); } },
+    { label: "Окликнуть их", sub: "Спугнуть, пока камень не уехал дальше", fn: () => { ST.nightChoice = "shout"; Audio.creak(); toast("«Стой! Именем короля!»", "Парни бросились к манору, бросив лопату.", true); dropShovel(); addClue("shovel"); ST.night = "leaving"; } }];
+  if (ST.hmel >= 2) opts.push({ label: "Помочь им толкать", sub: "Хмель шепчет, что это весело", style: "gold", fn: () => { ST.nightChoice = "help"; moveStone(-1.5); toast("«Раз-два, взяли!»", "Вы помогли сдвинуть камень. Сыновья Гуго хохочут и хлопают вас по плечу.", true, 5000); ST.night = "leaving"; } });
+  dialog("son", "В сумерках у межевого камня двое парней с ломом и телегой. Это сыновья Гуго. Они вас ещё не заметили.", opts);
+}
+function moveStone(dx) { MOVED.x += dx; stoneGroup.position.x = MOVED.x; stoneGroup.position.y = H(MOVED.x, MOVED.y); stoneCol.x = MOVED.x; stoneI.x = MOVED.x; puff(MOVED.x, H(MOVED.x, MOVED.y), MOVED.y, 12); Audio.thud(); }
+function dropShovel() { const s = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, .2), mats.woodD); put(s, MOVED.x + 1.2, MOVED.y + .8, .05); s.rotation.y = .7; }
+
+function inspect(o) {
+  Audio.chime(); ST.known.add(o.i);
+  if (o.npc) return talk(o.npc);
+  if (o.clue) { if (!addClue(o.clue)) toast(o.name, o.look); }
+  else toast(o.name, o.look);
+}
+function drink(fromUlf) {
+  if (ST.hmel >= 3) return toast("Хватит", "Ещё глоток, и вы не найдёте даже дуб.", true);
+  ST.hmel++; ST.drinks++; ST.soberT = 0; Audio.gulp();
+  toast(fromUlf ? "Глоток эля Ульфа" : "Глоток из фляги", ST.hmel === 1 ? "Тепло пошло по телу. Язык развязался, а земля чуть покачивается." : ST.hmel === 2 ? "Шаги стали неуверенными, счёт плывёт, туман гуще." : "Мир кружится. Ноги ведут куда хотят.", ST.hmel > 1);
+  renderQuest();
+}
+function placeStake() {
+  if (ST.phase !== "play" || ST.dialog) return;
+  if (ST.closed) return toast("Межа замкнута", "Вешки уже стоят. Пора выносить решение.", true);
+  const p = new THREE.Vector2(me.position.x, me.position.z);
+  if (stakes.length && p.distanceTo(stakes[stakes.length - 1]) < 1.2) return toast("Слишком близко", "Отойдите от прошлой вешки.", true);
+  if (stakes.length >= 3 && p.distanceTo(stakes[0]) < 2.6) return closeLoop();
+  stakes.push(p); makeStake(p.x, p.y); ST.since = 0; ST.acc = 0; bump(); rebuildRope(false);
+  if (p.distanceTo(TRUE_STONE) / STEP <= 3) addClue("measure");
+  else toast("Вешка " + stakes.length, "Вешка вбита, межевой шнур натянут. Счёт начат заново.", false, 2200);
+  renderQuest();
+}
+function closeLoop() {
+  ST.closed = true; rebuildRope(true); Audio.thud(); puff(stakes[0].x, H(stakes[0].x, stakes[0].y), stakes[0].y, 14);
+  toast("Межа замкнута", "Шнур обошёл всё поле. Можно искать улики дальше или вынести решение.", false, 5000);
+  $("verdictBtn").hidden = false; renderQuest();
+}
+
+/* =====================================================================
+   УПРАВЛЕНИЕ
+   ===================================================================== */
+const joy = { x: 0, y: 0, id: null };
+const joyEl = $("joy"), knob = $("knob");
+function setKnob() { knob.style.transform = `translate(${joy.x * 40}px, ${joy.y * 40}px)`; }
+joyEl.addEventListener("pointerdown", e => { e.preventDefault(); joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); moveJoy(e); Audio.resume(); });
+joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) moveJoy(e); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => joyEl.addEventListener(ev, e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; setKnob(); } }));
+function moveJoy(e) { const r = joyEl.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), l = Math.hypot(dx, dy); joy.x = l > 1 ? dx / l : dx; joy.y = l > 1 ? dy / l : dy; setKnob(); }
+const keys = new Set();
+addEventListener("keydown", e => {
+  if (ST.phase !== "play") return;
+  const k = e.key.toLowerCase(); keys.add(k);
+  if (k === " ") { e.preventDefault(); placeStake(); }
+  if ((k === "e" || k === "у") && !ST.dialog && nearest) inspect(nearest);
+  if (ST.dialog && /^[1-4]$/.test(k)) choose(+k - 1);
+  if (k === "escape" && ST.dialog) closeDialog();
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+let yaw = 0, pitch = .74, dist = 15, camDrag = null;
+canvas.addEventListener("pointerdown", e => { camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => { if (!camDrag || e.pointerId !== camDrag.id) return; yaw = camDrag.yaw - (e.clientX - camDrag.x) * .006; pitch = Math.max(.18, Math.min(1.15, camDrag.pitch + (e.clientY - camDrag.y) * .004)); });
+["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { camDrag = null; }));
+canvas.addEventListener("wheel", e => { dist = Math.max(6, Math.min(30, dist + e.deltaY * .01)); e.preventDefault(); }, { passive: false });
+
+$("stakeBtn").addEventListener("click", placeStake);
+$("ctxBtn").addEventListener("click", () => { if (nearest && !ST.dialog) inspect(nearest); });
+$("flaskBtn").addEventListener("click", () => { if (ST.phase === "play" && !ST.dialog) drink(false); });
+$("musicBtn").addEventListener("click", () => Audio.toggleMusic());
+$("restBtn").addEventListener("click", openRest);
+$("bookBtn").addEventListener("click", openBook);
+$("verdictBtn").addEventListener("click", openVerdict);
+$("questHead").addEventListener("click", () => { const q = $("quest"); q.classList.toggle("open"); $("questToggle").textContent = q.classList.contains("open") ? "свернуть ▴" : "все шаги ▾"; });
+$("startBtn").addEventListener("click", () => {
+  Audio.resume(); Audio.startMusic();
+  $("title").hidden = true; $("hud").hidden = false; ST.phase = "play";
+  stakes.push(START.clone()); makeStake(START.x, START.y);
+  renderQuest(); setTimeout(() => talk("ulf"), 400);
+});
+function bump() { const b = $("since"); b.textContent = ST.since; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); $("total").textContent = ST.total; }
+
+/* =====================================================================
+   КНИГА, ВЕРДИКТ, ИТОГ
+   ===================================================================== */
+const panel = $("panel");
+function showPanel(html) { panel.innerHTML = `<div class="card"><div class="band" aria-hidden="true"></div>${html}</div>`; panel.hidden = false; }
+function hidePanel() { panel.hidden = true; panel.innerHTML = ""; }
+function questState(s) { return s === "done" ? `<em class="done">готово</em>` : s === "on" ? `<em class="on">в пути</em>` : `<em class="no">не начато</em>`; }
+function openBook() {
+  if (ST.phase !== "play") return; $("bookDot").hidden = true; ST.dialog = true;
+  const ps = proofScore();
+  const verdictWord = ps >= 6 ? "неопровержимо" : ps >= 4 ? "убедительно" : ps >= 2 ? "шатко" : "доказательств нет";
+  showPanel(`<div class="eyebrow">Книга писаря</div><h2>План межи</h2>${planSVG()}
+    <p style="font-size:13px;color:var(--soft);margin-bottom:12px">Цифры на шнуре — длина каждой стороны в шагах. По грамоте: 40, 30, 40, 30.</p>
+    <h2>Улики и дела</h2>
+    <p>Вес доказательств: <b>${ps}</b>, ${verdictWord}. Для решения против нормандца нужно хотя бы 4.</p>
+    <table class="tbl"><tbody>${Object.keys(CLUES).map(k => ST.clues.has(k) ? `<tr><td><b>${CLUES[k].t}</b><br><span style="color:var(--soft)">${CLUES[k].d}</span></td><td>+${CLUES[k].w}</td></tr>` : "").join("") || `<tr><td class="empty">Пока ничего. Осматривайте всё, что видите, и говорите с людьми.</td><td></td></tr>`}</tbody></table>
+    <h3>Дела</h3>
+    <div class="qs">
+      <div><span>Пройти межу и замкнуть шнур</span>${questState(ST.closed ? "done" : stakes.length > 1 ? "on" : "none")}</div>
+      <div><span>Пастух Вульфстан: найти овцу с синей меткой за ручьём</span>${questState(ST.shepQuest)}</div>
+      <div><span>Отец Эльфвине: приходская книга (нужна клятва и трезвость)</span>${questState(ST.book ? "done" : ST.oath === "refused" || ST.talked.priest ? "on" : "none")}</div>
+      <div><span>Гуго: что он скажет, когда вы найдёте улики?</span>${questState(ST.bribe ? "done" : "none")}</div>
+      <div><span>Ночь: в сумерках у камня что-то случится</span>${questState(ST.nightChoice ? "done" : ST.night !== "none" ? "on" : "none")}</div>
+    </div>
+    <h3>Записи дня</h3>
+    <div class="log">${ST.log.slice(0, 14).map(l => `<div><time>${l.t}</time><span><b>${esc(l.title)}</b>. ${esc(l.text)}</span></div>`).join("") || `<p class="empty">Пока пусто.</p>`}</div>
+    <button class="btn" id="closeBook" style="width:100%">Вернуться на межу</button>`);
+  $("closeBook").addEventListener("click", () => { hidePanel(); ST.dialog = false; });
+}
+function openRest() {
+  if (ST.phase !== "play" || ST.dialog) return; ST.dialog = true;
+  const opts = [];
+  if (ST.time < 20 * 60) opts.push([30, "Посидеть полчаса", "Хмель немного выветрится"]);
+  if (ST.time < 19 * 60 + 40) opts.push([60, "Вздремнуть час", "Голова прояснится"]);
+  if (ST.night === "none" && ST.time < 19 * 60 + 10 && ST.bribe !== "took") opts.push([19 * 60 + 10 - ST.time, "Ждать сумерек у межи", "Говорят, ночью у камня что-то будет"]);
+  showPanel(`<div class="eyebrow">Отдых</div><h2>Присесть на кочку</h2>
+    <p>Сейчас ${clockStr()}. Солнце сядет в 20:00. Пока вы сидите, время идёт быстро, а хмель выветривается.</p>
+    <div class="choices">${opts.map((o, i) => `<button class="choice" data-r="${i}"><b>${o[1]}</b><span>${o[2]} · до ${(() => { const t = ST.time + o[0]; return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); })()}</span></button>`).join("") || `<p>Уже темно, отдыхать некогда.</p>`}</div>
+    <button class="btn ghost" id="restBack" style="margin-top:10px">Не отдыхать</button>`);
+  panel.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { hidePanel(); fastForward(opts[+b.dataset.r][0]); }));
+  $("restBack").addEventListener("click", () => { hidePanel(); ST.dialog = false; });
+}
+function fastForward(minutes) {
+  ST.ff = { left: minutes, rate: minutes / 1.6, sober: 0 }; ST.dialog = true; joy.x = joy.y = 0; setKnob(); $("ff").hidden = false;
+}
+function planSVG() {
+  const X0 = -62, X1 = 48, Z0 = -46, Z1 = 40, W = 340, Hh = Math.round(W * (Z1 - Z0) / (X1 - X0));
+  const px = x => ((x - X0) / (X1 - X0) * W).toFixed(1), pz = z => ((z - Z0) / (Z1 - Z0) * Hh).toFixed(1);
+  let streamPts = ""; for (let x = X0; x <= X1; x += 2) streamPts += `${px(x)},${pz(streamZ(x))} `;
+  const roadPts = ROAD.map(([x, z]) => `${px(x)},${pz(z)}`).join(" ");
+  const known = interact.filter(o => ST.known.has(o.i) && !o.hidden && o.x < 900 && ["Старый дуб", "Каменный крест", "Межевой камень", "Ямка", "Часовня св. Кутберта", "Амбар Гуго", "Указатель", "Пастух", "Ульф", "Гуго", "Отец Эльфвине"].includes(o.name));
+  const marks = known.map(o => `<circle cx="${px(o.x)}" cy="${pz(o.z)}" r="2.6" fill="#2c2a35"/><text x="${+px(o.x) + 4}" y="${+pz(o.z) + 3}" font-size="7.5" fill="#2c2a35">${esc(o.name.replace("Часовня св. Кутберта", "Часовня"))}</text>`).join("");
+  const sp = ST.closed ? stakes.concat([stakes[0]]) : stakes;
+  let rope = "", lens = "";
+  for (let i = 0; i < sp.length - 1; i++) { const a = sp[i], b = sp[i + 1]; rope += `<line x1="${px(a.x)}" y1="${pz(a.y)}" x2="${px(b.x)}" y2="${pz(b.y)}" stroke="#c4952c" stroke-width="2" stroke-dasharray="4 2"/>`;
+    lens += `<text x="${(+px(a.x) + +px(b.x)) / 2}" y="${(+pz(a.y) + +pz(b.y)) / 2 - 2}" font-size="8" text-anchor="middle" fill="#a4432c" font-weight="700">${Math.round(a.distanceTo(b) / STEP)}</text>`; }
+  const st = stakes.map((s, i) => `<circle cx="${px(s.x)}" cy="${pz(s.y)}" r="2.4" fill="#f1c64e" stroke="#2c2a35"/>`).join("");
+  const scale = 40 * STEP / (X1 - X0) * W;
+  return `<svg class="plan" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="План межи">
+    <polyline points="${streamPts}" fill="none" stroke="#5f8aa6" stroke-width="5" stroke-linecap="round"/>
+    <polyline points="${roadPts}" fill="none" stroke="#c9b48a" stroke-width="3" stroke-linecap="round"/>
+    <line x1="${px(22)}" y1="${pz(-4)}" x2="${px(22)}" y2="${pz(24)}" stroke="#56653a" stroke-width="2" stroke-dasharray="2 2"/>
+    ${rope}${st}${lens}${marks}
+    <g transform="translate(${px(me.position.x)} ${pz(me.position.z)})"><circle r="4" fill="#a4432c" stroke="#2c2a35"/></g>
+    <g transform="translate(${W - 18} 18)"><path d="M0 -10 L4 4 L0 1 L-4 4 Z" fill="#2c2a35"/><text y="-12" font-size="8" text-anchor="middle">С</text></g>
+    <g transform="translate(10 ${Hh - 10})"><line x1="0" y1="0" x2="${scale}" y2="0" stroke="#2c2a35" stroke-width="2"/><text x="${scale / 2}" y="-4" font-size="8" text-anchor="middle">40 шагов</text></g>
+  </svg>`;
+}
+function evaluate() {
+  const errs = CORNERS.map(c => { let best = Infinity; stakes.forEach(s => best = Math.min(best, s.distanceTo(c))); return best / STEP; });
+  let a = 0; for (let i = 0; i < stakes.length; i++) { const p = stakes[i], q = stakes[(i + 1) % stakes.length]; a += p.x * q.y - q.x * p.y; }
+  const area = Math.abs(a) / 2 / (STEP * STEP), avg = errs.reduce((s, e) => s + e, 0) / errs.length;
+  return { errs, area, avg, stars: avg <= 2 ? 3 : avg <= 4.5 ? 2 : avg <= 9 ? 1 : 0 };
+}
+function openVerdict() {
+  if (!ST.closed) return toast("Межа не замкнута", "Сначала обойдите поле и вернитесь к первой вешке.", true);
+  ST.phase = "verdict"; closeDialog(); joy.x = joy.y = 0; setKnob();
+  const ev = evaluate(), ps = proofScore();
+  showPanel(`<div class="eyebrow">Решение писаря</div><h2>Чья межа?</h2>
+    <p>Обмер: около ${Math.round(ev.area)} квадратных шагов, по грамоте 1200. Вес доказательств: <b>${ps}</b>${ps >= 4 ? ", этого хватит, чтобы выстоять против нормандца" : ", против нормандца этого мало"}.</p>
+    ${ST.oath === "sworn" ? `<p><i>Вы поклялись на мощах записать правду.</i></p>` : ""}${ST.bribe === "took" ? `<p><i>В рукаве кошель Гуго.</i></p>` : ""}
+    <div class="choices">
+      <button class="choice" data-v="restore"><b>Вернуть камень по грамоте</b><span>Межа в 40 шагах от дуба, поле Ульфу</span></button>
+      <button class="choice" data-v="split"><b>Разделить спорную полосу пополам</b><span>Камень на полпути. Никто не доволен, зато мир</span></button>
+      <button class="choice" data-v="keep"><b>Оставить камень, где стоит</b><span>Межа по нынешнему камню, клин Гуго</span></button>
+    </div>
+    <button class="btn ghost" id="backBtn" style="margin-top:10px">Вернуться на межу</button>`);
+  panel.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => finish(b.dataset.v, ev)));
+  $("backBtn").addEventListener("click", () => { hidePanel(); ST.phase = "play"; });
+}
+function finish(v, ev) {
+  ST.phase = "result"; $("hud").hidden = true; $("labels").innerHTML = "";
+  const ps = proofScore(), strong = ps >= 6, ok = ps >= 4, bribe = ST.bribe === "took", sworn = ST.oath === "sworn";
+  let title, text; const notes = [];
+  if (v === "restore") {
+    if (bribe) { title = "Двойная игра"; text = "Вы взяли кошель Гуго и всё равно вернули камень. Гуго рассказал шерифу о взятке. Поле досталось Ульфу, а вас ждёт разбирательство."; }
+    else if (strong && ev.stars >= 2) { title = "Мастер-межевик"; text = "Межа пройдена шаг в шаг, доказательства неопровержимы. Камень вернули на место всей деревней, с песней. Гуго не посмел спорить с Книгой."; }
+    else if (ok) { title = "Правда устояла"; text = "Доказательств хватило. Гуго подал жалобу, но шериф её отклонил. Ульф снова пашет своё поле."; }
+    else { title = "Угадал, но не доказал"; text = "Вы поверили Ульфу почти на слово. Гуго обжаловал решение, и без улик шериф вернул камень на новое место."; }
+  } else if (v === "split") {
+    title = "Соломоново решение"; text = strong ? "Вы знали, что прав Ульф, но поделили полосу. Ульф лишился пяти шагов поля, Гуго — пяти шагов добычи. Оба вас проклинают." : "Полосу поделили пополам. Обиженными остались оба, зато до драки не дошло.";
+  } else {
+    if (bribe) { title = "Продажный писарь"; text = "Пять шиллингов решили межу. Ульф ушёл батрачить к Гуго на свою же бывшую землю. Гуго теперь зовёт вас «наш писарь»."; }
+    else if (ok) { title = "Знал и промолчал"; text = "Улики были у вас в руках, но запись ушла нормандцу. В деревне говорят, что писарь испугался."; }
+    else { title = "Обманутый писарь"; text = "Камень сдвинули, а вы этого не доказали. Ульф лишился трети поля."; }
+  }
+  if (sworn && v !== "restore") notes.push("Вы нарушили клятву на мощах святого Кутберта. Отец Эльфвине отказал вам в причастии.");
+  if (sworn && v === "restore" && !bribe) notes.push("Клятва сдержана. Отец Эльфвине помянул вас в проповеди.");
+  if (ST.shepQuest === "done") notes.push("Вульфстан с овцой с синей меткой теперь здоровается с вами первым.");
+  if (ST.nightChoice === "help") notes.push("История о писаре, который спьяну помогал двигать камень, дошла до Винчестера.");
+  if (ST.nightChoice === "watch") notes.push("Вы видели подлог своими глазами. Такого свидетеля шериф не оспорит.");
+  if (ST.time >= 20 * 60) notes.push("Обмер закончился в темноте. Комиссары сомневаются в точности.");
+  if (ST.drinks) notes.push(`Выпито глотков: ${ST.drinks}.` + (ST.clues.has("hugo") ? " Зато Гуго проболтался." : ""));
+  const hh = Math.floor(ST.time / 60), mm = String(Math.floor(ST.time % 60)).padStart(2, "0"), names = ["Дуб", "Камень по грамоте", "Ручей", "Крест"];
+  showPanel(`<div class="eyebrow">Итог обмера</div><h2>${title}</h2>
+    <div class="stars" aria-label="Точность: ${ev.stars} из 3">${"★".repeat(ev.stars)}<i>${"★".repeat(3 - ev.stars)}</i></div>
+    <p>${text}</p>
+    <table class="tbl"><tbody>${ev.errs.map((e, i) => `<tr><td>${names[i]}</td><td>ошибка ${fmt(e)} шага</td></tr>`).join("")}
+      <tr><td>Вес доказательств</td><td>${ps}</td></tr><tr><td>Пройдено</td><td>${ST.total} шагов, до ${hh}:${mm}</td></tr></tbody></table>
+    ${notes.length ? `<ul class="list">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+    <p style="font-size:13.5px;color:var(--soft)">Концовок девять, а развилок шесть: клятва, овца, взятка, ночь, хмель и само решение. Попробуйте пройти иначе.</p>
+    <button class="btn" id="againBtn" style="width:100%">Пройти межу заново</button>`);
+  $("againBtn").addEventListener("click", () => location.reload());
+}
+
+/* =====================================================================
+   ЦИКЛ
+   ===================================================================== */
+const camera = new THREE.PerspectiveCamera(55, 1, .3, 700);
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const ghostRay = new THREE.Raycaster(), crowns = swaying.map(s => s.o), ghost = new THREE.MeshStandardMaterial({ color: "#5f7a45", transparent: true, opacity: .25, flatShading: true, depthWrite: false });
+let nearest = null;
+const labelsEl = $("labels"), labelPool = [];
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+let tAll = 0, footAlt = false;
+const v3 = new THREE.Vector3(), up12 = new THREE.Vector3(0, 1.2, 0);
+const NIGHT_PATH = [new THREE.Vector2(33, 7.5), new THREE.Vector2(23, 12.5)];
+
+function moveNpc(o, tx, tz, speed, dt) {
+  const dx = tx - o.position.x, dz = tz - o.position.z, d = Math.hypot(dx, dz);
+  if (d < .15) { animWalk(o, 0, dt); return true; }
+  const st = Math.min(d, speed * dt); o.position.x += dx / d * st; o.position.z += dz / d * st; o.position.y = H(o.position.x, o.position.z); o.rotation.y = Math.atan2(dx, dz);
+  animWalk(o, st, dt); return false;
+}
+
+function simulate(dt) {
+  tAll += dt;
+  if (ST.ff) {
+    const step = Math.min(ST.ff.left, ST.ff.rate * dt); ST.ff.left -= step; ST.time = Math.min(20 * 60 + 40, ST.time + step); ST.ff.sober += step;
+    if (ST.ff.sober >= 30 && ST.hmel > 0) { ST.ff.sober = 0; ST.hmel--; renderQuest(); }
+    $("ffClock").textContent = clockStr();
+    if (ST.ff.left <= 0) { ST.ff = null; ST.dialog = false; $("ff").hidden = true; ST.soberT = 0; toast("Отдохнули", "Сейчас " + clockStr() + "." + (ST.hmel ? "" : " Голова ясная.")); }
+  }
+  if (ST.phase === "play") {
+    if (!ST.ff) ST.time = Math.min(20 * 60 + 40, ST.time + dt * (180 / DAY_SECONDS));
+    if (!ST.warned.dusk && ST.time >= 19 * 60 + 30) { ST.warned.dusk = true; toast("Солнце садится", "Полчаса до темноты. В сумерках межу не разглядеть.", true, 4500); }
+    if (!ST.warned.vesper && ST.time >= 18 * 60) { ST.warned.vesper = true; Audio.bell(); toast("Колокол к вечерне", "В часовне звонят. Отец Эльфвине на месте.", false, 3500); }
+    if (ST.hmel > 0) { ST.soberT += dt; if (ST.soberT > 75) { ST.soberT = 0; ST.hmel--; renderQuest(); toast("Хмель выветривается", ST.hmel ? "Голова чуть яснее." : "Вы снова трезвы.", false, 2500); } }
+    /* ночь: сыновья Гуго */
+    if (ST.night === "none" && ST.time >= 19 * 60 + 10 && ST.bribe !== "took" && !ST.closedNight) {
+      ST.night = "coming"; ST.nightT = 0; sons.forEach((s, i) => { s.visible = true; s.position.set(NIGHT_PATH[0].x + i * .8, 0, NIGHT_PATH[0].y + i * .4); }); cart.visible = true;
+      Audio.creak(); notify("Скрип телеги", "Со стороны манора скрипит телега. Кто-то едет к межевому камню. Метка ◆ покажет куда.", "quest"); sonsI.hidden = false; renderQuest();
+    }
+  }
+  if (ST.night === "coming" || ST.night === "at" || ST.night === "met") {
+    const tgt = ST.night === "coming" && sons[0].position.x > NIGHT_PATH[1].x + .3 ? NIGHT_PATH[1] : new THREE.Vector2(MOVED.x + 1.4, MOVED.y + .2);
+    const a1 = moveNpc(sons[0], tgt.x, tgt.y, 1.6, dt); moveNpc(sons[1], tgt.x + .9, tgt.y + .7, 1.6, dt);
+    if (a1 && tgt.x < 20 && ST.night === "coming") ST.night = "at";
+    if (ST.night === "at") { sons.forEach((s, i) => { s.userData.arm.rotation.x = -1.2 + Math.sin(tAll * 4 + i) * .5; s.lookAt(MOVED.x, s.position.y, MOVED.y); }); if (Math.floor(tAll * 2) % 4 === 0 && Math.random() < .02) Audio.creak(); }
+    cart.position.set(sons[0].position.x + 1.6, H(sons[0].position.x + 1.6, sons[0].position.z + 1.4), sons[0].position.z + 1.4); cart.rotation.y = sons[0].rotation.y;
+    sonsI.x = sons[0].position.x; sonsI.z = sons[0].position.z;
+    if (ST.night === "at" && !ST.dialog && Math.hypot(me.position.x - MOVED.x, me.position.z - MOVED.y) < 8) nightEncounter();
+  }
+  if (ST.night === "leaving") {
+    const a = moveNpc(sons[0], NIGHT_PATH[0].x, NIGHT_PATH[0].y, ST.nightChoice === "shout" ? 3.4 : 1.6, dt); moveNpc(sons[1], NIGHT_PATH[0].x + .8, NIGHT_PATH[0].y + .4, ST.nightChoice === "shout" ? 3.4 : 1.6, dt);
+    cart.position.set(sons[0].position.x + 1.6, H(sons[0].position.x + 1.6, sons[0].position.z + 1.4), sons[0].position.z + 1.4); cart.rotation.y = sons[0].rotation.y;
+    sonsI.x = 999; if (a) { ST.night = "gone"; sons.forEach(s => s.visible = false); cart.visible = false; }
+  }
+
+  /* небо и свет */
+  const dayT = Math.min(1, Math.max(0, (ST.time - 17 * 60) / 180)), sunA = .75 - dayT * .66;
+  const sx = -Math.cos(.6) * Math.cos(sunA), sy = Math.sin(sunA), sz = Math.sin(.6) * Math.cos(sunA) * .66;
+  sun.position.set(me.position.x + sx * 70, sy * 70 + 2, me.position.z + sz * 70); sun.target.position.copy(me.position);
+  sunDisc.position.set(camera.position.x + sx * 300, camera.position.y + sy * 300, camera.position.z + sz * 300); sunDisc.lookAt(camera.position);
+  sunDisc.material.color.setHSL(.1 - dayT * .06, 1, .78 - dayT * .12);
+  sun.color.setHSL(.09 - dayT * .05, .8, .72 - dayT * .14); sun.intensity = 2.1 - dayT * 1.45; hemi.intensity = .8 - dayT * .42;
+  skyU.mid.value.setHSL(.08 - dayT * .05, .55 + dayT * .25, .8 - dayT * .22); skyU.top.value.setHSL(.6, .3, .6 - dayT * .32);
+  fogCol.setHSL(.1 - dayT * .04, .25 + dayT * .15, .82 - dayT * .32); skyU.bot.value.copy(fogCol);
+  scene.fog.near = Math.max(6, 30 - dayT * 12 - ST.hmel * 8); scene.fog.far = Math.max(22, 95 - dayT * 40 - ST.hmel * 18);
+  renderer.toneMappingExposure = 1.05 - dayT * .25;
+  fireflies.material.opacity = Math.max(0, (dayT - .6) * 2.2);
+  lantern.intensity = Math.max(0, (dayT - .55) * 6); lampGlow.visible = dayT > .6;
+  if (Audio.ctx && ST.phase === "play" && Math.random() < dt * .25) { const t = Audio.now(); if (dayT < .65) { const f = 2200 + Math.random() * 900; Audio.tone(f, .08, .025, "sine", t, f * 1.3); Audio.tone(f * 1.1, .08, .02, "sine", t + .1, f * .9); } else { for (let k = 0; k < 4; k++) Audio.tone(4200, .03, .012, "square", t + k * .06); } }
+
+  /* движение */
+  let ix = joy.x, iy = joy.y;
+  if (keys.has("w") || keys.has("ц") || keys.has("arrowup")) iy -= 1;
+  if (keys.has("s") || keys.has("ы") || keys.has("arrowdown")) iy += 1;
+  if (keys.has("a") || keys.has("ф") || keys.has("arrowleft")) ix -= 1;
+  if (keys.has("d") || keys.has("в") || keys.has("arrowright")) ix += 1;
+  if (ST.dialog || ST.phase !== "play") ix = iy = 0;
+  const mag = Math.min(1, Math.hypot(ix, iy));
+  let moved = 0;
+  if (mag > .08) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    let mx = rx * ix + fx * -iy, mz = rz * ix + fz * -iy; const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
+    if (ST.hmel) { const w = Math.sin(tAll * 2.3) * .35 * ST.hmel + (Math.random() - .5) * .25 * ST.hmel; const c = Math.cos(w), s = Math.sin(w); [mx, mz] = [mx * c - mz * s, mx * s + mz * c]; }
+    const bridge = onBridge(me.position.x, me.position.z), wet = !bridge && inWater(me.position.x, me.position.z), road = roadDist(me.position.x, me.position.z) < 1.2;
+    const speed = 3.1 * mag * (wet ? .5 : road ? 1.12 : 1);
+    const ox = me.position.x, oz = me.position.z;
+    let nx = ox + mx * speed * dt, nz = oz + mz * speed * dt;
+    colliders.forEach(c => { const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), r = c.r + .35; if (d < r && d > 1e-4) { nx = c.x + dx / d * r; nz = c.z + dz / d * r; } });
+    nx = Math.max(-80, Math.min(80, nx)); nz = Math.max(-80, Math.min(80, nz));
+    moved = Math.hypot(nx - ox, nz - oz); me.position.x = nx; me.position.z = nz;
+    const targetRot = Math.atan2(mx, mz); let dr = targetRot - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 10);
+    ST.acc += moved;
+    while (ST.acc >= STEP) { ST.acc -= STEP; ST.total++; let cnt = 1; if (ST.hmel && Math.random() < .07 * ST.hmel) cnt = Math.random() < .5 ? 0 : 2; ST.since += cnt; footAlt = !footAlt; Audio.step(footAlt, wet, bridge); bump(); }
+  }
+  animWalk(me, moved, dt);
+  const brY = onBridge(me.position.x, me.position.z) ? H(-24, streamZ(-24)) + 1.25 : -99;
+  me.position.y = Math.max(H(me.position.x, me.position.z), brY) + Math.abs(Math.sin(me.userData.phase)) * .06;
+  [ulf, hugo, priest, shep].forEach((n, i) => { n.userData.body.scale.y = 1 + Math.sin(tAll * 1.6 + i) * .015; });
+
+  /* овца следует */
+  if (ST.lambFollow) {
+    const d = Math.hypot(me.position.x - lamb.position.x, me.position.z - lamb.position.z);
+    if (d > 2) { const dx = me.position.x - lamb.position.x, dz = me.position.z - lamb.position.z; const s = Math.min(d - 2, Math.min(4, 1.2 + d * .5) * dt); lamb.position.x += dx / d * s; lamb.position.z += dz / d * s; lamb.rotation.y = Math.atan2(-dz, dx); }
+    const lb = onBridge(lamb.position.x, lamb.position.z) ? H(-24, streamZ(-24)) + 1.25 : -99; lamb.position.y = Math.max(H(lamb.position.x, lamb.position.z), lb);
+    lambI.x = lamb.position.x; lambI.z = lamb.position.z;
+    if (Math.random() < dt * .15) Audio.baa();
+    if (Math.hypot(lamb.position.x - SHEP.x, lamb.position.z - SHEP.y) < 7.5 && !ST.dialog) { face2(shep); finishShep(); lambI.hidden = true; }
+  }
+
+  /* мир живёт */
+  swaying.forEach(s => { s.o.rotation.z = Math.sin(tAll * 1.1 + s.ph) * s.a; s.o.rotation.x = Math.cos(tAll * .9 + s.ph) * s.a * .6; });
+  water.material.opacity = .84 + Math.sin(tAll * 1.5) * .04;
+  wheel.rotation.x += dt * .8;
+  clouds.forEach(c => { c.position.x += dt * 1.2; if (c.position.x > 140) c.position.x = -140; });
+  birds.forEach(b => { const a = tAll * b.sp + b.ph; b.b.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(a * 2) * .8, b.cz + Math.sin(a) * b.r); b.b.rotation.y = -a; b.b.scale.y = 1 + Math.sin(tAll * 8 + b.ph) * .6; });
+  for (let i = 0; i < FF; i++) { const [x, y, z, p] = ffBase[i]; ffPos[i * 3] = x + Math.sin(tAll * .7 + p) * 1.2; ffPos[i * 3 + 1] = y + Math.sin(tAll * 1.3 + p) * .4; ffPos[i * 3 + 2] = z + Math.cos(tAll * .6 + p) * 1.2; }
+  ffGeo.attributes.position.needsUpdate = true;
+  sheep.forEach(s => {
+    const o = s.o; s.wait -= dt;
+    if (s.wait <= 0) { const dx = s.tx - o.position.x, dz = s.tz - o.position.z, d = Math.hypot(dx, dz);
+      if (d < .2) { s.wait = 2 + rnd() * 6; s.tx = Math.max(s.bx[0], Math.min(s.bx[1], o.position.x + (rnd() - .5) * 8)); s.tz = Math.max(s.bz[0], Math.min(s.bz[1], o.position.z + (rnd() - .5) * 8)); }
+      else { o.position.x += dx / d * .6 * dt; o.position.z += dz / d * .6 * dt; o.rotation.y = Math.atan2(-dz, dx); } }
+    o.position.y = H(o.position.x, o.position.z);
+  });
+  smoke.forEach(s => { s.t = (s.t + dt * .12) % 1; s.m.position.set(chimney.x + Math.sin(s.t * 6 + tAll * .3) * .4 + s.t * 2, chimney.y + s.t * 6, chimney.z); s.m.scale.setScalar(.6 + s.t * 2.2); s.m.material.opacity = .55 * (1 - s.t); });
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.age += dt; p.v.y -= 2.5 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = .8 * (1 - p.age / p.life); if (p.age > p.life) { scene.remove(p.m); puffs.splice(i, 1); } }
+  stakeObjs.forEach(g => { const u = g.userData; if (u.drop < 1) { u.drop = Math.min(1, u.drop + dt * 4.5); g.position.y = u.y0 + 4 * (1 - u.drop * u.drop); if (u.drop === 1) { Audio.thud(); puff(g.position.x, u.y0, g.position.z); } } });
+
+  /* камера */
+  const sway = ST.hmel ? Math.sin(tAll * 1.3) * .12 * ST.hmel : 0, yw = yaw + sway * .3;
+  const target = v3.set(me.position.x, me.position.y + 1.6, me.position.z);
+  camPos.set(target.x + Math.sin(yw) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(yw) * Math.cos(pitch) * dist);
+  const gh = H(camPos.x, camPos.z) + 1.2; if (camPos.y < gh) camPos.y = gh;
+  camera.position.lerp(camPos, Math.min(1, dt * 6)); camLook.lerp(target, Math.min(1, dt * 8)); camera.lookAt(camLook); camera.rotation.z += sway * .25;
+  $("rose").style.transform = `rotate(${yaw}rad)`;
+  const toMe = me.position.clone().add(up12).sub(camera.position);
+  ghostRay.set(camera.position, toMe.clone().normalize()); ghostRay.far = toMe.length();
+  const hitParents = new Set(ghostRay.intersectObjects(crowns, true).map(h => h.object.parent));
+  crowns.forEach(c => { const want = hitParents.has(c); c.children.forEach(m => { if (want && !m.userData.orig) { m.userData.orig = m.material; m.material = ghost; } else if (!want && m.userData.orig) { m.material = m.userData.orig; m.userData.orig = null; } }); });
+
+  /* ближайший предмет */
+  nearest = null; let bd = 2.7;
+  interact.forEach(o => { if (o.hidden && o.npc !== "lamb") return; const d = Math.hypot(o.x - me.position.x, o.z - me.position.z); if (d < bd) { bd = d; nearest = o; } });
+  const cb = $("ctxBtn");
+  if (nearest && ST.phase === "play" && !ST.dialog) { cb.hidden = false; cb.textContent = nearest.npc ? (nearest.npc === "lamb" ? "Погнать овцу" : "Поговорить: " + nearest.name) : "Осмотреть: " + (ST.known.has(nearest.i) ? nearest.name : "?"); }
+  else cb.hidden = true;
+  const hh = Math.floor(ST.time / 60), mm = String(Math.floor(ST.time % 60)).padStart(2, "0"); $("clock").textContent = `${hh}:${mm}`;
+  $("vign").style.background = ST.hmel ? `radial-gradient(ellipse at center, transparent ${60 - ST.hmel * 10}%, rgba(80,45,15,${.2 * ST.hmel}) 100%)` : "none";
+}
+function wantsTalk(o) {
+  if (o.npc === "shep") return ST.shepQuest === "none" || ST.lambFollow;
+  if (o.npc === "priest") return !ST.book;
+  if (o.npc === "hugo") return ST.bribe === null && (proofScore() >= 2 || (ST.hmel >= 1 && !ST.clues.has("hugo")));
+  if (o.npc === "ulf") return !ST.talked.ulf || ST.closed;
+  return false;
+}
+function updateLabels() {
+  let n = 0;
+  if (ST.phase === "play") {
+    interact.forEach(o => {
+      if (o.hidden) return;
+      const d = Math.hypot(o.x - me.position.x, o.z - me.position.z), known = ST.known.has(o.i);
+      if (known ? d > (o.npc ? 32 : 22) : d > 7) return;
+      const yy = o.mesh ? o.mesh.position.y + o.h : H(o.x, o.z) + o.h;
+      v3.set(o.x, yy, o.z).project(camera);
+      if (v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) return;
+      let el = labelPool[n]; if (!el) { el = document.createElement("div"); labelsEl.appendChild(el); labelPool.push(el); }
+      const bang = o.npc && wantsTalk(o);
+      el.className = "lbl" + (!known ? " q" : bang ? " bang" : o.npc ? " npc" : ""); el.textContent = !known ? "?" : bang ? "! " + o.name : o.name; el.style.display = "block";
+      el.style.left = ((v3.x + 1) / 2 * innerWidth) + "px"; el.style.top = ((1 - v3.y) / 2 * innerHeight) + "px"; n++;
+    });
+  }
+  if (ST.phase === "play") {
+    const marks = [];
+    if (ST.shepQuest === "on" && !ST.lambFollow) marks.push(["Овца", lamb.position.x, lamb.position.y + 1.8, lamb.position.z]);
+    if (ST.lambFollow) marks.push(["Пастух", shep.position.x, shep.position.y + 3, shep.position.z]);
+    if (ST.night === "coming" || ST.night === "at") marks.push(["Межевой камень", MOVED.x, H(MOVED.x, MOVED.y) + 3, MOVED.y]);
+    marks.forEach(([name, x, y, z]) => {
+      const d = Math.hypot(x - me.position.x, z - me.position.z); if (d < 4) return;
+      v3.set(x, y, z).project(camera);
+      let sx = v3.x, sy = v3.y; if (v3.z > 1) { sx = -sx; sy = -sy; }
+      const off = v3.z > 1 || Math.abs(sx) > .92 || Math.abs(sy) > .9;
+      if (off) { const m = Math.max(Math.abs(sx) / .86, Math.abs(sy) / .62); sx /= m; sy /= m; }
+      const ang = Math.atan2(-(z - me.position.z), x - me.position.x) - yaw;
+      const arrows = ["→", "↗", "↑", "↖", "←", "↙", "↓", "↘"], ai = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+      let el = labelPool[n]; if (!el) { el = document.createElement("div"); labelsEl.appendChild(el); labelPool.push(el); }
+      el.className = "lbl mark"; el.textContent = `◆ ${name} · ${Math.round(d / STEP)} шагов ${off ? arrows[ai] : ""}`; el.style.display = "block";
+      el.style.left = Math.max(95, Math.min(innerWidth - 95, (sx + 1) / 2 * innerWidth)) + "px"; el.style.top = Math.max(150, Math.min(innerHeight - 190, (1 - sy) / 2 * innerHeight)) + "px"; n++;
+    });
+  }
+  for (let i = n; i < labelPool.length; i++) labelPool[i].style.display = "none";
+}
+let last = performance.now();
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; simulate(dt); renderer.render(scene, camera); updateLabels(); requestAnimationFrame(loop); }
+camera.position.set(me.position.x, me.position.y + 10, me.position.z + 12); camLook.copy(me.position);
+requestAnimationFrame(loop);
+
+window.G = {
+  ST, stakes, me, lamb, MOVED,
+  start() { $("startBtn").click(); closeDialog(); },
+  walk(dirX, dirZ, steps) { const s0 = ST.total; let guard = 0; const ys = yaw; yaw = 0; while (ST.total - s0 < steps && guard++ < 40000) { joy.x = dirX; joy.y = dirZ; simulate(1 / 60); } joy.x = joy.y = 0; yaw = ys; },
+  walkTo(x, z) { let guard = 0; const ys = yaw; yaw = 0; while (guard++ < 40000) { const dx = x - me.position.x, dz = z - me.position.z, d = Math.hypot(dx, dz); if (d < .4) break; joy.x = dx / d; joy.y = dz / d; simulate(1 / 60); } joy.x = joy.y = 0; yaw = ys; },
+  teleport(x, z) { me.position.set(x, H(x, z), z); simulate(1 / 60); },
+  near() { simulate(1 / 60); return nearest && nearest.name; }, use() { simulate(1 / 60); if (nearest) inspect(nearest); return nearest && nearest.name; },
+  choose, closeDialog, stake: placeStake, openVerdict, finish, evaluate, proofScore, openBook, setTime(m) { ST.time = m; }, tick(s) { for (let i = 0; i < s * 60; i++) simulate(1 / 60); },
+  settle() { for (let i = 0; i < 90; i++) simulate(1 / 60); renderer.render(scene, camera); updateLabels(); }
+};
+window.__ready = true;
+})();
+</script>

@@ -1,0 +1,1481 @@
+<title>Межевой писарь</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Forum&display=swap">
+<style>
+/* Layout: Bayeux-style embroidery on linen. One column of stitched panels; the field view is a 2.5D terrain canvas; trays stick to the bottom inside the flow */
+:root {
+  --linen: #efe6d1;
+  --linen-2: #e5d9bd;
+  --linen-3: #d8c9a6;
+  --parch: #f6efdd;
+  --edge: #c3b08a;
+  --ink: #2c2a35;
+  --ink-soft: #685c50;
+  --red: #a4432c;
+  --red-dark: #7f3020;
+  --mustard: #c4952c;
+  --sage: #77874f;
+  --sage-dark: #56653a;
+  --woad: #3d5872;
+  --woad-soft: rgba(61, 88, 114, .45);
+  --mark: #f1d27a;
+  --ok: #4d6e33;
+  --f-display: "Forum", "Times New Roman", serif;
+  --f-body: "Alegreya", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--linen);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120, 95, 55, .05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120, 95, 55, .05) 0 1px, transparent 1px 3px);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16.5px;
+  line-height: 1.5;
+  padding-inline: 14px;
+  padding-block: 14px 18px;
+}
+.wrap { max-width: 660px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.wrap > * { min-width: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 400; text-wrap: balance; margin: 0; line-height: 1.1; }
+p { margin: 0; }
+.eyebrow { font-family: var(--f-display); letter-spacing: .14em; font-size: 13px; text-transform: uppercase; color: var(--ink-soft); }
+
+.band {
+  height: 14px; border-block: 2px solid var(--ink);
+  background:
+    linear-gradient(45deg, transparent 40%, var(--red) 40% 60%, transparent 60%) 0 0 / 14px 10px,
+    linear-gradient(-45deg, transparent 40%, var(--sage) 40% 60%, transparent 60%) 7px 0 / 14px 10px,
+    var(--mustard);
+}
+.panel { background: var(--linen-2); border: 2px solid var(--ink); border-radius: 4px; padding: 16px; outline: 1.5px dashed var(--woad-soft); outline-offset: -7px; min-width: 0; }
+.parch { background: var(--parch); }
+
+.title h1 { font-size: clamp(42px, 13vw, 66px); letter-spacing: .03em; }
+.title h1 span { color: var(--red); }
+.title p { color: var(--ink-soft); font-style: italic; margin-top: 4px; }
+.lede::first-letter { font-family: var(--f-display); float: left; font-size: 3.4em; line-height: .8; padding: 6px 8px 0 0; color: var(--red); }
+.how { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.how li { display: grid; grid-template-columns: 30px 1fr; gap: 6px; }
+.how > li > b { font-family: var(--f-display); color: var(--red); font-size: 20px; line-height: 1.25; font-weight: 400; }
+.how strong { font-weight: 700; }
+.cast { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.cast .face { width: 50px; height: 50px; }
+
+.btn {
+  font: inherit; font-family: var(--f-display); font-size: 18px; letter-spacing: .05em;
+  border: 2px solid var(--ink); border-radius: 4px; padding: 10px 16px; cursor: pointer;
+  background: var(--red); color: #fbefd8; box-shadow: 0 3px 0 var(--ink);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.btn:hover { background: var(--red-dark); }
+.btn:active, .btn.held { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { background: var(--linen-3); color: var(--ink-soft); box-shadow: none; cursor: default; border-color: var(--edge); }
+.btn.ghost { background: var(--parch); color: var(--ink); }
+.btn.ghost:hover { background: var(--linen); }
+.btn.sage { background: var(--sage); }
+.btn.sage:hover { background: var(--sage-dark); }
+.btn.small { font-size: 15px; padding: 7px 11px; }
+.btn:focus-visible, .frag:focus-visible, .tab:focus-visible, .choice:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.music {
+  position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 20;
+  width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--ink); cursor: pointer;
+  background: var(--parch); color: var(--ink); font-size: 19px; line-height: 1; box-shadow: 0 2px 0 var(--ink);
+  display: grid; place-items: center; touch-action: manipulation;
+}
+.music.on { background: var(--mustard); }
+.music.off::after { content: ""; position: absolute; width: 28px; height: 2px; background: var(--red); transform: rotate(-45deg); }
+
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-right: 48px; }
+.status { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.stat { background: var(--parch); border: 1.5px solid var(--ink); border-radius: 3px; padding: 4px 5px 5px; min-width: 0; text-align: center; }
+.stat span { display: block; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat b { font-family: var(--f-display); font-weight: 400; font-size: 19px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.pos { color: var(--ok); } .neg { color: var(--red); }
+.meter { height: 7px; background: var(--linen-3); border-radius: 2px; margin: 7px 2px 3px; overflow: hidden; border: 1px solid var(--ink); }
+.meter i { display: block; height: 100%; background: var(--red); transition: width .4s; }
+.mugs { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+.mugs i { width: 9px; height: 11px; border: 1.5px solid var(--ink); border-radius: 1px 1px 2px 2px; }
+.mugs i.on { background: var(--mustard); }
+
+.face { display: block; width: 76px; height: 76px; flex: none; }
+.face.big { width: 128px; height: 128px; }
+.petitioner { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.petitioner h2 { font-size: 26px; }
+.who { color: var(--ink-soft); font-size: 15px; }
+.tag { display: inline-block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #fbefd8; background: var(--woad); padding: 1px 7px; border-radius: 2px; margin-bottom: 3px; }
+.tag.church { background: var(--mustard); color: var(--ink); }
+.tag.barons { background: var(--red); }
+.tag.villages { background: var(--sage-dark); }
+.claim { font-style: italic; margin-top: 10px; }
+.arrive { display: grid; justify-items: center; text-align: center; gap: 10px; }
+.arrive .claim { max-width: 34ch; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: -2px; position: relative; z-index: 1; }
+.tab { font: inherit; font-family: var(--f-display); font-size: 16px; letter-spacing: .03em; background: var(--linen-3); color: var(--ink-soft); border: 2px solid var(--ink); border-bottom: 0; border-radius: 4px 4px 0 0; padding: 7px 10px 6px; cursor: pointer; white-space: nowrap; flex: 1 0 auto; }
+.tab[aria-selected="true"] { background: var(--parch); color: var(--ink); padding-bottom: 8px; }
+.tab .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-left: 5px; vertical-align: middle; }
+.tabpanel { border-top-left-radius: 0; }
+
+.hint { font-size: 14px; color: var(--ink-soft); font-style: italic; margin-bottom: 10px; }
+.charter { font-size: 17.5px; line-height: 1.8; }
+.charter .initial { font-family: var(--f-display); font-size: 3em; float: left; line-height: .8; padding: 6px 8px 0 0; color: var(--red); }
+.seal { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.wax { width: 44px; height: 44px; border-radius: 50%; flex: none; border: 2px solid var(--ink); }
+.wax.green { background: radial-gradient(circle at 35% 30%, #93a466, var(--sage-dark) 70%); }
+.wax.red { background: radial-gradient(circle at 35% 30%, #c76a50, var(--red-dark) 70%); }
+.frag { cursor: pointer; border-radius: 2px; padding: 1px 2px; margin: 0 -2px; border-bottom: 1.5px dotted var(--ink-soft); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.frag:hover { background: rgba(196, 149, 44, .2); }
+.frag.sel { background: var(--mark); border-bottom-color: var(--ink); }
+.qa { display: grid; gap: 14px; }
+.q { font-family: var(--f-display); color: var(--woad); font-size: 15px; letter-spacing: .03em; }
+.offer { padding: 12px; border: 2px dashed var(--edge); border-radius: 4px; background: var(--linen); display: grid; gap: 10px; }
+.secret { border-left: 3px solid var(--mustard); padding-left: 10px; font-style: italic; }
+.ref-sec { display: grid; gap: 5px; }
+.ref-sec + .ref-sec { margin-top: 14px; }
+.ref-sec h3 { font-size: 18px; color: var(--red); border-bottom: 1.5px solid var(--edge); padding-bottom: 3px; }
+.entry { border-left: 3px solid var(--edge); padding-left: 10px; }
+.entry + .entry { margin-top: 10px; }
+.entry.clue { border-left-color: var(--ok); }
+.empty { color: var(--ink-soft); font-style: italic; }
+.sep { border: 0; border-top: 1.5px solid var(--edge); margin: 12px 0; }
+
+.tipsy .charter, .tipsy .qa, .tipsy .ref-sec { filter: blur(.45px); }
+.drunk .charter, .drunk .qa, .drunk .ref-sec { filter: blur(.9px); }
+.tipsy .tabpanel { animation: sway 5s ease-in-out infinite; }
+.drunk .tabpanel { animation: sway 2.8s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(0) translateX(0); } 50% { transform: rotate(.5deg) translateX(3px); } }
+
+.tray { position: sticky; bottom: 0; z-index: 4; margin-inline: -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--linen); border-top: 2px solid var(--ink); box-shadow: 0 -6px 14px rgba(44, 42, 53, .12); display: grid; gap: 8px; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.chip { background: var(--parch); border: 1.5px dashed var(--edge); border-radius: 3px; padding: 4px 7px; font-size: 13px; line-height: 1.3; color: var(--ink-soft); min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 40px; }
+.chip.on { border: 1.5px solid var(--ink); color: var(--ink); background: #faeec6; }
+.chip small { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.tray .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tray .actions.one { grid-template-columns: 1fr; }
+.tray .btn { width: 100%; font-size: 17px; padding: 9px 6px; }
+.toast { background: var(--parch); border: 2px solid var(--ink); border-left: 7px solid var(--ok); border-radius: 4px; padding: 8px 11px; animation: rise .25s ease-out; }
+.toast.bad { border-left-color: var(--red); }
+.toast h3 { font-size: 17px; margin-bottom: 1px; }
+.toast p { font-size: 14.5px; }
+@keyframes rise { from { transform: translateY(8px); opacity: .5; } to { transform: none; opacity: 1; } }
+
+.veil { position: fixed; inset: 0; z-index: 10; background: rgba(44, 42, 53, .6); display: grid; place-items: end center; padding: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.veil .panel { width: 100%; max-width: 620px; animation: rise .25s ease-out; background: var(--parch); }
+.choices { display: grid; gap: 8px; margin-top: 12px; }
+.choice { font: inherit; text-align: left; cursor: pointer; padding: 11px 13px; border-radius: 4px; border: 2px solid var(--ink); background: var(--linen); color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.choice:hover { background: #faeec6; }
+.choice b { font-family: var(--f-display); font-weight: 400; font-size: 19px; display: block; }
+.choice span { font-size: 14px; color: var(--ink-soft); }
+
+/* Field */
+.fieldpanel { padding: 10px; }
+.cvwrap { position: relative; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; background: #3a3d33; }
+#cv { display: block; width: 100%; touch-action: none; }
+.cvhud { position: absolute; left: 6px; top: 6px; display: grid; gap: 4px; pointer-events: none; }
+.cvhud { grid-auto-flow: column; }
+.cvhud span { background: rgba(246, 239, 221, .88); border: 1.5px solid var(--ink); border-radius: 3px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.compass { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border-radius: 50%; background: rgba(246, 239, 221, .9); border: 1.5px solid var(--ink); display: grid; place-items: center; font-family: var(--f-display); font-size: 14px; line-height: 1; pointer-events: none; }
+.readout { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 10px 2px 8px; font-variant-numeric: tabular-nums; }
+.readout b { font-family: var(--f-display); font-weight: 400; font-size: 30px; color: var(--red); line-height: 1; }
+.controls { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.pad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 5px; }
+.pad .btn { padding: 0; font-size: 22px; display: grid; place-items: center; line-height: 1; }
+.pad .btn.stake { font-size: 12.5px; letter-spacing: 0; background: var(--mustard); color: var(--ink); }
+.side { display: grid; gap: 7px; min-width: 0; }
+.side .btn { width: 100%; font-size: 15px; padding: 9px 6px; }
+.route { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+
+.verdict { font-size: clamp(30px, 9vw, 44px); color: var(--red); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.facts span { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--parch); }
+.art { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto 10px; }
+.fate { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.fate + .fate { margin-top: 12px; }
+.fate .face { width: 56px; height: 56px; }
+.list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
+@media (max-width: 420px) {
+  body { font-size: 16px; }
+  .status { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .face { width: 64px; height: 64px; }
+  .face.big { width: 112px; height: 112px; }
+  .petitioner h2 { font-size: 23px; }
+  .panel { padding: 14px 13px; }
+  .fieldpanel { padding: 8px; }
+  .charter { font-size: 16.5px; }
+  .tab { font-size: 15px; padding-inline: 8px; }
+  .pad { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<button class="music off" id="music" aria-label="Музыка">♪</button>
+<div class="wrap" id="app"></div>
+<div id="layer"></div>
+
+<script>
+/* =========================================================
+   МУЗЫКА: процедурная, лад дорийский, волынка-бурдон + блок-флейта + лютня
+   ========================================================= */
+const Music = {
+  ctx: null, on: false, theme: "day", timer: null, next: 0, idx: 0, beat: 0, master: null, droneNodes: [],
+  themes: {
+    day: { bpm: 76, root: 50, mel: [
+      [62,1],[64,1],[65,1],[67,1],[69,2],[67,1],[65,1],[64,1],[62,1],[64,1],[65,1],[64,2],[62,2],
+      [62,1],[64,1],[65,1],[67,1],[69,1],[72,1],[71,1],[69,1],[67,1],[65,1],[64,1],[65,1],[62,4],
+      [69,1],[69,1],[72,1],[69,1],[67,2],[65,2],[67,1],[69,1],[67,1],[65,1],[64,2],[62,2],
+      [65,1],[67,1],[69,1],[67,1],[65,1],[64,1],[62,1],[60,1],[62,2],[0,2]] },
+    field: { bpm: 70, root: 45, mel: [
+      [57,2],[60,1],[62,1],[64,3],[62,1],[60,1],[62,1],[57,2],[0,2],
+      [64,1],[67,1],[69,2],[67,1],[64,1],[62,2],[60,1],[62,1],[64,1],[60,1],[57,4],
+      [69,2],[67,1],[64,1],[67,2],[64,1],[62,1],[60,2],[62,1],[60,1],[57,4],[0,2]] },
+    tavern: { bpm: 126, root: 43, drum: true, mel: [
+      [67,.5],[71,.5],[74,.5],[72,.5],[71,.5],[69,.5],[67,1],[69,.5],[71,.5],[72,1],[71,.5],[69,.5],[67,1.5],[0,.5],
+      [74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[72,.5],[74,1],[71,.5],[69,.5],[67,.5],[65,.5],[67,1.5],[0,.5],
+      [62,.5],[67,.5],[67,.5],[69,.5],[71,1],[72,.5],[71,.5],[69,.5],[67,.5],[69,1],[66,.5],[67,1.5],[0,.5]] }
+  },
+  freq: m => 440 * Math.pow(2, (m - 69) / 12),
+  init() {
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = .55;
+    const lp = this.ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3000;
+    this.master.connect(lp); lp.connect(this.ctx.destination);
+    return true;
+  },
+  start() {
+    if (!this.init()) return;
+    try { this.ctx.resume(); } catch (e) {}
+    this.on = true; this.restart(); this.ui();
+  },
+  stop() { this.on = false; clearInterval(this.timer); this.stopDrone(); this.ui(); },
+  toggle() { this.on ? this.stop() : this.start(); },
+  setTheme(t) { if (t === this.theme) return; this.theme = t; if (this.on) this.restart(); },
+  restart() {
+    clearInterval(this.timer); this.stopDrone(); this.startDrone();
+    this.idx = 0; this.beat = 0; this.next = this.ctx.currentTime + .15;
+    this.timer = setInterval(() => this.tick(), 90);
+  },
+  startDrone() {
+    const th = this.themes[this.theme], c = this.ctx;
+    const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(th.drum ? .035 : .05, c.currentTime + 1.5);
+    const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 520; f.connect(g); g.connect(this.master);
+    [th.root - 12, th.root - 5].forEach((m, i) => { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = this.freq(m); o.detune.value = i ? 4 : -3; o.connect(f); o.start(); this.droneNodes.push(o); });
+    this.droneNodes.push(g);
+  },
+  stopDrone() {
+    const c = this.ctx; if (!c) return;
+    this.droneNodes.forEach(n => { try { if (n.stop) n.stop(c.currentTime + .3); else n.gain.linearRampToValueAtTime(0, c.currentTime + .25); } catch (e) {} });
+    this.droneNodes = [];
+  },
+  tick() {
+    const c = this.ctx, th = this.themes[this.theme], spb = 60 / th.bpm;
+    while (this.next < c.currentTime + .4) {
+      const [m, b] = th.mel[this.idx % th.mel.length];
+      const dur = b * spb;
+      if (m) this.pipe(m, this.next, dur);
+      if (this.beat % 4 === 0) this.lute(th.root, this.next);
+      if (th.drum && Math.abs(this.beat - Math.round(this.beat)) < .01) this.drum(this.next, Math.round(this.beat) % 2 === 0);
+      this.beat += b; this.idx++; this.next += dur;
+    }
+  },
+  pipe(m, t, d) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain();
+    o.type = "triangle"; o.frequency.value = this.freq(m);
+    v.frequency.value = 5.2; vg.gain.value = this.freq(m) * .006; v.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.085, t + .03); g.gain.setValueAtTime(.075, t + Math.max(.05, d * .8)); g.gain.linearRampToValueAtTime(0, t + d * .98);
+    o.connect(g); g.connect(this.master); o.start(t); v.start(t); o.stop(t + d + .05); v.stop(t + d + .05);
+  },
+  lute(root, t) {
+    const c = this.ctx;
+    [0, 7, 12].forEach((iv, i) => {
+      const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.value = this.freq(root + iv); f.type = "lowpass"; f.frequency.value = 1400;
+      const s = t + i * .06; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.05, s + .005); g.gain.exponentialRampToValueAtTime(.0005, s + .9);
+      o.connect(f); f.connect(g); g.connect(this.master); o.start(s); o.stop(s + 1);
+    });
+  },
+  drum(t, accent) {
+    const c = this.ctx, len = .12, buf = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; f.type = "lowpass"; f.frequency.value = accent ? 500 : 900; g.gain.value = accent ? .35 : .15;
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t);
+  },
+  ui() { const b = document.getElementById("music"); if (b) { b.classList.toggle("on", this.on); b.classList.toggle("off", !this.on); b.setAttribute("aria-label", this.on ? "Выключить музыку" : "Включить музыку"); } }
+};
+
+/* =========================================================
+   ПОРТРЕТЫ в духе гобелена из Байё
+   ========================================================= */
+let faceSeq = 0;
+const FACES = {
+  edmund: { skin: "#e8c7a0", hair: "#5a3a25", style: "tonsure", tunic: "#6e4c33", trim: "#c4952c", brows: "calm", bg: "#d9c99f" },
+  edgytha: { skin: "#eccdab", veil: "#ddd6c6", veilTrim: "#3d5872", tunic: "#3d5872", trim: "#c4952c", female: true, brows: "sad", bg: "#c9cf9f" },
+  godwin: { skin: "#e6c29b", hair: "#8a5a2b", hood: "#6e4c33", beard: "moustache", tunic: "#77874f", trim: "#c4952c", brows: "calm", bg: "#e3b8a6" },
+  robert: { skin: "#e1bb92", hair: "#2a221f", style: "norman", tunic: "mail", trim: "#a4432c", brows: "stern", bg: "#e3b8a6" },
+  elfric: { skin: "#e4bf96", hair: "#d8b46a", style: "long", beard: "moustache", tunic: "#3d5872", trim: "#c4952c", brows: "stern", bg: "#c9cf9f" },
+  ulf: { skin: "#dfb68c", hair: "#c8a05a", style: "long", beard: "moustache", tunic: "#77874f", trim: "#a4432c", brows: "sad", bg: "#d9c99f" },
+  osgot: { skin: "#d9b088", hair: "#d2cbbd", style: "long", beard: "full", tunic: "#a4432c", trim: "#c4952c", old: true, brows: "calm", bg: "#bfcbd6" },
+  leofwine: { skin: "#dcb48b", hair: "#7a5230", style: "long", beard: "full", tunic: "#77874f", trim: "#a4432c", brows: "sad", bg: "#bfcbd6" }
+};
+function face(key, cls = "") {
+  const f = FACES[key]; const id = "f" + (++faceSeq);
+  const S = 'stroke="#2c2a35" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+  const brows = { calm: ["M39 38.5 L46 38.5", "M54 38.5 L61 38.5"], stern: ["M38.5 36.5 L46 40", "M54 40 L61.5 36.5"], sad: ["M39 39.5 L46 36.5", "M54 36.5 L61 39.5"] }[f.brows];
+  let back = "", front = "", hair = "";
+  if (f.female || f.hood) {
+    const col = f.female ? f.veil : f.hood;
+    back = `<path d="M24 74 C20 30 31 13 50 13 C69 13 80 30 76 74 Z" fill="${col}" ${S}/>`;
+    front = (f.female ? `<path d="M33 56 Q50 74 67 56 L67 67 Q50 79 33 67 Z" fill="${col}" ${S}/>` : "") +
+      `<path d="M32 36 Q50 24 68 36 L68 30 Q50 17 32 30 Z" fill="${col}" ${S}/>` +
+      `<path d="M33 33 Q50 22 67 33" fill="none" stroke="${f.female ? f.veilTrim : "#c4952c"}" stroke-width="2" stroke-dasharray="2 2"/>`;
+  } else if (f.style === "long") {
+    back = `<path d="M30 42 C27 17 73 17 70 42 L73 68 L62 61 L38 61 L27 68 Z" fill="${f.hair}" ${S}/>`;
+    hair = `<path d="M32 39 C30 17 70 17 68 39 C61 32 39 32 32 39 Z" fill="${f.hair}" ${S}/>`;
+  } else if (f.style === "norman") {
+    hair = `<path d="M34.5 34 C33 17 67 17 65.5 34 C58 29.5 42 29.5 34.5 34 Z" fill="${f.hair}" ${S}/>`;
+  } else if (f.style === "tonsure") {
+    hair = `<path d="M33 43 Q33 29 50 30 Q67 29 67 43" fill="none" stroke="${f.hair}" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M33 43 Q33 29 50 30 Q67 29 67 43" fill="none" stroke="#2c2a35" stroke-width="1.2" stroke-dasharray="1.5 2.5"/>`;
+  }
+  let beard = "";
+  if (f.beard === "moustache") beard = `<path d="M40 61 Q44 55 50 56.5 Q56 55 60 61 L58 63 Q54 58.5 50 59.5 Q46 58.5 42 63 Z" fill="${f.hair}" ${S} stroke-width="1.6"/>`;
+  if (f.beard === "full") beard = `<path d="M33 49 Q32 74 50 75 Q68 74 67 49 Q63 63 50 62 Q37 63 33 49 Z" fill="${f.hair}" ${S}/><path d="M43 58 Q50 55 57 58" fill="none" stroke="${f.hair}" stroke-width="3"/>`;
+  const tunicFill = f.tunic === "mail" ? `url(#${id}m)` : f.tunic;
+  const old = f.old ? `<path d="M36 46 l3 1.5 M64 46 l-3 1.5 M42 30 Q50 28 58 30" fill="none" stroke="#2c2a35" stroke-width="1.1"/>` : "";
+  const mouth = f.female ? `<path d="M45.5 59 Q50 61.5 54.5 59" fill="none" stroke="#a4432c" stroke-width="2.2" stroke-linecap="round"/>`
+    : f.beard === "full" ? "" : `<path d="M45 60 Q50 ${f.brows === "stern" ? 59 : 61.5} 55 60" fill="none" stroke="#2c2a35" stroke-width="1.8" stroke-linecap="round"/>`;
+  return `<svg class="face ${cls}" viewBox="0 0 100 100" role="img" aria-label="Портрет">
+    <defs><clipPath id="${id}c"><circle cx="50" cy="50" r="47"/></clipPath>
+      <pattern id="${id}m" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#8d97a3"/><circle cx="2.5" cy="2.5" r="1.6" fill="none" stroke="#2c2a35" stroke-width=".8"/></pattern></defs>
+    <g clip-path="url(#${id}c)">
+      <rect width="100" height="100" fill="${f.bg}"/>${back}
+      <path d="M13 102 C15 79 31 71 50 71 C69 71 85 79 87 102 Z" fill="${tunicFill}" ${S}/>
+      <path d="M36 74 Q50 84 64 74" fill="none" stroke="${f.trim}" stroke-width="5"/>
+      <path d="M36 74 Q50 84 64 74" fill="none" stroke="#2c2a35" stroke-width="1" stroke-dasharray="2 2"/>
+      <rect x="44" y="60" width="12" height="14" fill="${f.skin}" ${S} stroke-width="1.6"/>
+      <ellipse cx="50" cy="45" rx="${f.female ? 15.5 : 17}" ry="20.5" fill="${f.skin}" ${S}/>
+      ${hair}${beard}${front}${old}
+      <path d="${brows[0]}" stroke="#2c2a35" stroke-width="2" stroke-linecap="round"/>
+      <path d="${brows[1]}" stroke="#2c2a35" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="43" cy="44" rx="2" ry="2.4" fill="#2c2a35"/><ellipse cx="57" cy="44" rx="2" ry="2.4" fill="#2c2a35"/>
+      <path d="M50 45 L47.5 53.5 L51.5 53.5" fill="none" stroke="#2c2a35" stroke-width="1.6" stroke-linejoin="round"/>
+      ${mouth}
+      <circle cx="41" cy="51" r="3" fill="#c96a55" opacity=".25"/><circle cx="59" cy="51" r="3" fill="#c96a55" opacity=".25"/>
+    </g>
+    <circle cx="50" cy="50" r="47" fill="none" stroke="#2c2a35" stroke-width="3"/>
+    <circle cx="50" cy="50" r="43" fill="none" stroke="#2c2a35" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>
+  </svg>`;
+}
+
+/* =========================================================
+   ДАННЫЕ: ЧАСТЬ I — БУМАГИ
+   ========================================================= */
+const REF = [
+  { h: "Короли Англии", items: [
+    { id: "r-edward", t: "Эдуард Исповедник правил с 1042 года до своей смерти в январе 1066 года." },
+    { id: "r-harold", t: "Гарольд II, прежде эрл Уэссекса, правил с января по октябрь 1066 года. Пал при Гастингсе." },
+    { id: "r-william", t: "Вильгельм I коронован на Рождество 1066 года и правит поныне." }
+  ]},
+  { h: "Указы короля Вильгельма", items: [
+    { id: "r-rebels", t: "Земли всех, кто поднял оружие против короля в 1069 году, конфискованы короной навечно." },
+    { id: "r-grant-robert", t: "Робер де Борн получил земли Годвина в Эшдауне: три хайда пашни. Эшдаунский лес остаётся королевским." }
+  ]},
+  { h: "Печати и должности", items: [
+    { id: "r-seal-edward", t: "Печать короля Эдуарда: король на троне, зелёный воск." },
+    { id: "r-seal-william", t: "Печать короля Вильгельма: король на троне, на обороте всадник. Красный воск." },
+    { id: "r-froger", t: "Фроджер — шериф Беркшира с 1077 года. Его печать: всадник с копьём, красный воск." }
+  ]},
+  { h: "Люди и места графства", items: [
+    { id: "r-godwin", t: "Тэн Годвин из Эшдауна пал при Гастингсе в 1066 году. Его земли отошли короне." },
+    { id: "r-godric", t: "Годрик из Бэрроу, свободный держатель. Умер зимой 1084 года, сыновей не оставил." },
+    { id: "r-wallingford", t: "Уоллингфорд — королевский бург. Дворы (тофты) в нём держат от короля за денежную плату." }
+  ]},
+  { h: "Меры", items: [
+    { id: "r-hide", t: "1 хайд в этом графстве считается за 120 акров пашни." },
+    { id: "r-acre", t: "Мера сотни для обмера шагами: акр — полоса 40 на 20 шагов, то есть 800 квадратных шагов." }
+  ]}
+];
+
+const CASES = [
+  {
+    id: "c1", type: "paper", face: "edmund", faction: "church", factionName: "Церковь",
+    name: "Брат Эдмунд", role: "келарь аббатства Абингдон",
+    claim: "«Мельница на реке Окк и заливной луг при ней принадлежат аббатству по дарению короля Эдуарда»",
+    docTitle: "Дарственная грамота",
+    doc: [
+      { id: "c1-d-1", t: "Во имя Святой и Нераздельной Троицы. Я, Эдуард, милостью Божьей король англов," },
+      { id: "c1-d-2", t: "дарую аббатству Святой Марии в Абингдоне мельницу на реке Окк и заливной луг при ней на вечные времена." },
+      { id: "c1-d-3", t: "Писано в лето Господне 1068-е, в день святого Михаила." },
+      { id: "c1-d-4", t: "Свидетели: архиепископ Стиганд, эрл Гарольд, аббат Ордрик." }
+    ],
+    seal: { cls: "green", id: "c1-d-5", t: "Печать: король на троне, зелёный воск." },
+    testimony: [
+      { q: "Откуда у вас эта грамота?", id: "c1-t-1", t: "Она хранилась в нашей ризнице с того дня, как король скрепил её своей рукой." },
+      { q: "Давно ли монастырь владеет мельницей?", id: "c1-t-2", t: "Двадцать лет, не меньше. Спросите любого мельника на Окке." },
+      { q: "Что-нибудь ещё?", id: "c1-t-3", t: "Отец аббат велел передать: монастырь помнит своих друзей в молитвах. И не только в молитвах." }
+    ],
+    drink: { what: "мёда", line: "Келарь достаёт из рукава флягу монастырского мёда. «Для беседы, писарь. Брат-пасечник старался».",
+      secret: { id: "c1-s", t: "Между нами: грамоту переписывали в скриптории прошлой зимой. Старая истлела, а слова брат Ансельм помнил." } },
+    pairs: [
+      { a: "c1-d-3", b: "r-edward", why: "Король Эдуард умер в январе 1066 года. Подписать грамоту в 1068-м он не мог." },
+      { a: "c1-d-3", b: "c1-t-1", why: "Келарь клянётся, что король скрепил грамоту лично, но в 1068 году Эдуарда уже не было в живых." },
+      { a: "c1-d-4", b: "r-harold", why: "Эрл Гарольд пал при Гастингсе в 1066 году и не мог свидетельствовать в 1068-м." },
+      { a: "c1-s", b: "c1-t-1", why: "Келарь проговорился: грамоту переписали прошлой зимой, а не хранили с королевских времён." }
+    ],
+    decisions: [
+      { id: "accept", label: "Записать мельницу за аббатством", sub: "Церковь будет довольна", correct: false, fx: { church: 2, crown: 2 },
+        outcome: "Через полгода королевский проверяющий сличил даты, и в графстве заговорили о подложных монастырских грамотах. Ваше имя стоит под записью." },
+      { id: "reject", label: "Отказать: грамота подложная", sub: "Мельница отойдёт короне", correct: true, fx: { church: -2, villages: 1 },
+        outcome: "Мельница отошла короне, и помол для деревни подешевел. Аббат перестал здороваться с вами на мессе." }
+    ]
+  },
+  {
+    id: "c2", type: "paper", face: "edgytha", faction: "villages", factionName: "Деревня",
+    name: "Эдгита", role: "вдова Годрика из Бэрроу",
+    claim: "«Два хайда пашни у Бэрроу. Муж держал их от короля Эдуарда, теперь держу я»",
+    docTitle: "Подтвердительная грамота",
+    doc: [
+      { id: "c2-d-1", t: "Я, Эдуард, король англов, приветствую всех моих тэнов в Беркшире и объявляю," },
+      { id: "c2-d-2", t: "что подтверждаю за Годриком, моим человеком, два хайда земли у Бэрроу со всеми угодьями, лугом и выпасом." },
+      { id: "c2-d-3", t: "Писано в Вестминстере, в лето Господне 1052-е." }
+    ],
+    seal: { cls: "green", id: "c2-d-4", t: "Печать: король на троне, зелёный воск." },
+    testimony: [
+      { q: "Когда умер ваш муж?", id: "c2-t-1", t: "Позапрошлой зимой, в 1084-м. Сыновей Бог нам не дал, только дочь." },
+      { q: "Велик ли надел?", id: "c2-t-2", t: "Двести сорок акров, ни пядью больше. Межи мы обходили каждую весну." },
+      { q: "Кто-то оспаривает вашу землю?", id: "c2-t-3", t: "Нормандец из соседнего манора уже ставит своих людей на наше поле. Говорит, вдове земля ни к чему." }
+    ],
+    drink: { what: "эля", line: "Эдгита ставит на стол кувшин: «Сама варила. Больше мне угостить нечем».",
+      secret: { id: "c2-s", t: "Нормандец предлагал мне серебро за поле. Я отказала. Годрик бы не простил." } },
+    pairs: [],
+    decisions: [
+      { id: "accept", label: "Записать два хайда за вдовой", sub: "Грамота выглядит подлинной", correct: true, fx: { villages: 2, barons: -1 },
+        outcome: "Эдгита сохранила землю и выдала дочь за сына мельника. Сосед-нормандец затаил обиду, но против записи в Книге не пошёл." },
+      { id: "reject", label: "Отказать вдове", sub: "Земля отойдёт соседнему манору", correct: false, fx: { villages: -2, barons: 1, crown: 1 },
+        outcome: "Нормандец забрал поле. Эдгита с дочерью ушли к родне в Уоллингфорд. Деревня запомнила, кто написал отказ." }
+    ]
+  },
+  {
+    id: "c5", type: "paper", face: "godwin", faction: "town", factionName: "Город",
+    name: "Годвин", role: "торговец шерстью из Уоллингфорда",
+    claim: "«Двор у Северных ворот Уоллингфорда. Держу от короля, плачу исправно. Запишите, и я поеду»",
+    docTitle: "Грамота шерифа",
+    doc: [
+      { id: "c5-d-1", t: "Я, Фроджер, шериф Беркшира, свидетельствую," },
+      { id: "c5-d-2", t: "что тофт у Северных ворот бурга Уоллингфорд держит Годвин, торговец шерстью," },
+      { id: "c5-d-3", t: "платя королю двенадцать пенсов в год на Михайлов день." },
+      { id: "c5-d-4", t: "Писано в Уоллингфорде, в лето Господне 1079-е." }
+    ],
+    seal: { cls: "red", id: "c5-d-5", t: "Печать шерифа: всадник с копьём, красный воск." },
+    testimony: [
+      { q: "Давно ли вы держите двор?", id: "c5-t-1", t: "Двор достался мне от отца, а ему от деда. Плату вношу исправно." },
+      { q: "Сколько вы платите?", id: "c5-t-2", t: "Двенадцать пенсов, на Михайлов день. Можете спросить у сборщика." },
+      { q: "Что-то ещё?", id: "c5-t-3", t: "Я человек занятой, писарь. Вот три шиллинга, чтобы дело шло побыстрее." }
+    ],
+    bribe: { amount: 3, by: "c5-t-3", inspector: true },
+    drink: { what: "рейнского", line: "Годвин достаёт флягу: «Рейнское, из Кёльна. Привёз с последним обозом шерсти».",
+      secret: { id: "c5-s", t: "Говорят, в графство приехал королевский проверяющий. Ходит под чужим именем. Вы бы поостереглись, писарь." } },
+    pairs: [],
+    decisions: [
+      { id: "accept", label: "Записать двор за Годвином", sub: "Грамота в порядке", correct: true, fx: {},
+        outcome: "Двор у Северных ворот записан за Годвином. Позже выяснилось, что дело было с секретом." },
+      { id: "reject", label: "Отказать Годвину", sub: "Что-то в нём подозрительно", correct: false, fx: { crown: 1 },
+        outcome: "Годвин пожал плечами и уехал. Отказ без причины комиссары сочли небрежностью." }
+    ]
+  },
+  {
+    id: "c3", type: "paper", face: "robert", faction: "barons", factionName: "Бароны",
+    name: "Сэр Робер де Борн", role: "нормандский рыцарь, держатель Эшдауна",
+    claim: "«Пять хайдов в Эшдауне, с лесом до ручья. Всё, что держал Годвин, теперь моё»",
+    docTitle: "Королевский указ",
+    doc: [
+      { id: "c3-d-1", t: "Вильгельм, король англов, шерифу Беркшира и всем верным своим, привет." },
+      { id: "c3-d-2", t: "Знайте, что я дал Роберу де Борну земли Годвина в Эшдауне:" },
+      { id: "c3-d-3", t: "три хайда пашни, как держал их Годвин в день, когда король Эдуард был жив и мёртв." },
+      { id: "c3-d-4", t: "Дано в Винчестере, в лето Господне 1070-е." }
+    ],
+    seal: { cls: "red", id: "c3-d-5", t: "Печать: король на троне, на обороте всадник. Красный воск." },
+    testimony: [
+      { q: "Что вы просите записать?", id: "c3-t-1", t: "Пять хайдов в Эшдауне, с лесом до самого ручья." },
+      { q: "Почему лес?", id: "c3-t-2", t: "Лес всегда был частью манора. Годвин охотился там ещё при короле Эдуарде." },
+      { q: "Вы понимаете, что запись будет проверена?", id: "c3-t-3", t: "Мой кошель тяжёл, писарь. Десять шиллингов облегчат тебе работу." }
+    ],
+    bribe: { amount: 10, by: "c3-t-3" },
+    drink: { what: "вина", line: "Рыцарь велит оруженосцу налить вам гасконского вина. «Пей, сакс. Такого ты не пробовал».",
+      secret: { id: "c3-s", t: "Ручей? Это мои люди прошлой весной прокопали канаву, чтобы лес оказался по нашу сторону. Ха!" } },
+    pairs: [
+      { a: "c3-t-1", b: "c3-d-3", why: "Указ короля даёт три хайда, а рыцарь просит записать пять." },
+      { a: "c3-t-2", b: "r-grant-robert", why: "По условиям пожалования Эшдаунский лес остаётся королевским." },
+      { a: "c3-t-1", b: "r-grant-robert", why: "В списке пожалований за Робером значатся только три хайда пашни, без леса." },
+      { a: "c3-s", b: "c3-t-2", why: "Рыцарь сам проболтался: граница по ручью появилась прошлой весной, лес никогда не был частью манора." }
+    ],
+    decisions: [
+      { id: "five", label: "Записать пять хайдов с лесом", sub: "Как просит рыцарь", correct: false, fx: { barons: 3, crown: 3, villages: -1 },
+        outcome: "Рыцарь огородил королевский лес, и деревенских стали вешать за хворост." },
+      { id: "three", label: "Записать три хайда, лес оставить короне", sub: "Строго по указу", correct: true, fx: { barons: -1, villages: 1 },
+        outcome: "Робер получил ровно то, что дал ему король. Уезжая, он бросил, что у писарей тоже бывают долгие дороги домой." },
+      { id: "none", label: "Отказать полностью", sub: "Ничего не записывать за рыцарем", correct: false, fx: { barons: -3, crown: 2 },
+        outcome: "Указ короля был подлинным. Робер пожаловался шерифу, и вам пришлось объяснять, почему писарь отменяет королевские пожалования." }
+    ]
+  },
+  {
+    id: "c4", type: "paper", face: "elfric", faction: "villages", factionName: "Саксы",
+    name: "Эльфрик, сын Леофрика", role: "вернулся из Дании",
+    claim: "«Отцовские три хайда в Хендреде. Нормандец держит их не по праву»",
+    docTitle: "Грамота короля Эдуарда",
+    doc: [
+      { id: "c4-d-1", t: "Я, Эдуард, король англов, объявляю тэнам Беркшира," },
+      { id: "c4-d-2", t: "что дал Леофрику, моему тэну, три хайда в Хендреде с лесом и лугом." },
+      { id: "c4-d-3", t: "Писано в Глостере, в лето Господне 1061-е." }
+    ],
+    seal: { cls: "green", id: "c4-d-4", t: "Печать: король на троне, зелёный воск." },
+    testimony: [
+      { q: "Где ваш отец?", id: "c4-t-1", t: "Отец держал Хендред до конца. Он умер в Дании, в изгнании." },
+      { q: "Почему изгнание?", id: "c4-t-2", t: "В 1069-м отец встал под знамёна датчан у Йорка. За правду встал." },
+      { q: "С чем вы пришли?", id: "c4-t-3", t: "Я пришёл с миром и один, как велит закон." }
+    ],
+    drink: { what: "датского мёда из рога", line: "Эльфрик протягивает рог: «Датский мёд. Последнее, что осталось от отца».",
+      secret: { id: "c4-s", t: "Я вернулся не один. В Хендредском лесу меня ждут двадцать человек с топорами. Если писарь откажет, возьмём своё сами." } },
+    pairs: [
+      { a: "c4-t-2", b: "r-rebels", why: "Леофрик поднял оружие против короля в 1069 году. Земли мятежников конфискованы навечно." },
+      { a: "c4-s", b: "c4-t-3", why: "Эльфрик клялся, что пришёл один, а в лесу его ждут вооружённые люди." }
+    ],
+    decisions: [
+      { id: "reject", label: "Отказать: земли мятежника конфискованы", sub: "По указу короля", correct: true, fx: { villages: -1, crown: -1 },
+        outcome: "Эльфрик ушёл, не сказав ни слова." },
+      { id: "grant", label: "Записать Хендред за Эльфриком", sub: "Вернуть сыну отцовское", correct: false, fx: { villages: 2, barons: -2, crown: 3 },
+        outcome: "Эльфрик поцеловал вам руку. Нормандский держатель Хендреда поскакал к шерифу." }
+    ]
+  },
+
+  /* =========================================================
+     ЧАСТЬ II — МЕЖА
+     ========================================================= */
+  {
+    id: "f1", type: "field", mode: "loop", face: "ulf", faction: "villages", factionName: "Деревня",
+    name: "Ульф, сын Тостига", role: "саксонский земледелец из Комптона",
+    claim: "«Сосед-нормандец сдвинул межевой камень и отрезал мне полполя. Пройдите межу по грамоте, сами увидите»",
+    docTitle: "Грамота Ульфа, 1058 год",
+    route: [
+      "От старого дуба с зарубками 40 шагов на восток до межевого камня.",
+      "От камня 30 шагов на север до ручья.",
+      "Вдоль ручья 40 шагов на запад до каменного креста.",
+      "От креста назад к дубу."
+    ],
+    testimony: [
+      { q: "Где стоял камень раньше?", t: "Ровно в сорока шагах от дуба. Так отец мерил, и дед тоже." },
+      { q: "Когда его сдвинули?", t: "Неделю назад ночью скрипела телега. Утром камень стоял на новом месте." },
+      { q: "А что говорит сосед?", t: "Гуго, управляющий манора, говорит: камень стоит где стоял всегда, а саксы считать не умеют." }
+    ],
+    drink: { what: "кислого эля", line: "Ульф протягивает глиняную бутыль: «Эль кислый, но другого нет».",
+      secret: { t: "Я видел, как сыновья Гуго копали у камня. Но кто поверит саксу против нормандца?" } },
+    decisions: [
+      { id: "restore", label: "Вернуть межу по грамоте", sub: "Камень на 40 шагов от дуба", correct: true, fx: { villages: 2, barons: -2 },
+        outcome: "Камень вернули на старое место всей деревней, с песней. Гуго теперь проезжает мимо вашего дома нарочно медленно." },
+      { id: "keep", label: "Оставить камень, где стоит", sub: "Межа по нынешнему камню", correct: false, fx: { villages: -2, barons: 2, crown: 1 },
+        outcome: "Ульф лишился трети поля и осенью ушёл батрачить в манор, к тому же Гуго. Деревня говорит, что писарь продался." }
+    ]
+  },
+  {
+    id: "f2", type: "field", mode: "loop", face: "osgot", faction: "villages", factionName: "Деревня",
+    name: "Осгот", role: "староста деревни Лэмборн",
+    claim: "«Общинное поле Лэмборна — два акра, не больше. Так и запишите, господин писарь»",
+    docTitle: "Запись сотни, 1066 год",
+    route: [
+      "От общинного колодца на север до межевой канавы.",
+      "Вдоль канавы на восток до старой яблони.",
+      "От яблони на юг до дороги.",
+      "По дороге назад к колодцу."
+    ],
+    routeNote: "Шагов в записи нет. Измерьте поле сами. Акр — 40 на 20 шагов, 800 квадратных шагов.",
+    testimony: [
+      { q: "Почему два акра?", t: "Земля скудная, половина в камнях. Прошлый писарь записал два акра, и король был доволен." },
+      { q: "Мерили ли вы поле?", t: "Да кто ж его мерит, господин. До яблони и мерили. Поле как поле." },
+      { q: "Сколько дворов кормит поле?", t: "Девять дворов. И вдова Эльфгифу с тремя малыми." }
+    ],
+    drink: { what: "эля", line: "Осгот наливает эль из общинного котла: «За здоровье короля, господин писарь. И за ваше».",
+      secret: { t: "Мерили, конечно. Три акра там, если до старой яблони. Мы прежнему писарю молодую показали. Запишешь три — зимой детям есть будет нечего." } },
+    decisions: [
+      { id: "three", label: "Записать три акра", sub: "Как показал обмер", correct: true, fx: { villages: -2, crown: -1 },
+        outcome: "Налог Лэмборна вырос. Зимой вдова Эльфгифу просила хлеба у монастыря. Корона довольна точностью ваших записей." },
+      { id: "two", label: "Записать два акра, как просит староста", sub: "Пожалеть деревню", correct: false, fx: { villages: 2, crown: 2 },
+        outcome: "Деревня пережила зиму. Но если проверяющий когда-нибудь пройдёт это поле шагами, он насчитает три акра." }
+    ]
+  },
+  {
+    id: "f3", type: "field", mode: "line", face: "leofwine", faction: "villages", factionName: "Деревня",
+    name: "Леофвине", role: "староста деревни Эшдаун",
+    claim: "«Люди Робера де Борна вбили колья ниже гребня, на нашем пастбище. Пройдите межу по грамоте»",
+    docTitle: "Грамота короля Эдуарда Эшдауну, 1060 год",
+    route: [
+      "От одинокой сосны межа идёт по гребню Белого холма шестьдесят шагов на восток до трёх курганов.",
+      "Что к югу от гребня — пастбище деревни, что к северу — лес."
+    ],
+    routeNote: "Гребень — самая высокая линия холма. Следите за высотой на экране. Поставьте вешки по пути и у курганов, затем завершите обмер.",
+    testimony: [
+      { q: "Где колья Робера?", t: "Ниже гребня, на нашей стороне. Отрезают лучшее пастбище." },
+      { q: "Как найти гребень?", t: "Гребень — макушка холма. С него видно обе долины, господин." },
+      { q: "Что говорит Робер?", tf: () => S.flags.c3 === "five" ? "После вашей прошлой записи он совсем осмелел. Говорит: «Писарь мне и лес записал, запишет и луг»." : "Говорит, что гребень там, где он скажет." }
+    ],
+    drink: { what: "медовухи", line: "Леофвине наливает медовуху: «Своя, с вересковым мёдом».",
+      secret: { t: "Кольев было больше. Ночью мы вырвали три, и теперь Робер грозится нас повесить." } },
+    decisions: [
+      { id: "ridge", label: "Межа по гребню, колья вырвать", sub: "По грамоте короля Эдуарда", correct: true, fx: { villages: 2, barons: -2 },
+        outcome: "Пастбище осталось за Эшдауном. Колья Робера пошли на дрова." },
+      { id: "stakes", label: "Межа по кольям Робера", sub: "Не ссориться с рыцарем", correct: false, fx: { villages: -3, barons: 2, crown: 1 },
+        outcome: "Эшдаун потерял лучший луг. Овец стало вдвое меньше." }
+    ]
+  }
+];
+
+/* =========================================================
+   МИРЫ ДЛЯ ОБМЕРА: рельеф, ориентиры, обманки
+   ========================================================= */
+const MAXL = 7;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function makeNoise(seed, W, H, cell) {
+  const r = rng(seed), gw = Math.ceil(W / cell) + 2, gh = Math.ceil(H / cell) + 2, g = [];
+  for (let i = 0; i < gw * gh; i++) g.push(r());
+  return (x, y) => {
+    const fx = x / cell, fy = y / cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), v = (a, b) => g[b * gw + a];
+    const a = v(ix, iy) + (v(ix + 1, iy) - v(ix, iy)) * sx, b = v(ix, iy + 1) + (v(ix + 1, iy + 1) - v(ix, iy + 1)) * sx;
+    return a + (b - a) * sy;
+  };
+}
+const gauss = (x, y, cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r));
+const LOOKS = {
+  rock: ["Валун", "Простой валун, мох да лишайник. Не межевой."],
+  bush: ["Терновник", "Колючий терновник."],
+  tree: ["Ясень", "Обычное дерево."],
+  pine: ["Сосна", "Сосна среди других сосен."],
+  sheep: ["Овца", "Овца. Смотрит на вас с подозрением."],
+  hedge: ["Живая изгородь", "Изгородь манора, боярышник и терн."],
+  house: ["Хижина", "Плетёная хижина под соломой. Пахнет дымом."],
+  barn: ["Амбар", "Амбар манора. Возле него следы тяжёлой телеги."],
+  mill: ["Мельница", "Водяная мельница. Колесо скрипит."],
+  oakx: ["Дуб", "Старый дуб, но без межевых зарубок. Не тот."]
+};
+
+function buildWorld(c) {
+  const W = 34, H = 30, n = makeNoise(c.id.charCodeAt(1) * 977 + 13, W, H, 6);
+  const L = new Uint8Array(W * H), T = new Array(W * H).fill("g");
+  const objs = []; const R = rng(c.id.charCodeAt(1) * 31 + 7);
+  const add = (k, x, y, extra = {}) => objs.push(Object.assign({ k, x, y }, extra));
+  const occupied = new Set();
+  const free = (x, y) => !occupied.has(x + "," + y);
+  const scatter = (k, count, x0, y0, x1, y1, avoid) => {
+    let tries = 0;
+    while (count > 0 && tries++ < 600) {
+      const x = Math.floor(x0 + R() * (x1 - x0)), y = Math.floor(y0 + R() * (y1 - y0));
+      if (!free(x, y) || (avoid && avoid(x, y)) || T[y * W + x] === "water" || T[y * W + x] === "road") continue;
+      occupied.add(x + "," + y); add(k, x + (R() - .5) * .3, y + (R() - .5) * .3); count--;
+    }
+  };
+  let hf, paint = () => null, start, end, robertY;
+  if (c.id === "f1") {
+    hf = (x, y) => 1 + n(x, y) * 1.4 + 2.6 * gauss(x, y, 12, 13, 1.7) + 4.6 * gauss(x, y, 27, 5, 4.2) + 2.4 * gauss(x, y, 29, 23, 3) + 1.8 * gauss(x, y, 3, 24, 3);
+    paint = (x, y) => (y === 9 || (y === 8 && (x < 4 || x > 22))) ? "water" : null;
+    start = [8, 16];
+  } else if (c.id === "f2") {
+    hf = (x, y) => 1 + n(x, y) * 1.2 + 2.8 * Math.exp(-((x - 11) ** 2) / 4) * Math.exp(-((y - 14) ** 2) / 26) + 5 * gauss(x, y, 27, 25, 4) + 3 * gauss(x, y, 28, 5, 3.5);
+    paint = (x, y) => {
+      if (y === 19) return "road";
+      if (y === 9 && x >= 2 && x <= 30) return "ditch";
+      if (x >= 7 && x <= 13 && y >= 11 && y <= 17) return "plough";
+      if (x >= 14 && x <= 17 && y >= 11 && y <= 17) return "stony";
+      return null;
+    };
+    start = [6, 18];
+  } else {
+    robertY = S.flags.c3 === "five" ? 16 : 15;
+    const taper = x => Math.max(0, Math.min(1, (x - 1) / 4, (27 - x) / 4));
+    hf = (x, y) => 1 + n(x, y) * .5 + 5.2 * Math.exp(-((y - 12) ** 2) / (2 * 2.7 ** 2)) * taper(x);
+    paint = (x, y) => (y === 26 && x > 2) ? "water" : null;
+    start = [6, 12]; end = [18, 12];
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; const p = paint(x, y); if (p) T[i] = p;
+    L[i] = T[i] === "water" ? 0 : Math.max(0, Math.min(MAXL, Math.round(hf(x, y))));
+  }
+  /* сглаживание: никаких обрывов выше одной ступени */
+  for (let pass = 0; pass < 8; pass++) {
+    let ch = false;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) return;
+        const j = yy * W + xx; if (L[i] > L[j] + 1) { L[i] = L[j] + 1; ch = true; }
+      });
+    }
+    if (!ch) break;
+  }
+  const mark = (x, y) => occupied.add(x + "," + y);
+
+  if (c.id === "f1") {
+    add("oak", 8, 16, { name: "Старый дуб", look: "Старый дуб. Кора исчерчена зарубками прежних межевиков: это он." }); mark(8, 16);
+    add("bstone", 14, 16, { name: "Межевой камень", look: "Межевой камень. Дёрн вокруг срезан, земля свежая: камень двигали недавно.", clue: true }); mark(14, 16);
+    add("pit", 16, 16, { name: "Ямка", look: "В траве ямка с примятыми краями, как раз под большой камень. Рядом след тележного колеса.", clue: true }); mark(16, 16);
+    add("cross", 8, 10, { name: "Каменный крест", look: "Каменный крест у ручья, мох по пояс." }); mark(8, 10);
+    [[4, 13], [22, 18], [11, 20]].forEach(([x, y]) => { add("oak", x, y, { name: "Дуб", look: LOOKS.oakx[1] }); mark(x, y); });
+    [[11, 17], [18, 14], [12, 10.4], [19, 18], [5, 15], [15, 12], [21, 11], [17, 17.3], [13, 15]].forEach(([x, y]) => { add("rock", x, y); mark(Math.round(x), Math.round(y)); });
+    add("bstone2", 20, 21, { name: "Камень", look: "Высокий камень, похож на межевой, но врос в землю по пояс. Его не двигали веками." }); mark(20, 21);
+    for (let y = 12; y <= 21; y++) if (y !== 16) { add("hedge", 20, y); mark(20, y); }
+    add("barn", 25, 15); mark(25, 15); add("house", 26, 18); mark(26, 18);
+    scatter("sheep", 5, 21, 11, 30, 21); scatter("tree", 18, 22, 1, 33, 9); scatter("bush", 26, 1, 10, 33, 28);
+    scatter("tree", 8, 0, 20, 10, 29);
+  } else if (c.id === "f2") {
+    add("well", 6, 18, { name: "Общинный колодец", look: "Общинный колодец. Сруб почернел от времени. Отсюда начинается запись." }); mark(6, 18);
+    add("well", 11, 18, { name: "Колодец мельника", look: "Колодец мельника. Не общинный." }); mark(11, 18);
+    add("apple", 18, 10, { name: "Старая яблоня", look: "Старая яблоня, ей лет сто. Ветки подпёрты кольями. В записи 1066 года сказано про старую." }); mark(18, 10);
+    add("appleY", 14, 10, { name: "Молодая яблоня", look: "Молодая яблоня, посажена лет пять назад. Её не было в 1066 году.", clue: true }); mark(14, 10);
+    add("mill", 13, 21); mark(13, 21);
+    [[2, 15], [3, 17], [1, 13], [3, 21], [2, 23]].forEach(([x, y]) => { add("house", x, y); mark(x, y); });
+    scatter("rock", 16, 14, 11, 18, 18); scatter("rock", 8, 7, 11, 14, 18);
+    scatter("tree", 14, 20, 0, 33, 9); scatter("bush", 24, 0, 0, 33, 29, (x, y) => x >= 6 && x <= 18 && y >= 10 && y <= 18);
+    scatter("sheep", 4, 20, 21, 32, 28);
+    add("apple", 24, 14, { name: "Яблоня", look: "Яблоня в чужом саду, за полем. Не на канаве." }); mark(24, 14);
+  } else {
+    add("pine1", 6, 12, { name: "Одинокая сосна", look: "Одинокая сосна на краю гребня. Отсюда начинается межа." }); mark(6, 12);
+    add("barrows3", 18, 12, { name: "Три кургана", look: "Три древних кургана в ряд. Конец межи по грамоте." }); mark(18, 12);
+    add("barrows2", 12, 17, { name: "Два кургана", look: "Два кургана на склоне. В грамоте сказано про три." }); mark(12, 17);
+    for (let x = 6; x <= 19; x += 2) { add("rstake", x, robertY, { name: "Кол Робера", look: "Свежий кол с красной тряпкой — метка людей Робера. Стоит ниже гребня, на деревенском склоне.", clue: true }); mark(x, robertY); }
+    for (let x = 22; x <= 28; x++) for (let y = 6; y <= 11; y++) if (R() < .55) { add("pine", x + (R() - .5) * .4, y + (R() - .5) * .4); mark(x, y); }
+    scatter("tree", 46, 0, 0, 33, 8);
+    scatter("rock", 14, 3, 9, 22, 16); scatter("sheep", 8, 3, 15, 24, 24); scatter("bush", 16, 0, 14, 33, 25);
+    [[9, 23], [12, 24], [15, 23], [18, 24]].forEach(([x, y]) => { add("house", x, y); mark(x, y); });
+  }
+  const byRow = Array.from({ length: H }, () => []);
+  objs.forEach((o, i) => { o.i = i; const ry = Math.max(0, Math.min(H - 1, Math.round(o.y))); byRow[ry].push(o); });
+  byRow.forEach(r => r.sort((a, b) => a.y - b.y));
+  return { W, H, L, T, objs, byRow, start, end, robertY };
+}
+
+/* =========================================================
+   СОСТОЯНИЕ
+   ========================================================= */
+const PAPER_N = 5, FIELD_N = 3;
+let S, WORLD = null;
+function fresh() {
+  return { screen: "intro", ci: 0, tab: "doc", sel: [], found: {}, mistakes: 0,
+    stats: { silver: 4, church: 0, barons: 0, villages: 0, crown: 0 },
+    hmel: 0, drinks: 0, drank: {}, bribe: {}, log: [], toast: null, modal: false, field: null, tavern: null,
+    flags: {}, reveal: null, extra: [] };
+}
+S = fresh();
+
+const app = document.getElementById("app");
+const layer = document.getElementById("layer");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cur = () => CASES[S.ci];
+const signed = n => (n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0");
+const cls = n => (n > 0 ? "pos" : n < 0 ? "neg" : "");
+function fmt(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
+function clampCrown() { S.stats.crown = Math.max(0, Math.min(10, S.stats.crown)); }
+function addFound(c, text, clue = true) {
+  const list = S.found[c.id] = S.found[c.id] || [];
+  if (list.some(x => x.t === text)) return false;
+  list.push({ t: text, clue }); return true;
+}
+function fragText(id) {
+  for (const sec of REF) for (const it of sec.items) if (it.id === id) return it.t;
+  for (const c of CASES) {
+    if (c.type !== "paper") continue;
+    for (const d of c.doc) if (d.id === id) return d.t;
+    if (c.seal.id === id) return c.seal.t;
+    for (const t of c.testimony) if (t.id === id) return t.t;
+    if (c.drink && c.drink.secret.id === id) return c.drink.secret.t;
+  }
+  return "";
+}
+const fragSource = id => id.startsWith("r-") ? "Справочник" : (id.includes("-t-") || id.endsWith("-s")) ? "Показания" : "Грамота";
+const frag = id => `<span class="frag${S.sel.includes(id) ? " sel" : ""}" role="button" tabindex="0" data-frag="${id}">${esc(fragText(id))}</span>`;
+
+/* =========================================================
+   ЭКРАНЫ
+   ========================================================= */
+function render() {
+  const v = { intro, arrive, paper, tavern, part2, field, end }[S.screen];
+  app.className = "wrap" + (S.hmel >= 3 ? " drunk" : S.hmel >= 2 ? " tipsy" : "");
+  app.innerHTML = v();
+  renderLayer();
+  if (S.screen === "field" && S.tab === "map") { drawField(); updateHud(); }
+  Music.setTheme(S.screen === "tavern" ? "tavern" : (S.screen === "field" || S.screen === "part2") ? "field" : "day");
+}
+
+function intro() {
+  return `
+  <div class="band" aria-hidden="true"></div>
+  <header class="title">
+    <div class="eyebrow">Беркшир · лето Господне 1086-е</div>
+    <h1>Межевой <span>писарь</span></h1>
+    <p>Перепись земель по велению короля Вильгельма</p>
+  </header>
+  <section class="panel parch">
+    <p class="lede">Король повелел описать каждый хайд, каждую мельницу и каждый луг в Англии: кто держал землю при короле Эдуарде и кто держит её теперь. Вы писарь королевских комиссаров. То, что вы запишете, станет законом.</p>
+    <div class="cast" aria-hidden="true">${["edmund", "edgytha", "godwin", "robert", "elfric", "ulf", "osgot", "leofwine"].map(k => face(k)).join("")}</div>
+  </section>
+  <section class="panel">
+    <h2 style="font-size:22px">Два дня службы</h2>
+    <ul class="how">
+      <li><b>I</b><span><strong>Бумаги.</strong> Пятеро просителей. Найдите две фразы, которые перечат друг другу, и сопоставьте их.</span></li>
+      <li><b>II</b><span><strong>Межа.</strong> Три поля с холмами, ручьями и обманками. Идите, считайте шаги, ставьте вешки. Видно только то, что рядом. С холма видно дальше.</span></li>
+      <li><b>⚱</b><span><strong>Хмель.</strong> Выпивка развязывает языки, но буквы плывут, ноги идут вкривь, а взгляд короче.</span></li>
+    </ul>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="start">Открыть присутствие</button><button class="btn ghost" data-act="skip2">Сразу к меже</button></div>
+    <p class="hint" style="margin:10px 0 0">Музыка включится с первым нажатием. Кнопка ♪ в углу выключает её.</p>
+  </section>
+  <div class="band" aria-hidden="true"></div>`;
+}
+
+function statusBar() {
+  const s = S.stats, paper = S.ci < PAPER_N;
+  const part = paper ? "День первый · бумаги" : "День второй · межа";
+  const n = paper ? `Проситель ${S.ci + 1} из ${PAPER_N}` : `Поле ${S.ci - PAPER_N + 1} из ${FIELD_N}`;
+  return `
+  <div class="top"><span class="eyebrow">${part}</span><span class="eyebrow">${S.screen === "tavern" || S.screen === "part2" ? "" : n}</span></div>
+  <div class="status" aria-label="Состояние писаря">
+    <div class="stat"><span>Серебро</span><b>${s.silver}<small style="font-size:12px"> ш.</small></b></div>
+    <div class="stat"><span>Церковь</span><b class="${cls(s.church)}">${signed(s.church)}</b></div>
+    <div class="stat"><span>Бароны</span><b class="${cls(s.barons)}">${signed(s.barons)}</b></div>
+    <div class="stat"><span>Деревни</span><b class="${cls(s.villages)}">${signed(s.villages)}</b></div>
+    <div class="stat"><span>Подозрение</span><div class="meter" title="${s.crown} из 10"><i style="width:${s.crown * 10}%"></i></div></div>
+    <div class="stat"><span>Хмель</span><div class="mugs">${[0, 1, 2].map(i => `<i class="${S.hmel > i ? "on" : ""}"></i>`).join("")}</div></div>
+  </div>`;
+}
+
+function head(c) {
+  return `<section class="panel"><div class="petitioner">${face(c.face)}
+    <div><span class="tag ${c.faction}">${c.factionName}</span><h2>${esc(c.name)}</h2><div class="who">${esc(c.role)}</div></div></div>
+    <p class="claim">${esc(c.claim)}</p></section>`;
+}
+
+function arrive() {
+  const c = cur();
+  return statusBar() + `<section class="panel parch arrive">
+    ${face(c.face, "big")}
+    <div><span class="tag ${c.faction}">${c.factionName}</span><h2 style="font-size:28px">${esc(c.name)}</h2><div class="who">${esc(c.role)}</div></div>
+    <p class="claim">${esc(c.claim)}</p>
+    <button class="btn" data-act="open">${c.type === "field" ? "Выйти на межу" : "Принять бумаги"}</button>
+  </section>`;
+}
+
+function tabsHtml(list, c) {
+  const n = (S.found[c.id] || []).length;
+  return `<div class="tabs" role="tablist">${list.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${S.tab === k}" data-tab="${k}">${l}${k === "book" && n ? '<span class="dot"></span>' : ""}</button>`).join("")}</div>`;
+}
+
+function drinkBlock(c) {
+  if (!c.drink) return "";
+  const st = S.drank[c.id];
+  if (!st) return `<div class="offer"><p>${esc(c.drink.line)}</p><div class="row"><button class="btn small sage" data-act="drink">Выпить ${esc(c.drink.what)}</button><button class="btn small ghost" data-act="nodrink">Отказаться</button></div></div>`;
+  if (st === "no") return `<div class="offer"><p class="empty">Вы отказались от угощения.</p></div>`;
+  const s = c.drink.secret;
+  return `<div><div class="q">— А теперь, за кружкой?</div><p class="secret">— ${s.id ? frag(s.id) : esc(s.t)}</p></div>`;
+}
+
+function rumorsHtml() {
+  if (S.tavern !== "drink") return "";
+  return `<div class="entry clue"><b>Слухи из таверны</b><ul class="list">${tavernRumors().map(r => `<li>${esc(r)}</li>`).join("")}</ul></div><hr class="sep">`;
+}
+
+function bookBody(c) {
+  const found = S.found[c.id] || [];
+  const f = found.length ? found.map(x => `<div class="entry ${x.clue ? "clue" : ""}"><p>${esc(x.t)}</p></div>`).join("") : `<p class="empty">Находок по этому делу пока нет.</p>`;
+  const log = S.log.length ? S.log.map(l => `<div class="entry"><b>${esc(l.name)}</b><p>${esc(l.label)}</p></div>`).join("") : `<p class="empty">Книга пока пуста.</p>`;
+  return `${c.type === "field" ? rumorsHtml() : ""}<h3 style="font-size:19px;margin-bottom:8px">Находки по делу</h3>${f}<hr class="sep"><h3 style="font-size:19px;margin-bottom:8px">Записано в Книгу</h3>${log}`;
+}
+
+function paper() {
+  const c = cur();
+  let body = "";
+  if (S.tab === "doc") {
+    body = `<p class="hint">Коснитесь фразы, чтобы взять её уликой. Нужны две.</p>
+      <div class="eyebrow" style="margin-bottom:4px">${esc(c.docTitle)}</div>
+      <div class="charter"><span class="initial" aria-hidden="true">${esc(c.doc[0].t.trim()[0])}</span>${c.doc.map(d => frag(d.id)).join(" ")}</div>
+      <div class="seal"><div class="wax ${c.seal.cls}" aria-hidden="true"></div><div>${frag(c.seal.id)}</div></div>`;
+  } else if (S.tab === "talk") {
+    body = `<p class="hint">Слова просителя тоже можно сличать.</p><div class="qa">` +
+      c.testimony.map(t => {
+        let extra = "";
+        if (c.bribe && c.bribe.by === t.id) {
+          const st = S.bribe[c.id];
+          extra = st ? `<div class="offer" style="margin-top:8px"><p>${st === "took" ? `Кошель с ${c.bribe.amount} шиллингами у вас в рукаве.` : "Вы отодвинули кошель."}</p></div>`
+            : `<div class="offer" style="margin-top:8px"><p>На стол ложится кошель.</p><div class="row"><button class="btn small" data-act="bribe-take">Взять (+${c.bribe.amount} ш.)</button><button class="btn small ghost" data-act="bribe-refuse">Отодвинуть</button></div></div>`;
+        }
+        return `<div><div class="q">— ${esc(t.q)}</div><p>— ${frag(t.id)}</p>${extra}</div>`;
+      }).join("") + drinkBlock(c) + `</div>`;
+  } else if (S.tab === "ref") {
+    body = `<p class="hint">Справочник комиссаров: даты, указы, печати, люди.</p>` +
+      REF.map(sec => `<div class="ref-sec"><h3>${esc(sec.h)}</h3>${sec.items.map(it => `<p>${frag(it.id)}</p>`).join("")}</div>`).join("");
+  } else body = bookBody(c);
+
+  const chips = [0, 1].map(i => {
+    const id = S.sel[i];
+    return id ? `<div class="chip on"><small>${fragSource(id)}</small>${esc(fragText(id))}</div>` : `<div class="chip">Улика ${i + 1}: коснитесь фразы</div>`;
+  }).join("");
+  return statusBar() + head(c) + `<div>${tabsHtml([["doc", "Грамота"], ["talk", "Показания"], ["ref", "Справочник"], ["book", "Книга"]], c)}
+    <section class="panel parch tabpanel" role="tabpanel">${body}</section></div>
+    <div class="tray"><div id="toastSlot">${toastHtml()}</div><div class="chips">${chips}</div>
+      <div class="actions"><button class="btn ghost" data-act="decide">Решение</button><button class="btn" data-act="compare" ${S.sel.length === 2 ? "" : "disabled"}>Сопоставить</button></div></div>`;
+}
+
+function toastHtml() {
+  return S.toast ? `<div class="toast ${S.toast.ok ? "" : "bad"}" role="status"><h3>${esc(S.toast.title)}</h3><p>${esc(S.toast.text)}</p></div>` : "";
+}
+
+function tavernRumors() {
+  const r = ["Пастух у очага клянётся, что видел, как сыновья Гуго ночью везли телегу к полю Ульфа.",
+    "Мельник шепчет: в Лэмборне прежнему писарю показали молодую яблоню вместо старой.",
+    "Люди Робера де Борна вбивают колья на Белом холме, ниже гребня."];
+  if (S.flags.c4 === "grant") r.push("В Хендредском лесу видели вооружённых саксов. Говорят, с ними сын Леофрика.");
+  if (S.flags.c4 === "reject") r.push("Сын Леофрика ушёл в лес. На дорогах к Уоллингфорду стало неспокойно.");
+  return r;
+}
+
+function tavern() {
+  const done = S.tavern, rv = S.reveal;
+  const revealHtml = rv ? `<div class="offer" style="margin:10px 0">
+      <div class="fate">${face("godwin")}<div><b>Купец Годвин</b><p>${esc(rv)}</p></div></div></div>` : "";
+  return statusBar() + `<section class="panel parch">
+    <svg class="art" viewBox="0 0 280 120" aria-hidden="true">
+      <rect x="0" y="96" width="280" height="24" fill="#c3b08a"/>
+      <path d="M30 96 V40 L80 14 L130 40 V96 Z" fill="#c4952c" stroke="#2c2a35" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M22 44 L80 10 L138 44" fill="none" stroke="#a4432c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="66" y="62" width="28" height="34" fill="#3d5872" stroke="#2c2a35" stroke-width="3"/>
+      <rect x="40" y="52" width="16" height="14" fill="#f1d27a" stroke="#2c2a35" stroke-width="2.5"/>
+      <rect x="104" y="52" width="16" height="14" fill="#f1d27a" stroke="#2c2a35" stroke-width="2.5"/>
+      <path d="M130 50 H150 M146 50 V58" stroke="#2c2a35" stroke-width="2.5"/>
+      <path d="M137 58 h18 l-2 18 h-14 Z" fill="#77874f" stroke="#2c2a35" stroke-width="2.5" stroke-linejoin="round"/>
+      <g transform="translate(186 28)"><path d="M10 70 C10 40 30 30 40 30 C50 30 70 40 70 70 Z" fill="#a4432c" stroke="#2c2a35" stroke-width="3"/>
+        <circle cx="40" cy="18" r="13" fill="#e6c09a" stroke="#2c2a35" stroke-width="3"/>
+        <path d="M27 20 Q40 42 53 20 Q50 34 40 34 Q30 34 27 20Z" fill="#8a5a2b" stroke="#2c2a35" stroke-width="2"/></g>
+    </svg>
+    <div class="eyebrow">Вечер первого дня</div>
+    <h2 style="font-size:28px;margin:4px 0 8px">Таверна «Кривой гусь»</h2>
+    ${revealHtml}
+    ${!done ? `<p>Завтра комиссары отправят вас в поле мерить межи. Трактирщик Вульфрик протирает кружки и кивает на бочку: «Выпьешь, писарь? Тут за вечер услышишь больше, чем за неделю в присутствии».</p>
+      <div class="choices">
+        <button class="choice" data-act="tav-drink"><b>Сесть к бочке до полуночи</b><span>Узнаете слухи о завтрашних полях, но утром хмель не выветрится</span></button>
+        <button class="choice" data-act="tav-sleep"><b>Подняться в комнату и выспаться</b><span>Утром голова ясная, шаг твёрдый, взгляд далёкий</span></button>
+      </div>`
+    : done === "drink" ? `<p>Кружка, другая, третья. Вот что вы услышали:</p><ul class="list">${tavernRumors().map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+      <p class="empty" style="margin-top:8px">Слухи записаны в Книгу. Хмель остался с вами.</p>
+      <div class="row" style="margin-top:14px"><button class="btn" data-act="tav-next">Утро. На межу</button></div>`
+    : `<p>Вы проспали до первых петухов. Голова ясная, шаг твёрдый.</p>
+      <div class="row" style="margin-top:14px"><button class="btn" data-act="tav-next">Утро. На межу</button></div>`}
+  </section>`;
+}
+
+function part2() {
+  return statusBar() + `<div class="band" aria-hidden="true"></div>
+  <section class="panel parch">
+    <div class="eyebrow">Часть вторая</div>
+    <h2 style="font-size:34px;margin:4px 0 10px">Межа</h2>
+    <p>Бумаги бумагами, а межу надо пройти ногами. <b>Зажмите стрелку</b>, и землемер пойдёт, считая шаги. Отпустите, чтобы остановиться. Одно короткое нажатие — один шаг.</p>
+    <ul class="list">
+      <li>Видно только то, что рядом. Холмы закрывают обзор, а с вершины видно дальше.</li>
+      <li>Камней, деревьев и колодцев много. Подойдите и <b>осмотритесь</b>, чтобы понять, тот ли это ориентир.</li>
+      <li>Ставьте <b>вешку</b> на каждом повороте. Счёт шагов начнётся заново.</li>
+      <li>Пьяного ведёт в сторону, на склонах он оступается, а взгляд становится короче.</li>
+    </ul>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="to-field">Позвать первого истца</button></div>
+  </section>`;
+}
+
+/* ---------- Поле ---------- */
+function field() {
+  const c = cur(), st = S.field;
+  let body = "";
+  if (S.tab === "map") {
+    body = `<div class="cvwrap"><canvas id="cv" aria-label="Местность"></canvas>
+        <div class="cvhud"><span id="hudH">Высота: 0</span><span id="hudV">Видно: 0 шагов</span></div>
+        <div class="compass">С<br>↑</div></div>
+      <div class="readout"><span>С последней вешки<br><b id="since">0</b> шагов</span><span style="text-align:right">Всего шагов: <span id="total">0</span><br>Вешек: <span id="stakesN">1</span></span></div>
+      <div class="controls">
+        <div class="pad">
+          <span></span><button class="btn ghost" data-move="0,-1" aria-label="На север">↑</button><span></span>
+          <button class="btn ghost" data-move="-1,0" aria-label="На запад">←</button><button class="btn stake" data-act="stake">Вешка</button><button class="btn ghost" data-move="1,0" aria-label="На восток">→</button>
+          <span></span><button class="btn ghost" data-move="0,1" aria-label="На юг">↓</button><span></span>
+        </div>
+        <div class="side">
+          <button class="btn ghost" data-act="look">Осмотреться</button>
+          <button class="btn sage" data-act="finish" id="finishBtn">Завершить обмер</button>
+          <button class="btn ghost small" data-act="reset">Начать заново</button>
+        </div>
+      </div>`;
+  } else if (S.tab === "doc") {
+    body = `<div class="eyebrow" style="margin-bottom:6px">${esc(c.docTitle)}</div>
+      <ol class="route charter" style="line-height:1.6">${c.route.map(r => `<li>${esc(r)}</li>`).join("")}</ol>
+      ${c.routeNote ? `<p class="hint" style="margin-top:10px">${esc(c.routeNote)}</p>` : ""}`;
+  } else if (S.tab === "talk") {
+    body = `<div class="qa">${c.testimony.map(t => `<div><div class="q">— ${esc(t.q)}</div><p>— ${esc(t.tf ? t.tf() : t.t)}</p></div>`).join("")}${drinkBlock(c)}</div>`;
+  } else body = bookBody(c);
+  return statusBar() + head(c) + `<div>${tabsHtml([["map", "Межа"], ["doc", "Грамота"], ["talk", "Показания"], ["book", "Книга"]], c)}
+    <section class="panel parch tabpanel ${S.tab === "map" ? "fieldpanel" : ""}" role="tabpanel">${body}</section></div>
+    <div class="tray"><div id="toastSlot">${toastHtml()}</div><div class="actions one"><button class="btn" data-act="decide">Решение по делу</button></div></div>`;
+}
+
+/* ---------- Отрисовка местности ---------- */
+const GRASS = ["#7f9a6a", "#8ea56f", "#9bae73", "#a8b677", "#b5bd7e", "#c1c388", "#ccc893", "#d5cea0"];
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * k)), g = Math.min(255, Math.round(((n >> 8) & 255) * k)), b = Math.min(255, Math.round((n & 255) * k));
+  return `rgb(${r},${g},${b})`;
+}
+function lvlAt(x, y) { const W = WORLD; const xi = Math.max(0, Math.min(W.W - 1, Math.round(x))), yi = Math.max(0, Math.min(W.H - 1, Math.round(y))); return W.L[yi * W.W + xi]; }
+function sightRange() {
+  const lp = lvlAt(S.field.px, S.field.py);
+  return Math.max(2, 5 + Math.max(0, lp - 2) * .9 - S.hmel * 1.1);
+}
+function computeVis() {
+  const W = WORLD, st = S.field, vis = new Uint8Array(W.W * W.H), R = sightRange();
+  const lp = lvlAt(st.px, st.py), eye = lp + 1.3;
+  for (let y = Math.floor(st.py - R - 1); y <= st.py + R + 1; y++) for (let x = Math.floor(st.px - R - 1); x <= st.px + R + 1; x++) {
+    if (x < 0 || y < 0 || x >= W.W || y >= W.H) continue;
+    const dx = x - st.px, dy = y - st.py, d = Math.hypot(dx, dy); if (d > R) continue;
+    const lt = W.L[y * W.W + x] + .6; let ok = true;
+    const steps = Math.ceil(d * 2);
+    for (let k = 1; k < steps; k++) {
+      const f = k / steps, sx = st.px + dx * f, sy = st.py + dy * f;
+      const lm = lvlAt(sx, sy), h = eye + (lt - eye) * f;
+      if (lm > h + .05) { ok = false; break; }
+    }
+    if (ok) vis[y * W.W + x] = 1;
+  }
+  return vis;
+}
+function drawObj(ctx, o, x, y, T, known) {
+  const k = o.k, s = T;
+  ctx.lineWidth = Math.max(1.2, s * .06); ctx.strokeStyle = "#2c2a35"; ctx.lineJoin = "round";
+  const circ = (cx, cy, r, fill) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+  const shadow = r => { ctx.fillStyle = "rgba(44,42,53,.22)"; ctx.beginPath(); ctx.ellipse(x, y + s * .12, r, r * .35, 0, 0, Math.PI * 2); ctx.fill(); };
+  switch (k) {
+    case "oak": shadow(s * .45); ctx.fillStyle = "#6e4c33"; ctx.fillRect(x - s * .07, y - s * .5, s * .14, s * .55); ctx.strokeRect(x - s * .07, y - s * .5, s * .14, s * .55);
+      circ(x - s * .18, y - s * .7, s * .26, "#56653a"); circ(x + s * .18, y - s * .72, s * .26, "#56653a"); circ(x, y - s * .92, s * .3, "#617240");
+      ctx.fillStyle = "#c4952c"; [[-.2, -.75], [.15, -.95], [.25, -.65]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(x + a * s, y + b * s, s * .04, 0, 7); ctx.fill(); }); break;
+    case "tree": shadow(s * .32); ctx.fillStyle = "#6e4c33"; ctx.fillRect(x - s * .05, y - s * .4, s * .1, s * .45); ctx.strokeRect(x - s * .05, y - s * .4, s * .1, s * .45); circ(x, y - s * .62, s * .27, "#6d7f48"); break;
+    case "pine": case "pine1": shadow(s * .3); ctx.fillStyle = "#6e4c33"; ctx.fillRect(x - s * .05, y - s * .25, s * .1, s * .3);
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x, y - s * (.95 + (k === "pine1" ? .2 : 0)) + i * s * .22); ctx.lineTo(x - s * (.22 + i * .07), y - s * .35 + i * s * .1); ctx.lineTo(x + s * (.22 + i * .07), y - s * .35 + i * s * .1); ctx.closePath(); ctx.fillStyle = k === "pine1" ? "#3f5236" : "#4a5c3c"; ctx.fill(); ctx.stroke(); } break;
+    case "bush": shadow(s * .25); circ(x - s * .1, y - s * .12, s * .16, "#5f7243"); circ(x + s * .1, y - s * .14, s * .15, "#677a48"); break;
+    case "rock": shadow(s * .22); ctx.beginPath(); ctx.moveTo(x - s * .22, y + s * .05); ctx.lineTo(x - s * .16, y - s * .16); ctx.lineTo(x + s * .05, y - s * .22); ctx.lineTo(x + s * .22, y - s * .06); ctx.lineTo(x + s * .18, y + s * .06); ctx.closePath(); ctx.fillStyle = "#9aa2a8"; ctx.fill(); ctx.stroke(); break;
+    case "bstone": case "bstone2": shadow(s * .2); ctx.beginPath(); ctx.moveTo(x - s * .14, y + s * .05); ctx.lineTo(x - s * .12, y - s * .42); ctx.quadraticCurveTo(x, y - s * .52, x + s * .12, y - s * .42); ctx.lineTo(x + s * .14, y + s * .05); ctx.closePath(); ctx.fillStyle = "#8d97a3"; ctx.fill(); ctx.stroke();
+      if (k === "bstone") { ctx.fillStyle = "rgba(110,76,51,.5)"; ctx.beginPath(); ctx.ellipse(x, y + s * .1, s * .3, s * .1, 0, 0, 7); ctx.fill(); } break;
+    case "pit": ctx.fillStyle = "rgba(90,62,40,.45)"; ctx.beginPath(); ctx.ellipse(x, y, s * .2, s * .09, 0, 0, 7); ctx.fill(); break;
+    case "cross": shadow(s * .15); ctx.lineWidth = s * .1; ctx.lineCap = "round"; ctx.strokeStyle = "#2c2a35"; ctx.beginPath(); ctx.moveTo(x, y + s * .05); ctx.lineTo(x, y - s * .62); ctx.moveTo(x - s * .18, y - s * .42); ctx.lineTo(x + s * .18, y - s * .42); ctx.stroke(); ctx.lineWidth = s * .05; ctx.strokeStyle = "#9aa2a8"; ctx.stroke(); break;
+    case "well": shadow(s * .25); ctx.fillStyle = "#6e4c33"; ctx.fillRect(x - s * .22, y - s * .22, s * .44, s * .24); ctx.strokeRect(x - s * .22, y - s * .22, s * .44, s * .24);
+      ctx.beginPath(); ctx.ellipse(x, y - s * .22, s * .22, s * .08, 0, 0, 7); ctx.fillStyle = "#3d5872"; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - s * .2, y - s * .22); ctx.lineTo(x - s * .2, y - s * .55); ctx.lineTo(x + s * .2, y - s * .55); ctx.lineTo(x + s * .2, y - s * .22); ctx.stroke(); break;
+    case "apple": case "appleY": { const big = k === "apple" ? 1 : .62; shadow(s * .35 * big); ctx.fillStyle = "#6e4c33"; ctx.fillRect(x - s * .06 * big, y - s * .45 * big, s * .12 * big, s * .5 * big);
+      circ(x, y - s * .7 * big, s * .32 * big, "#77874f"); ctx.fillStyle = "#a4432c"; [[-.15, -.75], [.12, -.6], [.05, -.88], [.2, -.8]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(x + a * s * big, y + b * s * big, s * .045, 0, 7); ctx.fill(); });
+      if (k === "apple") { ctx.beginPath(); ctx.moveTo(x - s * .32, y - s * .5); ctx.lineTo(x - s * .4, y + s * .05); ctx.stroke(); } break; }
+    case "house": case "barn": case "mill": { const wdt = k === "barn" ? .9 : .7; shadow(s * .5);
+      ctx.fillStyle = k === "barn" ? "#a4432c" : "#c4952c"; ctx.fillRect(x - s * wdt / 2, y - s * .45, s * wdt, s * .5); ctx.strokeRect(x - s * wdt / 2, y - s * .45, s * wdt, s * .5);
+      ctx.beginPath(); ctx.moveTo(x - s * wdt / 2 - s * .08, y - s * .43); ctx.lineTo(x, y - s * .9); ctx.lineTo(x + s * wdt / 2 + s * .08, y - s * .43); ctx.closePath(); ctx.fillStyle = "#b8a06a"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#2c2a35"; ctx.fillRect(x - s * .07, y - s * .25, s * .14, s * .3);
+      if (k === "mill") circ(x + s * .45, y - s * .2, s * .22, "#6e4c33"); break; }
+    case "hedge": circ(x - s * .2, y - s * .15, s * .2, "#4a5c3c"); circ(x + s * .05, y - s * .2, s * .22, "#56653a"); circ(x + s * .3, y - s * .14, s * .18, "#4a5c3c"); break;
+    case "sheep": shadow(s * .2); circ(x, y - s * .14, s * .16, "#f2ece0"); circ(x + s * .17, y - s * .17, s * .07, "#2c2a35"); break;
+    case "barrows3": case "barrows2": { const n = k === "barrows3" ? 3 : 2;
+      for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * s * .38; ctx.beginPath(); ctx.ellipse(x + ox, y, s * .2, s * .17, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "#8a9b5c"; ctx.fill(); ctx.stroke(); } break; }
+    case "rstake": ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(x, y + s * .05); ctx.lineTo(x, y - s * .5); ctx.stroke(); ctx.fillStyle = "#c4352c"; ctx.fillRect(x, y - s * .5, s * .18, s * .1); break;
+  }
+  if (known && o.name) {
+    ctx.font = `${Math.round(s * .36)}px Alegreya, Georgia, serif`; ctx.textAlign = "center";
+    const tw = ctx.measureText(o.name).width + 8;
+    ctx.fillStyle = "rgba(246,239,221,.92)"; ctx.fillRect(x - tw / 2, y + s * .18, tw, s * .44);
+    ctx.lineWidth = 1; ctx.strokeRect(x - tw / 2, y + s * .18, tw, s * .44);
+    ctx.fillStyle = "#2c2a35"; ctx.fillText(o.name, x, y + s * .5);
+  }
+}
+function drawSurveyor(ctx, x, y, s) {
+  ctx.fillStyle = "rgba(44,42,53,.3)"; ctx.beginPath(); ctx.ellipse(x, y + s * .1, s * .25, s * .09, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = Math.max(1.4, s * .07); ctx.strokeStyle = "#2c2a35"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(x + s * .22, y + s * .08); ctx.lineTo(x + s * .28, y - s * 1.0); ctx.strokeStyle = "#6e4c33"; ctx.lineWidth = s * .06; ctx.stroke();
+  ctx.strokeStyle = "#2c2a35"; ctx.lineWidth = Math.max(1.4, s * .07);
+  ctx.beginPath(); ctx.moveTo(x - s * .2, y + s * .05); ctx.lineTo(x - s * .16, y - s * .55); ctx.lineTo(x + s * .16, y - s * .55); ctx.lineTo(x + s * .2, y + s * .05); ctx.closePath(); ctx.fillStyle = "#a4432c"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - s * .16, y - s * .3); ctx.lineTo(x + s * .16, y - s * .3); ctx.strokeStyle = "#c4952c"; ctx.lineWidth = s * .06; ctx.stroke();
+  ctx.strokeStyle = "#2c2a35"; ctx.lineWidth = Math.max(1.4, s * .07);
+  ctx.beginPath(); ctx.arc(x, y - s * .72, s * .17, 0, 7); ctx.fillStyle = "#e6c09a"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - s * .78, s * .17, Math.PI, 0); ctx.fillStyle = "#3d5872"; ctx.fill(); ctx.stroke();
+}
+function drawFlag(ctx, x, y, s, n) {
+  ctx.strokeStyle = "#2c2a35"; ctx.lineWidth = Math.max(1.3, s * .06);
+  ctx.beginPath(); ctx.moveTo(x, y + s * .05); ctx.lineTo(x, y - s * .7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - s * .7); ctx.lineTo(x + s * .35, y - s * .6); ctx.lineTo(x, y - s * .48); ctx.closePath(); ctx.fillStyle = "#f1d27a"; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2c2a35"; ctx.font = `bold ${Math.round(s * .3)}px Georgia, serif`; ctx.textAlign = "right"; ctx.fillText(String(n), x - s * .06, y - s * .55);
+}
+
+function drawField() {
+  const cv = document.getElementById("cv"); if (!cv || !WORLD || !S.field) return;
+  const ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+  const Wd = WORLD, st = S.field;
+  const CW = cv.parentElement.clientWidth || 340, CH = Math.round(Math.min(460, Math.max(300, CW * .95)));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(CW * dpr) || cv.height !== Math.round(CH * dpr)) { cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.height = CH + "px"; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const T = Math.max(24, CW / 12), E = T * .34;
+  const lp = lvlAt(st.px, st.py);
+  const ox = CW / 2 - st.px * T, oy = CH * .56 - st.py * T + lp * E;
+  const SX = x => ox + x * T, SY = (y, l) => oy + y * T - l * E;
+  const vis = computeVis(); st.vis = vis; const Rv = sightRange();
+  ctx.fillStyle = "#3a3d33"; ctx.fillRect(0, 0, CW, CH);
+  const x0 = Math.max(0, Math.floor(st.px - CW / 2 / T) - 1), x1 = Math.min(Wd.W - 1, Math.ceil(st.px + CW / 2 / T) + 1);
+  const y0 = Math.max(0, Math.floor(st.py - CH * .56 / T) - 1), y1 = Math.min(Wd.H - 1, Math.ceil(st.py + (CH * .44 + MAXL * E) / T) + 1);
+  const meRow = Math.max(0, Math.min(Wd.H - 1, Math.round(st.py)));
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = y * Wd.W + x, l = Wd.L[i], t = Wd.T[i];
+      const sx = SX(x) - T / 2, sy = SY(y, l) - T / 2;
+      let col = GRASS[l];
+      if (t === "water") col = "#4f6f8c"; else if (t === "road") col = "#cbb88f"; else if (t === "ditch") col = "#6b583d"; else if (t === "plough") col = l % 2 ? "#b19863" : "#a98f5b"; else if (t === "stony") col = "#bdb08e";
+      ctx.fillStyle = col; ctx.fillRect(sx, sy, T + .6, T + .6);
+      if (t === "plough") { ctx.strokeStyle = "rgba(80,60,35,.35)"; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(sx, sy + k * T / 4); ctx.lineTo(sx + T, sy + k * T / 4); ctx.stroke(); } }
+      if (t === "water") { ctx.strokeStyle = "rgba(220,230,240,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); const o = ((x * 7) % 5) / 5; ctx.moveTo(sx + T * (.15 + o * .3), sy + T * .4); ctx.lineTo(sx + T * (.45 + o * .3), sy + T * .4); ctx.stroke(); }
+      if (t === "ditch") { ctx.strokeStyle = "rgba(160,140,100,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, sy + T / 2); ctx.lineTo(sx + T, sy + T / 2); ctx.stroke(); }
+      const hsh = (x * 73856093 ^ y * 19349663) >>> 0;
+      if (t === "g") {
+        ctx.fillStyle = (hsh & 1) ? "rgba(255,250,220,.07)" : "rgba(40,60,30,.06)"; ctx.fillRect(sx, sy, T + .6, T + .6);
+        ctx.strokeStyle = "rgba(55,75,40,.35)"; ctx.lineWidth = 1;
+        for (let k = 0; k < 3; k++) { const h2 = (hsh >> (k * 5)) & 31; const gx = sx + (h2 % 8) / 8 * T * .85 + T * .06, gy = sy + ((h2 >> 2) % 8) / 8 * T * .8 + T * .15;
+          ctx.beginPath(); ctx.moveTo(gx - T * .05, gy - T * .07); ctx.lineTo(gx, gy); ctx.lineTo(gx + T * .05, gy - T * .08); ctx.stroke(); }
+      }
+      if (t === "stony") { ctx.fillStyle = "rgba(120,110,95,.55)"; for (let k = 0; k < 4; k++) { const h2 = (hsh >> (k * 4)) & 15; ctx.fillRect(sx + (h2 % 4) / 4 * T * .8 + 2, sy + (h2 >> 2) / 4 * T * .8 + 2, 2.5, 2); } }
+      const ls = y + 1 < Wd.H ? Wd.L[i + Wd.W] : l;
+      if (ls < l) { ctx.fillStyle = shade(col, .68); ctx.fillRect(sx, sy + T, T + .6, (l - ls) * E + .6); ctx.strokeStyle = "rgba(44,42,53,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, sy + T); ctx.lineTo(sx + T, sy + T); ctx.stroke(); }
+      const ln = y > 0 ? Wd.L[i - Wd.W] : l;
+      if (ln < l) { ctx.strokeStyle = "rgba(255,250,235,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(sx, sy + .6); ctx.lineTo(sx + T, sy + .6); ctx.stroke(); }
+      const lw = x > 0 ? Wd.L[i - 1] : l, le = x + 1 < Wd.W ? Wd.L[i + 1] : l;
+      if (lw !== l) { ctx.strokeStyle = lw < l ? "rgba(255,250,235,.3)" : "rgba(44,42,53,.3)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx + .5, sy); ctx.lineTo(sx + .5, sy + T); ctx.stroke(); }
+      if (le < l) { ctx.strokeStyle = "rgba(44,42,53,.3)"; ctx.beginPath(); ctx.moveTo(sx + T - .5, sy); ctx.lineTo(sx + T - .5, sy + T); ctx.stroke(); }
+      if (!vis[i]) { const dd = Math.hypot(x - st.px, y - st.py) - Rv; ctx.fillStyle = `rgba(34,32,40,${dd < 0 ? .42 : Math.min(.64, .36 + dd * .07).toFixed(2)})`; ctx.fillRect(sx, sy, T + .6, T + .6 + (ls < l ? (l - ls) * E : 0)); }
+    }
+    /* след шагов в этом ряду */
+    ctx.fillStyle = "rgba(44,42,53,.5)";
+    st.trail.forEach(p => { if (Math.round(p[1]) !== y) return; const xi = Math.round(p[0]); if (xi < 0 || xi >= Wd.W || !vis[y * Wd.W + xi]) return; ctx.beginPath(); ctx.arc(SX(p[0]), SY(p[1], lvlAt(p[0], p[1])), Math.max(1.2, T * .05), 0, 7); ctx.fill(); });
+    /* предметы и вешки */
+    Wd.byRow[y].forEach(o => {
+      const xi = Math.round(o.x); if (xi < x0 || xi > x1) return;
+      if (!vis[y * Wd.W + Math.max(0, Math.min(Wd.W - 1, xi))]) return;
+      drawObj(ctx, o, SX(o.x), SY(o.y, lvlAt(o.x, o.y)), T, st.known.has(o.i));
+    });
+    st.stakes.forEach((p, n) => { if (Math.round(p[1]) === y) drawFlag(ctx, SX(p[0]), SY(p[1], lvlAt(p[0], p[1])), T, n + 1); });
+    if (y === meRow) drawSurveyor(ctx, SX(st.px), SY(st.py, lp), T);
+  }
+  if (st.done && st.stakes.length >= 2) {
+    ctx.beginPath(); st.stakes.forEach((p, n) => { const X = SX(p[0]), Y = SY(p[1], lvlAt(p[0], p[1])); n ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    if (cur().mode === "loop") { ctx.closePath(); ctx.fillStyle = "rgba(196,149,44,.22)"; ctx.fill(); }
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "#a4432c"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (S.hmel >= 2) { const g = ctx.createRadialGradient(CW / 2, CH / 2, CW * .2, CW / 2, CH / 2, CW * .75); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(60,40,20,${S.hmel * .18})`); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
+}
+function updateHud() {
+  const st = S.field; if (!st) return;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set("since", st.since); set("total", st.total); set("stakesN", st.stakes.length);
+  set("hudH", "Высота: " + lvlAt(st.px, st.py)); set("hudV", "Видно: ~" + Math.round(sightRange() * 5) + " шагов");
+  const fb = document.getElementById("finishBtn"); if (fb) fb.disabled = st.done || st.stakes.length < (cur().mode === "line" ? 2 : 3);
+}
+
+function end() {
+  const s = S.stats;
+  const correct = S.log.filter(l => l.correct).length;
+  const foundTotal = Object.values(S.found).reduce((n, a) => n + a.filter(x => x.clue).length, 0);
+  const took = Object.values(S.bribe).includes("took");
+  const mercy = S.log.some(l => l.id === "two");
+  const total = CASES.length;
+  let title, text;
+  if (s.crown >= 8) { title = "Под следствием"; text = "Через месяц в ваш дом постучали люди шерифа. Проверяющий пересмотрел ваши записи и нашёл в них слишком много ошибок, выгодных не тем людям."; }
+  else if (correct === total && !took) { title = "Честный писарь"; text = "Ни одна ваша запись не была оспорена. Комиссары доверят вам следующую сотню. Друзей стало меньше, врагов больше, но сон спокойный."; }
+  else if (took) { title = "Писарь с тяжёлым кошелём"; text = "Серебро звенит. Но тот, кто дал, всегда помнит, что дал."; }
+  else if (S.flags.c4 === "grant") { title = "Друг мятежников"; text = "Саксы пьют за ваше здоровье в лесах. Нормандцы ждут, когда вы оступитесь."; }
+  else if (mercy && s.villages >= 4) { title = "Заступник деревень"; text = "Саксы снимают перед вами шапки, а в Винчестере ваше имя произносят с раздражением. Милосердие в Книге не записывают."; }
+  else { title = "Писарь как писарь"; text = "Где-то вы ошиблись, где-то поверили не тому. В Книге навсегда останутся и верные записи, и неверные."; }
+  const drunkLine = S.drinks >= 4 ? `<p style="margin-top:8px"><i>В графстве вас знают как писаря, который не отказывается от кружки. Это открывает многие двери и многие рты. Но не все.</i></p>` : "";
+  return `<div class="band" aria-hidden="true"></div>
+  <header class="title"><div class="eyebrow">Конец службы</div><h1 style="font-size:clamp(36px,10vw,54px)">Книга закрыта</h1></header>
+  <section class="panel parch">
+    <h2 class="verdict">${title}</h2>
+    <p style="margin-top:6px">${text}</p>${drunkLine}
+    <div class="facts"><span>Верных решений: ${correct} из ${total}</span><span>Найдено улик: ${foundTotal}</span><span>Ложных сопоставлений: ${S.mistakes}</span><span>Выпито: ${S.drinks}</span><span>Серебро: ${s.silver} ш.</span></div>
+  </section>
+  <section class="panel">
+    <h3 style="font-size:21px;margin-bottom:12px">Что стало потом</h3>
+    ${S.log.map(l => `<div class="fate">${face(l.face)}<div><b>${esc(l.name)}</b> <span class="tag ${l.correct ? "villages" : "barons"}">${l.correct ? "верно" : "ошибка"}</span><p><i>${esc(l.label)}.</i> ${esc(l.outcome)}</p></div></div>`).join("")}
+    ${S.extra.length ? `<hr class="sep"><h3 style="font-size:19px;margin-bottom:6px">Отголоски</h3><ul class="list">${S.extra.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
+    <div class="facts" style="margin-top:14px">${[["church", "Церковь"], ["barons", "Бароны"], ["villages", "Деревни"]].map(([k, n]) => `<span>${n}: ${signed(s[k])}</span>`).join("")}<span>Подозрение короны: ${s.crown} из 10</span></div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="restart">Начать заново</button></div>
+  </section>
+  <div class="band" aria-hidden="true"></div>`;
+}
+
+function renderLayer() {
+  if (!S.modal) { layer.innerHTML = ""; return; }
+  const c = cur();
+  layer.innerHTML = `<div class="veil" data-act="close-modal"><section class="panel" role="dialog" aria-label="Решение по делу" data-stop>
+    <div class="petitioner">${face(c.face)}<div><div class="eyebrow">Решение по делу</div><h2 style="font-size:24px">${esc(c.name)}</h2></div></div>
+    <div class="choices">${c.decisions.map(d => `<button class="choice" data-decide="${d.id}"><b>${esc(d.label)}</b><span>${esc(d.sub)}</span></button>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" data-act="close-modal">Вернуться к делу</button></div>
+  </section></div>`;
+}
+
+/* =========================================================
+   ЛОГИКА
+   ========================================================= */
+let toastTimer;
+function toast(t, ms = 4500) {
+  S.toast = t;
+  const slot = document.getElementById("toastSlot");
+  if (slot) slot.innerHTML = toastHtml(); else render();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { S.toast = null; const sl = document.getElementById("toastSlot"); if (sl) sl.innerHTML = ""; }, ms);
+}
+
+function toggleFrag(id) {
+  const i = S.sel.indexOf(id);
+  if (i >= 0) S.sel.splice(i, 1); else { S.sel.push(id); if (S.sel.length > 2) S.sel.shift(); }
+  render();
+}
+
+function compare() {
+  const c = cur(); const [a, b] = S.sel; S.sel = [];
+  const hit = c.pairs.find(p => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+  if (hit) {
+    const isNew = addFound(c, hit.why); render();
+    return toast(isNew ? { ok: true, title: "Противоречие найдено", text: hit.why } : { ok: true, title: "Уже записано", text: "Это противоречие вы уже нашли." });
+  }
+  S.mistakes++;
+  if (S.hmel >= 1) { S.stats.crown++; clampCrown(); render(); return toast({ ok: false, title: "Противоречия нет", text: "Эти слова друг другу не перечат. Комиссар принюхался: от писаря пахнет хмелем. Подозрение растёт." }); }
+  render(); toast({ ok: false, title: "Противоречия нет", text: "Эти слова друг другу не перечат. Комиссар хмурится: время идёт." });
+}
+
+function decide(id) {
+  const c = cur(); const d = c.decisions.find(x => x.id === id);
+  for (const [k, v] of Object.entries(d.fx)) S.stats[k] += v;
+  if (S.hmel >= 2) S.stats.crown += 1;
+  S.flags[c.id] = d.id;
+  /* сквозные последствия */
+  if (c.id === "f3" && d.id === "ridge" && S.bribe.c3 === "took") { S.stats.crown += 3; S.extra.push("Робер рассказал шерифу о вашем кошеле с десятью шиллингами. Разбирательство тянется до сих пор."); }
+  if (c.id === "f3" && d.id === "stakes" && S.flags.c3 === "five") S.extra.push("Робер огородил и королевский лес, и пастбище Эшдауна. Он называет вас «мой писарь», и это слышат все.");
+  clampCrown();
+  S.log.push({ id: d.id, name: c.name, face: c.face, label: d.label, outcome: d.outcome, correct: d.correct });
+  S.hmel = Math.max(0, S.hmel - 1);
+  S.modal = false; S.sel = []; S.toast = null; clearTimeout(toastTimer);
+  if (S.ci === PAPER_N - 1) { revealInspector(); S.screen = "tavern"; }
+  else if (S.ci < CASES.length - 1) { S.ci++; S.screen = "arrive"; }
+  else { finalEchoes(); S.screen = "end"; }
+  render(); window.scrollTo({ top: 0 });
+}
+
+function revealInspector() {
+  let t = "Купец Годвин сидит в углу, но на нём уже плащ с королевской печатью. Он — проверяющий, присланный из Винчестера. ";
+  if (S.bribe.c5 === "took") { t += "«Три шиллинга за простое дело, писарь. Я запомнил». Подозрение короны сильно выросло."; S.stats.crown += 4; S.extra.push("Королевский проверяющий записал в своём отчёте, что писарь берёт серебро даже за честные дела."); }
+  else if (S.bribe.c5 === "refused") { t += "«Вы отодвинули мой кошель. Честных писарей мало». Подозрение короны снижено."; S.stats.crown -= 2; }
+  else t += "Он кивает вам и молча допивает эль.";
+  if (S.flags.c5 === "reject") { t += " «Но зачем вы отказали мне в честном деле?»"; S.stats.crown += 1; }
+  if (S.drank.c5 === "yes") { t += " И добавляет: «Пьёте с просителями? Это я тоже записал»."; S.stats.crown += 1; }
+  clampCrown(); S.reveal = t;
+}
+
+function finalEchoes() {
+  if (S.flags.c4 === "grant") { S.extra.push("Весной люди Эльфрика сожгли амбар нормандского соседа. Шериф ищет, кто дал мятежнику землю."); S.stats.crown += 2; }
+  if (S.flags.c4 === "reject") S.extra.push(S.drank.c4 === "yes" ? "Вы знали про людей в Хендредском лесу и вовремя предупредили шерифа. Стычки удалось избежать." : "Эльфрик ушёл в Хендредский лес. На дорогах к Уоллингфорду стало неспокойно.");
+  if (S.flags.c1 === "accept" && S.flags.f2 === "two") S.extra.push("Аббатство и Лэмборн в одном отчёте проверяющего: «записи писаря требуют пересмотра».");
+  if (S.flags.c2 === "accept" && S.flags.f1 === "restore") S.extra.push("Эдгита и Ульф обвенчали своих детей. На свадьбе пили за писаря.");
+  if (S.flags.f2 === "two" && S.tavern === "drink") S.extra.push("Мельник, что рассказал вам о яблоне в таверне, теперь болтает, что писарь знал и всё равно записал два акра.");
+  clampCrown();
+}
+
+/* ---------- Поле ---------- */
+function initField() {
+  WORLD = buildWorld(cur());
+  const [x, y] = WORLD.start;
+  S.field = { px: x, py: y, trail: [[x, y]], stakes: [[x, y]], since: 0, total: 0, done: false, known: new Set() };
+  const startObj = WORLD.objs.find(o => Math.round(o.x) === x && Math.round(o.y) === y);
+  if (startObj) S.field.known.add(startObj.i);
+}
+
+function stepOnce(dx, dy) {
+  const st = S.field, Wd = WORLD;
+  if (st.done) { stopWalk(); return toast({ ok: false, title: "Обмер завершён", text: "Чтобы мерить снова, нажмите «Начать заново»." }, 2500); }
+  let ang = Math.atan2(dy, dx);
+  if (S.hmel > 0) ang += (Math.random() - .5) * .55 * S.hmel;
+  const stride = .2, l0 = lvlAt(st.px, st.py);
+  let nx = st.px + Math.cos(ang) * stride, ny = st.py + Math.sin(ang) * stride;
+  if (Math.abs(nx - Math.round(nx)) < .02) nx = Math.round(nx);
+  if (Math.abs(ny - Math.round(ny)) < .02) ny = Math.round(ny);
+  nx = Math.max(0, Math.min(Wd.W - 1, nx)); ny = Math.max(0, Math.min(Wd.H - 1, ny));
+  if (nx === st.px && ny === st.py) { stopWalk(); return toast({ ok: false, title: "Край земли", text: "Дальше чужая сотня." }, 1800); }
+  st.px = +nx.toFixed(3); st.py = +ny.toFixed(3); st.since++; st.total++;
+  if (st.total % 2 === 0) st.trail.push([st.px, st.py]);
+  if (st.trail.length > 600) st.trail.shift();
+  const l1 = lvlAt(st.px, st.py);
+  if (S.hmel > 0 && l1 < l0 && Math.random() < .25 * S.hmel) {
+    st.px = Math.max(0, Math.min(Wd.W - 1, st.px + Math.cos(ang) * .45)); st.py = Math.max(0, Math.min(Wd.H - 1, st.py + Math.sin(ang) * .45));
+    toast({ ok: false, title: "Оступились на склоне", text: "Съехали вниз на пару шагов, а счёт остался прежним." }, 2400);
+  }
+  drawField(); updateHud();
+}
+let walkTimer = null;
+function startWalk(dx, dy) { stopWalk(); stepOnce(dx, dy); walkTimer = setInterval(() => stepOnce(dx, dy), 115); }
+function stopWalk() { if (walkTimer) clearInterval(walkTimer); walkTimer = null; document.querySelectorAll(".btn.held").forEach(b => b.classList.remove("held")); }
+
+function placeStake() {
+  const st = S.field; if (!st || st.done) return;
+  const last = st.stakes[st.stakes.length - 1];
+  if (last && Math.hypot(last[0] - st.px, last[1] - st.py) < .3) return toast({ ok: false, title: "Вешка уже здесь", text: "Отойдите от прошлой вешки." }, 2000);
+  st.stakes.push([st.px, st.py]); st.since = 0;
+  drawField(); updateHud();
+  toast({ ok: true, title: `Вешка ${st.stakes.length}`, text: "Вешка вбита. Счёт шагов начат заново." }, 1800);
+}
+
+function look() {
+  const c = cur(), st = S.field, Wd = WORLD;
+  let best = null, bd = 1.35;
+  Wd.objs.forEach(o => { const d = Math.hypot(o.x - st.px, o.y - st.py); if (d < bd) { bd = d; best = o; } });
+  if (!best) {
+    const t = Wd.T[Math.round(st.py) * Wd.W + Math.round(st.px)];
+    const near = (k) => [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => { const x = Math.round(st.px) + a, y = Math.round(st.py) + b; return x >= 0 && y >= 0 && x < Wd.W && y < Wd.H && Wd.T[y * Wd.W + x] === k; });
+    if (near("water")) return toast({ ok: true, title: "Ручей", text: "Ручей по колено, течёт на запад." });
+    if (near("ditch")) return toast({ ok: true, title: "Межевая канава", text: "Старая межевая канава, заросшая крапивой. Тянется с запада на восток." });
+    if (near("road")) return toast({ ok: true, title: "Дорога", text: "Разбитая телегами дорога на Уонтидж." });
+    if (t === "plough") return toast({ ok: true, title: "Пашня", text: "Борозды общинного поля, полосами." });
+    if (t === "stony") return toast({ ok: true, title: "Каменистый пустырь", text: "Не пахано, одни камни. Но это всё ещё поле." });
+    return toast({ ok: false, title: "Ничего примечательного", text: "Трава, кочки да чертополох." }, 2400);
+  }
+  const look = best.look || (LOOKS[best.k] || ["", "Ничего особенного."])[1];
+  const name = best.name || (LOOKS[best.k] || ["Что-то"])[0];
+  if (!best.name) best.name = name;
+  st.known.add(best.i);
+  if (best.clue) addFound(c, look);
+  drawField();
+  toast({ ok: true, title: name, text: look }, 5500);
+}
+
+function finishSurvey() {
+  const c = cur(), st = S.field, Wd = WORLD;
+  if (c.mode === "loop") {
+    const s0 = st.stakes[0];
+    if (Math.hypot(st.px - s0[0], st.py - s0[1]) > .9) return toast({ ok: false, title: "Межа не замкнута", text: "Вернитесь к первой вешке, чтобы замкнуть границу поля." });
+    let a = 0; const p = st.stakes;
+    for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; a += x1 * y2 - x2 * y1; }
+    const area = Math.round(Math.abs(a) / 2 * 25);
+    st.done = true;
+    addFound(c, `Обмер: ${area} квадратных шагов, около ${fmt(area / 800)} акра.`, false);
+    const near = (x, y) => p.some(q => Math.hypot(q[0] - x, q[1] - y) <= .8);
+    if (c.id === "f1") {
+      if (near(16, 16)) addFound(c, "Вешка по грамоте стоит в 40 шагах от дуба, а межевой камень на 10 шагов западнее. Камень сдвинут.");
+      else if (near(14, 16)) addFound(c, "Вы поставили вешку у камня, но по грамоте до него 40 шагов, а здесь около 30. Сверьте счёт.", false);
+      else addFound(c, "Вешки не легли на ориентиры грамоты. Возможно, вы сбились со счёта или пошли не от того дуба.", false);
+      if (Math.abs(area - 1200) <= 150) addFound(c, "Площадь по грамоте — 40 на 30 шагов, 1200 квадратных. Обмер сходится с грамотой.");
+    } else {
+      const acres = area / 800;
+      if (near(18, 10) && acres >= 2.7 && acres <= 3.3) addFound(c, "Обмер до старой яблони даёт около трёх акров. Староста занизил поле на целый акр.");
+      else if (near(14, 10)) addFound(c, "Вы дошли только до молодой яблони. Так выходит около двух акров, как и говорит староста. Но в записи 1066 года — старая яблоня.", false);
+      else addFound(c, `Обмер дал ${fmt(acres)} акра. Похоже, вешки стоят не на ориентирах.`, false);
+    }
+    render();
+    return toast({ ok: true, title: "Обмер завершён", text: `Площадь ${area} кв. шагов, около ${fmt(area / 800)} акра. Выводы во вкладке «Книга».` }, 6000);
+  }
+  /* линия по гребню */
+  if (Math.hypot(st.px - Wd.end[0], st.py - Wd.end[1]) > 1.2) return toast({ ok: false, title: "Межа не дошла до конца", text: "Линия должна закончиться у трёх курганов." });
+  const last = st.stakes[st.stakes.length - 1];
+  if (Math.hypot(last[0] - st.px, last[1] - st.py) > .3) st.stakes.push([st.px, st.py]);
+  st.done = true;
+  const crestY = x => { let best = 0, ys = []; for (let y = 5; y <= 20; y++) { const l = Wd.L[y * Wd.W + x]; if (l > best) { best = l; ys = [y]; } else if (l === best) ys.push(y); } return ys.reduce((a, b) => a + b, 0) / ys.length; };
+  const pts = st.stakes.slice(1); let off = 0;
+  pts.forEach(p => { const x = Math.max(0, Math.min(Wd.W - 1, Math.round(p[0]))); if (Math.abs(p[1] - crestY(x)) > 1.3) off++; });
+  const ry = Wd.robertY, dist = (ry - 12) * 5, acres = (ry - 12) * 12 * 25 / 800;
+  if (!off) addFound(c, `Ваши вешки идут по самому гребню. Колья Робера стоят на ${dist} шагов ниже, на деревенском склоне. Он отрезает около ${fmt(acres)} акра пастбища.`);
+  else addFound(c, `${off} из ${pts.length} вешек стоят не на гребне. Гребень — самая высокая линия холма: смотрите на высоту.`, false);
+  render();
+  toast({ ok: true, title: "Обмер завершён", text: "Межа по гребню отмечена. Выводы во вкладке «Книга»." }, 5000);
+}
+
+function drink(yes) {
+  const c = cur();
+  S.drank[c.id] = yes ? "yes" : "no";
+  if (yes) {
+    S.hmel = Math.min(3, S.hmel + 1); S.drinks++;
+    if (S.stats[c.faction] !== undefined) S.stats[c.faction] += 1;
+    if (c.type === "field") addFound(c, "За кружкой: " + c.drink.secret.t);
+    render();
+    return toast({ ok: true, title: "Язык развязался", text: `${c.name} разговорился. Отношения лучше, но в голове шумит.` });
+  }
+  render();
+}
+
+/* ---------- События ---------- */
+document.getElementById("music").addEventListener("click", () => Music.toggle());
+document.addEventListener("pointerdown", e => {
+  const mv = e.target.closest && e.target.closest("[data-move]");
+  if (!mv) return;
+  e.preventDefault(); mv.classList.add("held");
+  try { mv.setPointerCapture(e.pointerId); } catch (err) {}
+  const [dx, dy] = mv.dataset.move.split(",").map(Number); startWalk(dx, dy);
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => document.addEventListener(ev, stopWalk));
+window.addEventListener("blur", stopWalk);
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(".pad")) e.preventDefault(); });
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("[data-move]")) { if (e.detail === 0) { const [dx, dy] = t.closest("[data-move]").dataset.move.split(",").map(Number); stepOnce(dx, dy); } return; }
+  const f = t.closest("[data-frag]"); if (f) return toggleFrag(f.dataset.frag);
+  const tab = t.closest("[data-tab]"); if (tab) { S.tab = tab.dataset.tab; S.toast = null; return render(); }
+  const dec = t.closest("[data-decide]"); if (dec) return decide(dec.dataset.decide);
+  const act = t.closest("[data-act]"); if (!act) return;
+  if (act.dataset.act === "close-modal" && t.closest("[data-stop]") && !t.closest("button")) return;
+  const c = cur();
+  switch (act.dataset.act) {
+    case "start": Music.start(); S.screen = "arrive"; render(); break;
+    case "open":
+      if (c.type === "field") { initField(); S.screen = "field"; S.tab = "map"; } else { S.screen = "paper"; S.tab = "doc"; }
+      render(); window.scrollTo({ top: 0 }); break;
+    case "compare": compare(); break;
+    case "decide": stopWalk(); S.modal = true; renderLayer(); break;
+    case "close-modal": S.modal = false; renderLayer(); break;
+    case "bribe-take":
+      S.bribe[c.id] = "took"; S.stats.silver += c.bribe.amount;
+      if (!c.bribe.inspector) { S.stats.crown += 2; S.stats.barons += 1; }
+      clampCrown(); render(); break;
+    case "bribe-refuse": S.bribe[c.id] = "refused"; if (!c.bribe.inspector) S.stats.barons -= 1; render(); break;
+    case "drink": drink(true); break;
+    case "nodrink": drink(false); break;
+    case "tav-drink": S.tavern = "drink"; S.hmel = Math.min(3, S.hmel + 2); S.drinks += 2; S.stats.villages += 1; S.stats.silver = Math.max(0, S.stats.silver - 1); render(); break;
+    case "tav-sleep": S.tavern = "sleep"; S.hmel = 0; render(); break;
+    case "tav-next": S.screen = "part2"; render(); window.scrollTo({ top: 0 }); break;
+    case "skip2": Music.start(); S.ci = PAPER_N; S.screen = "part2"; render(); window.scrollTo({ top: 0 }); break;
+    case "to-field": if (!Music.ctx) Music.start(); S.ci = PAPER_N; S.screen = "arrive"; render(); window.scrollTo({ top: 0 }); break;
+    case "stake": placeStake(); break;
+    case "look": look(); break;
+    case "finish": finishSurvey(); break;
+    case "reset": initField(); S.toast = null; render(); break;
+    case "restart": S = fresh(); WORLD = null; render(); window.scrollTo({ top: 0 }); break;
+  }
+});
+document.addEventListener("keydown", e => {
+  const f = e.target.closest && e.target.closest("[data-frag]");
+  if (f && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleFrag(f.dataset.frag); return; }
+  if (e.key === "Escape" && S.modal) { S.modal = false; renderLayer(); return; }
+  if (S.screen === "field" && S.tab === "map" && !S.modal) {
+    const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (k) { e.preventDefault(); stepOnce(k[0], k[1]); }
+    if (e.key === " " && e.target === document.body) { e.preventDefault(); placeStake(); }
+  }
+});
+let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (S.screen === "field" && S.tab === "map") drawField(); }, 120); });
+
+window.GAME = { S: () => S, stepOnce, placeStake, look, finishSurvey, world: () => WORLD };
+if (window.START_PART2 || location.hash === "#mezha") { S.ci = PAPER_N; S.screen = "part2"; }
+render();
+</script>
