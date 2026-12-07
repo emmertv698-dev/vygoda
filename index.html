@@ -191,6 +191,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gweeks{display:flex;flex-direction:column;gap:9px;margin:6px 0 8px}
 .gweek{display:grid;grid-template-columns:88px 1fr auto;align-items:center;gap:10px;font-size:14px}
 .gweek .bar{margin:0}
+.gcats{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.gcats summary{cursor:pointer;font-weight:600;font-size:15px}
+.gcats .flist{max-height:44dvh;margin-top:4px}
 .gweek.cur .gw-l{font-weight:700}
 .gw-v{font-variant-numeric:tabular-nums;color:var(--muted);min-width:78px;text-align:right}
 .gweek.over .gw-v{color:var(--warn)}
@@ -1969,21 +1972,25 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     return {s: s, e: e, days: Math.round((e - s) / DAY)};
   }
   // к какой части относится трата
-  function partOf(t){ return isBillOp(t) ? 'must' : isOnce(t) ? 'once' : 'extra'; }
+  // трата — обязательная, если это оплата платежа или она в категории, к которой привязан регулярный платёж
+  function billCatSet(){ var m = {}; bills.forEach(function(b){ if (b.cat) m[b.cat] = 1; }); return m; }
+  function isMustOp(t, bc){ return isBillOp(t) || !!(bc || billCatSet())[t.cat]; }
+  function partOf(t, bc){ return isMustOp(t, bc) ? 'must' : isOnce(t) ? 'once' : 'extra'; }
+  function goalSkip(g){ return ((g || profile.goal || {}).skip) || []; }
   var PART_N = {must: 'Обязательные', extra: 'Дополнительные', once: 'Разовые'};
   var PART_H = {must: 'регулярные платежи из раздела «Платежи» — считаются сами', extra: 'повседневные траты: продукты, кафе, транспорт, покупки, досуг', once: 'крупные траты: ремонт, техника, поездки'};
-  function goalOps(r){ var s = isoOf(r.s), e = isoOf(r.e); return allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.date <= TD; }); }
+  function goalOps(r){ var s = isoOf(r.s), e = isoOf(r.e), sk = goalSkip(); return allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.date <= TD && sk.indexOf(t.cat) === -1; }); }
   // повседневные траты (на них — недельная норма): всё, кроме оплат регулярных платежей и разовых
-  function isDaily(t){ return !isBillOp(t) && !isOnce(t); }
+  function isDaily(t, bc){ return !isMustOp(t, bc) && !isOnce(t); }
   function goalCalc(){
     var g = profile.goal, r = goalRange(), ops = goalOps(r), sp = {must: 0, extra: 0, once: 0}, billPaid = 0;
-    ops.forEach(function(t){ sp[partOf(t)] += t.amt; if (isBillOp(t)) billPaid += t.amt; });
+    var bc = billCatSet(); ops.forEach(function(t){ var pt = partOf(t, bc); sp[pt] += t.amt; if (pt === 'must') billPaid += t.amt; });
     var left = Math.max(0, Math.round((r.e - TDD) / DAY)), ahead = billsAhead(left), billAhead = ahead.reduce(function(a, x){ return a + x.amt; }, 0);
     // на повседневное: обязательные + дополнительные минус все платежи периода (оплаченные и предстоящие)
     var must = mustAuto(r), daily = Math.max(0, g.extra || 0);
     var wd = (new Date(TDD).getUTCDay() + 6) % 7, ws = Math.max(r.s, TDD - wd * DAY), we = Math.min(r.e, TDD - wd * DAY + 7 * DAY);
     var before = 0, inWeek = 0, today = 0, wsIso = isoOf(ws);
-    ops.forEach(function(t){ if (!isDaily(t)) return; if (t.date < wsIso) before += t.amt; else inWeek += t.amt; if (t.date === TD) today += t.amt; });
+    ops.forEach(function(t){ if (!isDaily(t, bc)) return; if (t.date < wsIso) before += t.amt; else inWeek += t.amt; if (t.date === TD) today += t.amt; });
     var remDays = Math.max(1, Math.round((r.e - ws) / DAY)), wDays = Math.round((we - ws) / DAY);
     var weekNorm = Math.max(0, daily - before) * wDays / remDays;
     var dayNorm = Math.max(0, daily - before - (inWeek - today)) / Math.max(1, left);
@@ -1991,11 +1998,13 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       ws: ws, we: we, wDays: wDays, weekNorm: weekNorm, weekSpent: inWeek, weekLeft: weekNorm - inWeek, dayNorm: dayNorm, dayLeft: dayNorm - today, left: left};
   }
   // средние по частям за 6 последних полных месяцев (только месяцы с данными), без очень крупных покупок
-  function goalSuggest(){
-    var s = isoOf(Date.UTC(CY, CM - 6, 1)), e = MS, by = {must: 0, extra: 0, once: 0}, ms = {};
-    var big = bigLimit(); allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e){ ms[t.date.slice(0, 7)] = 1; if (t.amt < big) by[partOf(t)] += t.amt; } });
+  function goalSuggest(skip){
+    var s = isoOf(Date.UTC(CY, CM - 6, 1)), e = MS, by = {must: 0, extra: 0, once: 0}, ms = {}, cat = {}, bc = billCatSet();
+    var big = bigLimit(); allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e){ ms[t.date.slice(0, 7)] = 1;
+      if (t.amt >= big) return; var pt = partOf(t, bc); if (pt === 'extra') cat[t.cat] = (cat[t.cat] || 0) + t.amt; if (skip && skip.indexOf(t.cat) !== -1) return; by[pt] += t.amt; } });
     var n = Object.keys(ms).length; if (!n) return null;
-    return {n: n, extra: round1000(by.extra / n), once: round1000(by.once / n)};
+    Object.keys(cat).forEach(function(k){ cat[k] = cat[k] / n; });
+    return {n: n, extra: round1000(by.extra / n), once: round1000(by.once / n), cats: cat};
   }
   function spendGoalSheet(){
     var g0 = profile.goal || {}, st = {per: g0.per || 'month', mode: g0.mode || 'week'};
@@ -2006,13 +2015,33 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var ins = {};
       var mrow = mk('button', 'selrow'); mrow.type = 'button'; body.appendChild(mk('p', 'lbl', PART_N.must + ', ₸')); body.appendChild(mrow); body.appendChild(mk('p', 'hint', PART_H.must));
       mrow.addEventListener('click', function(){ closeSheet(); show('Bills'); });
-      var sug = goalSuggest(), mN = sug ? sug.n + ' ' + plural(sug.n, 'месяц', 'месяца', 'месяцев') : '';
+      st.skip = goalSkip(g0).slice();
+      var sug = goalSuggest(st.skip), mN = sug ? sug.n + ' ' + plural(sug.n, 'месяц', 'месяца', 'месяцев') : '', sugBtn = {};
       ['extra', 'once'].forEach(function(k){
         // дополнительные: если сумма ещё не задана — сразу подставляем среднее
         var v0 = g0[k] ? g0[k] : k === 'extra' && sug ? sug.extra : 0;
         var i = input('0', 'numeric', v0 ? fmt(v0) : ''); ins[k] = i; var f = field(PART_N[k] + ', ₸', i); f.appendChild(mk('p', 'hint', PART_H[k])); body.appendChild(f); i.addEventListener('input', info);
-        if (sug){ var sb = mk('button', 'link', 'Среднее за ' + mN + ': ' + fmt(sug[k]) + ' ₸'); sb.type = 'button';
+        if (sug){ var sb = mk('button', 'link', 'Среднее за ' + mN + ': ' + fmt(sug[k]) + ' ₸'); sb.type = 'button'; sugBtn[k] = sb;
           sb.addEventListener('click', function(){ i.value = sug[k] ? fmt(sug[k]) : ''; info(); buzz(5); }); f.appendChild(sb); }
+        // из чего сложилось среднее «Дополнительных»: категории с галочками, снятые не входят в цель
+        if (k === 'extra' && sug){
+          var names = Object.keys(sug.cats).filter(function(n){ return sug.cats[n] >= 500; }).sort(function(a, b){ return sug.cats[b] - sug.cats[a]; });
+          var det = mk('details', 'gcats'), smr = mk('summary', null, 'Из чего сложилось среднее · ' + names.length + ' ' + plural(names.length, 'категория', 'категории', 'категорий')); det.appendChild(smr);
+          det.appendChild(mk('p', 'hint', 'Снимите галочку — категория не войдёт в цель: ни в среднее, ни в траты недели (например, переводы родным).'));
+          var cl = mk('div', 'flist'); det.appendChild(cl);
+          names.forEach(function(n){
+            var pk = mk('button', 'pick chk' + (st.skip.indexOf(n) === -1 ? ' on' : '')); pk.type = 'button'; pk.appendChild(mk('span', 'box')); pk.appendChild(icon(catIn('exp', n), 'sm'));
+            var tt = mk('span', 'svt'); tt.appendChild(mk('b', null, n)); tt.appendChild(mk('small', null, '≈ ' + fmt(round100(sug.cats[n])) + ' ₸ в месяц')); pk.appendChild(tt);
+            pk.addEventListener('click', function(){
+              var j = st.skip.indexOf(n), was = num(i.value || '0') === sug.extra; if (j === -1) st.skip.push(n); else st.skip.splice(j, 1);
+              pk.classList.toggle('on', j !== -1); buzz(4);
+              var ns = goalSuggest(st.skip); sug.extra = ns.extra; sug.once = ns.once; sugBtn.extra.textContent = 'Среднее за ' + mN + ': ' + fmt(ns.extra) + ' ₸';
+              if (was) i.value = fmt(ns.extra); info();
+            });
+            cl.appendChild(pk);
+          });
+          f.appendChild(det);
+        }
       });
       if (sug) body.appendChild(mk('p', 'hint', 'Средние без покупок дороже ' + short(bigLimit()) + ' (квартира, машина).'));
       var tot = mk('p', 'lead'); body.appendChild(tot);
@@ -2026,7 +2055,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var err = mk('p', 'err'); body.appendChild(err);
       var sv = mk('button', 'btn wide', 'Сохранить'); sv.type = 'button';
       sv.addEventListener('click', function(){
-        var g = {on: true, per: st.per, mode: st.mode, extra: val('extra'), once: val('once')};
+        var g = {on: true, per: st.per, mode: st.mode, extra: val('extra'), once: val('once'), skip: st.skip};
         if (!goalTotal(g)){ err.textContent = 'Укажите хотя бы одну сумму'; return; }
         profile.goal = g; closeSheet(); renderAll(); toast('Цель сохранена');
       });
@@ -2063,13 +2092,14 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       parts.appendChild(row);
     });
     box.appendChild(parts);
+    var skN = goalSkip(); if (skN.length) box.appendChild(mk('p', 'hint', 'Не учитываются в цели: ' + skN.join(', ')));
     // недели периода: повседневные траты против нормы
     box.appendChild(mk('p', 'lbl', 'По неделям · повседневные траты'));
     var wk = mk('div', 'gweeks'), per = c.daily / c.r.days, sums = [], cur = null;
     var md = (new Date(c.r.s).getUTCDay() + 6) % 7, w0 = c.r.s - md * DAY;
     for (var ws = w0; ws < c.r.e && ws <= TDD; ws += 7 * DAY){
       var a = Math.max(ws, c.r.s), z = Math.min(ws + 7 * DAY, c.r.e), ai = isoOf(a), zi = isoOf(z);
-      var sum = c.ops.reduce(function(s, t){ return isDaily(t) && t.date >= ai && t.date < zi ? s + t.amt : s; }, 0), nd = Math.round((z - a) / DAY);
+      var bc2 = billCatSet(), sum = c.ops.reduce(function(s, t){ return isDaily(t, bc2) && t.date >= ai && t.date < zi ? s + t.amt : s; }, 0), nd = Math.round((z - a) / DAY);
       var isCur = TDD >= a && TDD < z, norm = isCur ? c.weekNorm : per * nd;
       if (!isCur) sums.push({v: sum / nd * 7, full: nd === 7});
       var row = mk('div', 'gweek' + (isCur ? ' cur' : '') + (sum > norm ? ' over' : ''));
