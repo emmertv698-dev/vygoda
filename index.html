@@ -1990,12 +1990,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     return {r: r, must: must, ops: ops, sp: sp, spent: sp.must + sp.extra + sp.once, billPaid: billPaid, billAhead: billAhead, ahead: ahead, daily: daily,
       ws: ws, we: we, wDays: wDays, weekNorm: weekNorm, weekSpent: inWeek, weekLeft: weekNorm - inWeek, dayNorm: dayNorm, dayLeft: dayNorm - today, left: left};
   }
-  // средние по частям за 3 последних полных месяца — подсказка при настройке
+  // средние по частям за 6 последних полных месяцев (только месяцы с данными), без очень крупных покупок
   function goalSuggest(){
-    var s = isoOf(Date.UTC(CY, CM - 3, 1)), e = MS, by = {must: 0, extra: 0, once: 0}, any = false;
-    var big = bigLimit(); allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.amt < big){ by[partOf(t)] += t.amt; any = true; } });
-    if (!any) return null;
-    return {extra: round1000(by.extra / 3), once: round1000(by.once / 3)};
+    var s = isoOf(Date.UTC(CY, CM - 6, 1)), e = MS, by = {must: 0, extra: 0, once: 0}, ms = {};
+    var big = bigLimit(); allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e){ ms[t.date.slice(0, 7)] = 1; if (t.amt < big) by[partOf(t)] += t.amt; } });
+    var n = Object.keys(ms).length; if (!n) return null;
+    return {n: n, extra: round1000(by.extra / n), once: round1000(by.once / n)};
   }
   function spendGoalSheet(){
     var g0 = profile.goal || {}, st = {per: g0.per || 'month', mode: g0.mode || 'week'};
@@ -2006,11 +2006,15 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var ins = {};
       var mrow = mk('button', 'selrow'); mrow.type = 'button'; body.appendChild(mk('p', 'lbl', PART_N.must + ', ₸')); body.appendChild(mrow); body.appendChild(mk('p', 'hint', PART_H.must));
       mrow.addEventListener('click', function(){ closeSheet(); show('Bills'); });
-      ['extra', 'once'].forEach(function(k){ var i = input('0', 'numeric', g0[k] ? fmt(g0[k]) : ''); ins[k] = i; var f = field(PART_N[k] + ', ₸', i); f.appendChild(mk('p', 'hint', PART_H[k])); body.appendChild(f); i.addEventListener('input', info); });
-      var sug = goalSuggest();
-      if (sug){ var sb = mk('button', 'link', 'Подставить средние за 3 месяца: ' + short(sug.extra) + ' / ' + short(sug.once)); sb.type = 'button';
-        sb.addEventListener('click', function(){ ['extra', 'once'].forEach(function(k){ ins[k].value = fmt(sug[k]); }); info(); buzz(5); }); body.appendChild(sb);
-        body.appendChild(mk('p', 'hint', 'Покупки дороже ' + short(bigLimit()) + ' (квартира, машина) в средние не входят.')); }
+      var sug = goalSuggest(), mN = sug ? sug.n + ' ' + plural(sug.n, 'месяц', 'месяца', 'месяцев') : '';
+      ['extra', 'once'].forEach(function(k){
+        // дополнительные: если сумма ещё не задана — сразу подставляем среднее
+        var v0 = g0[k] ? g0[k] : k === 'extra' && sug ? sug.extra : 0;
+        var i = input('0', 'numeric', v0 ? fmt(v0) : ''); ins[k] = i; var f = field(PART_N[k] + ', ₸', i); f.appendChild(mk('p', 'hint', PART_H[k])); body.appendChild(f); i.addEventListener('input', info);
+        if (sug){ var sb = mk('button', 'link', 'Среднее за ' + mN + ': ' + fmt(sug[k]) + ' ₸'); sb.type = 'button';
+          sb.addEventListener('click', function(){ i.value = sug[k] ? fmt(sug[k]) : ''; info(); buzz(5); }); f.appendChild(sb); }
+      });
+      if (sug) body.appendChild(mk('p', 'hint', 'Средние без покупок дороже ' + short(bigLimit()) + ' (квартира, машина).'));
       var tot = mk('p', 'lead'); body.appendChild(tot);
       body.appendChild(field('На главной показывать', chips([{value: 'week', label: 'Остаток на неделю'}, {value: 'day', label: 'Остаток на день'}], st.mode, function(v){ st.mode = v; })));
       function val(k){ return Math.max(0, Math.round(num(ins[k].value || '0') || 0)); }
