@@ -1944,8 +1944,21 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   /* ---------- цель на период: три части (обязательные, дополнительные, разовые), норма по неделям ---------- */
   // profile.goal = {on, per: 'month'|'pay', mode: 'week'|'day', must, extra, once}
-  function goalOn(){ var g = profile.goal; return !!(g && g.on && (g.must + g.extra + g.once) > 0); }
-  function goalTotal(g){ g = g || profile.goal; return (g.must || 0) + (g.extra || 0) + (g.once || 0); }
+  function goalOn(){ var g = profile.goal; return !!(g && g.on && goalTotal(g) > 0); }
+  // обязательные = регулярные платежи, которые приходятся на период (считаются сами)
+  function mustAuto(r){
+    r = r || goalRange(); var sum = 0, list = [];
+    bills.forEach(function(b){
+      for (var k = -1; k <= 1; k++){
+        var d = new Date(Date.UTC(CY, CM + k, 1)), y = d.getUTCFullYear(), m = d.getUTCMonth();
+        if (!billOn(b, y + '-' + pad(m + 1))) continue;
+        var due = Date.UTC(y, m, Math.min(b.day || 1, dimUTC(y, m)));
+        if (due >= r.s && due < r.e){ sum += b.amt; list.push(b); }
+      }
+    });
+    return {sum: sum, list: list};
+  }
+  function goalTotal(g, r){ g = g || profile.goal; return mustAuto(r || (g.per ? goalRange(g.per) : null)).sum + (g.extra || 0) + (g.once || 0); }
   function dimUTC(y, m){ return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
   function payMs(y, m){ var d = new Date(Date.UTC(y, m, 1)); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), Math.min(PAYDAY, dimUTC(d.getUTCFullYear(), d.getUTCMonth()))); }
   // период цели: {s, e} в мс (e не включая), days
@@ -1956,9 +1969,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     return {s: s, e: e, days: Math.round((e - s) / DAY)};
   }
   // к какой части относится трата
-  function partOf(t){ return isOnce(t) ? 'once' : isMust(t) ? 'must' : 'extra'; }
+  function partOf(t){ return isBillOp(t) ? 'must' : isOnce(t) ? 'once' : 'extra'; }
   var PART_N = {must: 'Обязательные', extra: 'Дополнительные', once: 'Разовые'};
-  var PART_H = {must: 'регулярные платежи, кредиты, коммуналка и категории с пометкой «обязательная»', extra: 'всё остальное: кафе, такси, покупки, досуг', once: 'крупные траты: ремонт, техника, поездки'};
+  var PART_H = {must: 'регулярные платежи из раздела «Платежи» — считаются сами', extra: 'повседневные траты: продукты, кафе, транспорт, покупки, досуг', once: 'крупные траты: ремонт, техника, поездки'};
   function goalOps(r){ var s = isoOf(r.s), e = isoOf(r.e); return allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.date <= TD; }); }
   // повседневные траты (на них — недельная норма): всё, кроме оплат регулярных платежей и разовых
   function isDaily(t){ return !isBillOp(t) && !isOnce(t); }
@@ -1967,22 +1980,22 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     ops.forEach(function(t){ sp[partOf(t)] += t.amt; if (isBillOp(t)) billPaid += t.amt; });
     var left = Math.max(0, Math.round((r.e - TDD) / DAY)), ahead = billsAhead(left), billAhead = ahead.reduce(function(a, x){ return a + x.amt; }, 0);
     // на повседневное: обязательные + дополнительные минус все платежи периода (оплаченные и предстоящие)
-    var daily = Math.max(0, g.must + g.extra - billPaid - billAhead);
+    var must = mustAuto(r), daily = Math.max(0, g.extra || 0);
     var wd = (new Date(TDD).getUTCDay() + 6) % 7, ws = Math.max(r.s, TDD - wd * DAY), we = Math.min(r.e, TDD - wd * DAY + 7 * DAY);
     var before = 0, inWeek = 0, today = 0, wsIso = isoOf(ws);
     ops.forEach(function(t){ if (!isDaily(t)) return; if (t.date < wsIso) before += t.amt; else inWeek += t.amt; if (t.date === TD) today += t.amt; });
     var remDays = Math.max(1, Math.round((r.e - ws) / DAY)), wDays = Math.round((we - ws) / DAY);
     var weekNorm = Math.max(0, daily - before) * wDays / remDays;
     var dayNorm = Math.max(0, daily - before - (inWeek - today)) / Math.max(1, left);
-    return {r: r, ops: ops, sp: sp, spent: sp.must + sp.extra + sp.once, billPaid: billPaid, billAhead: billAhead, ahead: ahead, daily: daily,
+    return {r: r, must: must, ops: ops, sp: sp, spent: sp.must + sp.extra + sp.once, billPaid: billPaid, billAhead: billAhead, ahead: ahead, daily: daily,
       ws: ws, we: we, wDays: wDays, weekNorm: weekNorm, weekSpent: inWeek, weekLeft: weekNorm - inWeek, dayNorm: dayNorm, dayLeft: dayNorm - today, left: left};
   }
   // средние по частям за 3 последних полных месяца — подсказка при настройке
   function goalSuggest(){
     var s = isoOf(Date.UTC(CY, CM - 3, 1)), e = MS, by = {must: 0, extra: 0, once: 0}, any = false;
-    allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e){ by[partOf(t)] += t.amt; any = true; } });
+    var big = bigLimit(); allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.amt < big){ by[partOf(t)] += t.amt; any = true; } });
     if (!any) return null;
-    return {must: round1000(by.must / 3), extra: round1000(by.extra / 3), once: round1000(by.once / 3)};
+    return {extra: round1000(by.extra / 3), once: round1000(by.once / 3)};
   }
   function spendGoalSheet(){
     var g0 = profile.goal || {}, st = {per: g0.per || 'month', mode: g0.mode || 'week'};
@@ -1991,20 +2004,25 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       body.appendChild(field('Период', chips([{value: 'month', label: 'Календарный месяц'}, {value: 'pay', label: 'От дохода до дохода'}], st.per, function(v){ st.per = v; info(); })));
       var pinf = mk('p', 'hint'); body.appendChild(pinf);
       var ins = {};
-      ['must', 'extra', 'once'].forEach(function(k){ var i = input('0', 'numeric', g0[k] ? fmt(g0[k]) : ''); ins[k] = i; var f = field(PART_N[k] + ', ₸', i); f.appendChild(mk('p', 'hint', PART_H[k])); body.appendChild(f); i.addEventListener('input', info); });
+      var mrow = mk('button', 'selrow'); mrow.type = 'button'; body.appendChild(mk('p', 'lbl', PART_N.must + ', ₸')); body.appendChild(mrow); body.appendChild(mk('p', 'hint', PART_H.must));
+      mrow.addEventListener('click', function(){ closeSheet(); show('Bills'); });
+      ['extra', 'once'].forEach(function(k){ var i = input('0', 'numeric', g0[k] ? fmt(g0[k]) : ''); ins[k] = i; var f = field(PART_N[k] + ', ₸', i); f.appendChild(mk('p', 'hint', PART_H[k])); body.appendChild(f); i.addEventListener('input', info); });
       var sug = goalSuggest();
-      if (sug){ var sb = mk('button', 'link', 'Подставить средние за 3 месяца: ' + short(sug.must) + ' / ' + short(sug.extra) + ' / ' + short(sug.once)); sb.type = 'button';
-        sb.addEventListener('click', function(){ ['must', 'extra', 'once'].forEach(function(k){ ins[k].value = fmt(sug[k]); }); info(); buzz(5); }); body.appendChild(sb); }
+      if (sug){ var sb = mk('button', 'link', 'Подставить средние за 3 месяца: ' + short(sug.extra) + ' / ' + short(sug.once)); sb.type = 'button';
+        sb.addEventListener('click', function(){ ['extra', 'once'].forEach(function(k){ ins[k].value = fmt(sug[k]); }); info(); buzz(5); }); body.appendChild(sb);
+        body.appendChild(mk('p', 'hint', 'Покупки дороже ' + short(bigLimit()) + ' (квартира, машина) в средние не входят.')); }
       var tot = mk('p', 'lead'); body.appendChild(tot);
       body.appendChild(field('На главной показывать', chips([{value: 'week', label: 'Остаток на неделю'}, {value: 'day', label: 'Остаток на день'}], st.mode, function(v){ st.mode = v; })));
       function val(k){ return Math.max(0, Math.round(num(ins[k].value || '0') || 0)); }
       function info(){ var r = goalRange(st.per); pinf.textContent = 'Сейчас: ' + (new Date(r.s).getUTCDate()) + ' ' + GEN[new Date(r.s).getUTCMonth()] + ' – ' + (new Date(r.e - DAY).getUTCDate()) + ' ' + GEN[new Date(r.e - DAY).getUTCMonth()] + ', ' + days(r.days);
-        tot.textContent = 'Всего за период: ' + fmt(val('must') + val('extra') + val('once')) + ' ₸'; }
+        var ma = mustAuto(r); mrow.textContent = ''; mrow.appendChild(mk('span', 'sl', ma.list.length ? ma.list.length + ' ' + plural(ma.list.length, 'платёж', 'платежа', 'платежей') : 'Платежей нет'));
+        var sv0 = mk('span', 'sv'); sv0.appendChild(mk('b', null, fmt(ma.sum) + ' ₸')); sv0.appendChild(mk('span', 'go', '›')); mrow.appendChild(sv0);
+        tot.textContent = 'Всего за период: ' + fmt(ma.sum + val('extra') + val('once')) + ' ₸'; }
       info();
       var err = mk('p', 'err'); body.appendChild(err);
       var sv = mk('button', 'btn wide', 'Сохранить'); sv.type = 'button';
       sv.addEventListener('click', function(){
-        var g = {on: true, per: st.per, mode: st.mode, must: val('must'), extra: val('extra'), once: val('once')};
+        var g = {on: true, per: st.per, mode: st.mode, extra: val('extra'), once: val('once')};
         if (!goalTotal(g)){ err.textContent = 'Укажите хотя бы одну сумму'; return; }
         profile.goal = g; closeSheet(); renderAll(); toast('Цель сохранена');
       });
@@ -2029,7 +2047,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     // три части
     var parts = mk('div', 'gparts');
     ['must', 'extra', 'once'].forEach(function(k){
-      var lim = g[k] || 0, sp = c.sp[k], plus = k === 'must' ? c.billAhead : 0;
+      var lim = k === 'must' ? c.must.sum : g[k] || 0, sp = c.sp[k], plus = k === 'must' ? c.billAhead : 0;
       var row = mk('div', 'gpart' + (sp + plus > lim ? ' over' : ''));
       var top = mk('div', 'gp-top'); top.appendChild(mk('b', null, PART_N[k])); top.appendChild(mk('span', null, fmt(sp) + ' из ' + fmt(lim) + ' ₸')); row.appendChild(top);
       var br = mk('div', 'bar' + (sp + plus > lim ? ' hot' : '')), i1 = mk('i'); i1.style.width = (lim ? Math.min(100, sp / lim * 100) : (sp ? 100 : 0)).toFixed(1) + '%'; br.appendChild(i1);
