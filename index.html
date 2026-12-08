@@ -2112,7 +2112,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     box.appendChild(wk);
     var fullW = sums.filter(function(x){ return x.full; }); if (fullW.length) sums = fullW; var avg = sums.length ? sums.reduce(function(s, x){ return s + x.v; }, 0) / sums.length : 0;
     box.appendChild(mk('p', 'hint', (sums.length ? 'В среднем ' + fmt(round100(avg)) + ' ₸ в неделю · ' : '') + 'норма на эту неделю ' + fmt(round100(c.weekNorm)) + ' ₸, ' + (c.weekLeft >= 0 ? 'осталось ' + fmt(round100(c.weekLeft)) : 'сверх ' + fmt(round100(-c.weekLeft))) + ' ₸. Перерасход или экономия переносятся на следующие недели.'));
-    var ed = mk('button', 'link', 'Изменить цель'); ed.type = 'button'; ed.addEventListener('click', goalSheet); box.appendChild(ed);
+    var ed = mk('button', 'link', 'Изменить цель'); ed.type = 'button'; ed.addEventListener('click', spendGoalSheet); box.appendChild(ed);
   }
   function firstDate(){ var m = REAL ? MS : '2026-01-01'; hist.forEach(function(t){ if (t.date < m) m = t.date; }); return m; }
   function subsOn(){ return subs.reduce(function(s, x){ return s + (x.on ? x.amt : 0); }, 0); }
