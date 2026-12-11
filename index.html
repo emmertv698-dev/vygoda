@@ -853,7 +853,8 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 .daygrid .cal-d{aspect-ratio:1;min-width:0;padding:0;font:inherit;font-size:15px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
 .daygrid .cal-d.sel{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .dlg-body{display:flex;flex-direction:column;gap:10px;min-height:0}
-.dlg{max-height:min(86dvh,640px)}
+.dlg{max-height:min(86dvh,640px);overflow:hidden}
+.dlg-body{overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:2px 8px 4px}
 .dlg h3{font-size:20px}
 .listhead{gap:8px}
 .fbtn{margin-left:auto;display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 11px;cursor:pointer;position:relative}
