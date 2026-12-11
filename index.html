@@ -4449,7 +4449,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     hb.hidden = !dueR.length && !dueB.length;
     dueR.slice(0, 3).forEach(function(r){ remRow(r, hb); });
     dueB.forEach(function(b){ var row = mk('button', 'remrow due'); row.type = 'button'; row.appendChild(mk('span', 'remck bill')); var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', 'Оплатить: ' + b.name)); m.appendChild(mk('div', 'row-meta', fmt(b.amt) + ' ₸ · сегодня')); row.appendChild(m); row.addEventListener('click', function(){ billSheet(b); }); hb.appendChild(row); });
-    remNotify(dueR, dueB);
+    remNotify(dueR, dueB); remBg();
   }
   function remNotify(dueR, dueB){
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
@@ -4460,10 +4460,52 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var send = function(reg){ items.forEach(function(x){ try { if (reg) reg.showNotification(x.t, {body: x.b, icon: 'icon-192.png', badge: 'icon-192.png', tag: x.id}); else new Notification(x.t, {body: x.b}); } catch (e) {} }); };
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(send, function(){ send(null); }); else send(null);
   }
+  // расписание напоминаний на 40 дней вперёд — для фоновой проверки сервис-воркером (без открытия приложения)
+  function remSchedule(){
+    var out = [];
+    reminders.forEach(function(r){
+      if (remOverdue(r)) out.push({id: r.id, date: TD, t: r.text, b: 'просрочено'});
+      for (var i = 0; i < 40; i++){ var d = TDD + i * DAY, x = new Date(d), iso = isoOf(d);
+        if (r.doneOn && iso <= r.doneOn) continue;
+        var hit = r.rep === 'once' ? r.date === iso : r.rep === 'week' ? (x.getUTCDay() + 6) % 7 === r.wd : x.getUTCDate() === Math.min(r.day, dimUTC(x.getUTCFullYear(), x.getUTCMonth()));
+        if (hit) out.push({id: r.id + '-' + iso, date: iso, t: r.text, b: remRule(r)}); }
+    });
+    bills.forEach(function(b){
+      for (var k = 0; k < 2; k++){ var md = new Date(Date.UTC(CY, CM + k, 1)), y = md.getUTCFullYear(), m = md.getUTCMonth(), ym = y + '-' + pad(m + 1);
+        if (!billOn(b, ym) || (k === 0 && b.paid)) continue;
+        var iso = ym + '-' + pad(Math.min(b.day || 1, dimUTC(y, m))); if (iso < TD) continue;
+        out.push({id: 'bill-' + (b.id || b.name) + '-' + ym, date: iso, t: 'Оплатить: ' + b.name, b: fmt(b.amt) + ' ₸ сегодня'}); }
+    });
+    return out;
+  }
+  function remBg(){
+    if (!('caches' in window) || !navigator.serviceWorker) return;
+    var sch = remSchedule(), granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    try { caches.open('vygoda-rem').then(function(c){
+      var w = c.put('rem-schedule.json', new Response(JSON.stringify({at: Date.now(), items: sch}), {headers: {'Content-Type': 'application/json'}}));
+      // всё, что на сегодня, страница уже показала сама — фоновой проверке повторять не нужно
+      if (!granted) return w;
+      return c.match('rem-shown.json').then(function(r){ return r ? r.json() : {}; }).then(function(v){ var ids = v.day === TD ? v.ids : {}; sch.forEach(function(x){ if (x.date === TD) ids[x.id] = 1; }); return c.put('rem-shown.json', new Response(JSON.stringify({day: TD, ids: ids}))); });
+    }).catch(function(){}); } catch (e) {}
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    navigator.serviceWorker.ready.then(function(reg){
+      if (!reg.periodicSync) return;
+      var go = function(){ reg.periodicSync.register('vygoda-rem', {minInterval: 4 * 3600 * 1000}).catch(function(){}); };
+      if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({name: 'periodic-background-sync'}).then(function(st){ if (st.state === 'granted') go(); }, go); else go();
+    }).catch(function(){});
+  }
+  // ссылка «Добавить в Google Календарь»: календарь сам напомнит в точное время, даже если приложение закрыто
+  function calLink(r){
+    var first = remNext(r) || TD, d = first.replace(/-/g, ''), WDC = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+    var u = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(r.text) + '&dates=' + d + 'T100000/' + d + 'T101500&details=' + encodeURIComponent('Напоминание из «Выгоды»');
+    if (r.rep === 'month') u += '&recur=' + encodeURIComponent('RRULE:FREQ=MONTHLY;BYMONTHDAY=' + Math.min(r.day, 28));
+    if (r.rep === 'week') u += '&recur=' + encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY=' + WDC[r.wd]);
+    return u;
+  }
   function notifAsk(){
     if (typeof Notification === 'undefined'){ toast('Этот браузер не умеет уведомления'); return; }
     if (Notification.permission === 'granted'){ toast('Уведомления уже включены'); return; }
-    Notification.requestPermission().then(function(p){ renderAll(); toast(p === 'granted' ? 'Буду напоминать, когда откроете приложение в нужный день' : 'Уведомления не разрешены'); });
+    Notification.requestPermission().then(function(p){ renderAll(); toast(p === 'granted' ? 'Уведомления включены' : 'Уведомления не разрешены'); });
   }
   function remEdit(r){
     var isNew = !r, st = r ? {rep: r.rep, date: r.date || TD, day: r.day || TODAY, wd: r.wd != null ? r.wd : (new Date(TDD).getUTCDay() + 6) % 7} : {rep: 'once', date: isoOf(TDD + DAY), day: TODAY, wd: (new Date(TDD).getUTCDay() + 6) % 7};
@@ -4487,6 +4529,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         if (isNew && typeof Notification !== 'undefined' && Notification.permission === 'default') setTimeout(notifAsk, 600);
       });
       body.appendChild(save);
+      if (!isNew){ var cal = mk('a', 'btn soft wide', 'Добавить в Google Календарь'); cal.href = calLink(r); cal.target = '_blank'; cal.rel = 'noopener'; cal.style.textAlign = 'center'; cal.style.textDecoration = 'none'; body.appendChild(cal);
+        body.appendChild(mk('p', 'hint', 'Календарь напомнит в 10:00 точно в срок, даже если «Выгода» закрыта. Время можно поменять в календаре.')); }
       if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ var i = reminders.indexOf(r); reminders.splice(i, 1); closeSheet(); renderAll(); toast('Удалено', function(){ reminders.splice(i, 0, r); renderAll(); }); }); body.appendChild(del); }
     });
   }
