@@ -1436,6 +1436,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   <section id="viewRemind" style="display:contents" hidden>
     <div class="card">
       <div class="card-head"><h2>Напоминания</h2><button class="link" type="button" id="notifBtn">Уведомления</button></div>
+      <p class="hint" id="bgDiag" hidden></p>
       <div id="remList"></div>
       <button class="addrow" type="button" id="remAdd">+ Напоминание</button>
     </div>
@@ -4084,7 +4085,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         SY.h = H; if (bi === 0){ SY.sh = sh; SY.ah = ah; } sySave();
       }
       var r = await syReq({a: 'pull', since: SY.since || 0});
-      syApply(r); SY.since = r.srv; SY.last = Date.now(); sySave();
+      syApply(r); SY.since = r.srv; SY.last = Date.now(); sySave(); syBgSave();
     } catch (e){ SY.err = syMsg(e); sySave(); }
     syBusy = false; syUi();
   }
@@ -4093,7 +4094,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     transfers = transfers.filter(function(t){ return t.id !== id; });
   }
   function syApply(r){
-    var changed = false, H = SY.h || {};
+    var changed = false, H = SY.h || {}, newIn = [];
     if (r.members){ SY.members = r.members; var pm = r.members.filter(function(m){ return m.m !== SY.mid; })[0]; if (pm && pm.name && profile.partner !== pm.name){ profile.partner = pm.name; changed = true; } }
     if (r.accs){ SY.pacc = r.accs; }
     (r.ops || []).forEach(function(o){
@@ -4108,13 +4109,34 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       }
       pops = pops.filter(function(t){ return t.id !== o.id; }); ftrIn = ftrIn.filter(function(t){ return t.id !== o.id; });
       if (!d) return;
-      if (d.ftr){ if (d.toM === SY.mid) ftrIn.push({id: o.id, amt: +(d.amtK != null ? d.amtK : d.amt) || 0, date: d.date, time: d.time, from: o.m, note: d.note || ''}); return; }
+      if (d.ftr){ if (d.toM === SY.mid){ var fi = {id: o.id, amt: +(d.amtK != null ? d.amtK : d.amt) || 0, date: d.date, time: d.time, from: o.m, note: d.note || ''}; ftrIn.push(fi); newIn.push(fi); } return; }
       var p = {id: o.id, date: d.date, time: d.time || '', amt: +d.amt || 0, cat: d.cat, name: d.name, who: 'p2', partner: true, m: o.m};
       if (d.type === 'inc') p.type = 'inc'; if (d.orig) p.orig = d.orig; if (d.once) p.once = d.once; if (d.bill) p.bill = true;
       pops.push(p);
     });
     SY.h = H;
     if (changed){ syApplying = true; try { renderAll(); } finally { syApplying = false; } }
+    ftrNotify(newIn); syBgSave();
+  }
+  // входящий перевод от партнёра: уведомление (один раз на перевод, только свежие — за 2 дня)
+  function ftrNotify(list){
+    var seen = profile.ftrSeen || (profile.ftrSeen = {}), since = isoOf(TDD - 2 * DAY), fresh = list.filter(function(f){ return !seen[f.id] && (f.date || '') >= since; });
+    list.forEach(function(f){ seen[f.id] = 1; });
+    if (!fresh.length) return;
+    var pn = (profile.partner || 'Партнёр').split(' ')[0], acc = accOf(ftrAcc());
+    fresh.forEach(function(f){
+      var t = 'Вам перевод: ' + fmt(f.amt) + ' ₸', b = 'Отправитель: ' + pn + ' · зачислено на ' + (acc ? acc.name : 'счёт') + (f.note ? ' · ' + f.note : '');
+      toast(t);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(function(reg){ return reg.showNotification(t, {body: b, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'ftr-' + f.id}); }).catch(function(){});
+    });
+    // отметить для фоновой проверки, чтобы не показать второй раз
+    try { caches.open('vygoda-rem').then(function(c){ return c.match('ftr-seen.json').then(function(r){ return r ? r.json() : {}; }).then(function(v){ fresh.forEach(function(f){ v[f.id] = 1; }); return c.put('ftr-seen.json', new Response(JSON.stringify(v))); }); }).catch(function(){}); } catch (e) {}
+  }
+  // данные для фоновой проверки переводов в сервис-воркере (без открытия приложения)
+  function syBgSave(){
+    if (!('caches' in window) || !syOn()) return;
+    var d = {url: SY.url, k: SY.key, mid: SY.mid, dev: SY.dev, name: profile.name || '', since: SY.since || 0, pn: (profile.partner || 'Партнёр').split(' ')[0], acc: (accOf(ftrAcc()) || {}).name || ''};
+    try { caches.open('vygoda-rem').then(function(c){ return c.put('sy.json', new Response(JSON.stringify(d))); }).catch(function(){}); } catch (e) {}
   }
   function syUi(note){
     var txt = !syOn() ? '' : syBusy ? (note || 'Синхронизирую…') : SY.err ? SY.err : SY.last ? 'Синхронизировано ' + agoTxt(SY.last) : 'Ещё не синхронизировано';
@@ -4449,7 +4471,22 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     hb.hidden = !dueR.length && !dueB.length;
     dueR.slice(0, 3).forEach(function(r){ remRow(r, hb); });
     dueB.forEach(function(b){ var row = mk('button', 'remrow due'); row.type = 'button'; row.appendChild(mk('span', 'remck bill')); var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', 'Оплатить: ' + b.name)); m.appendChild(mk('div', 'row-meta', fmt(b.amt) + ' ₸ · сегодня')); row.appendChild(m); row.addEventListener('click', function(){ billSheet(b); }); hb.appendChild(row); });
-    remNotify(dueR, dueB); remBg();
+    remNotify(dueR, dueB); remBg(); bgDiag();
+  }
+  function bgDiag(){
+    var el = $('bgDiag'); if (!el) return;
+    var perm = typeof Notification === 'undefined' ? 'none' : Notification.permission, inst = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (perm !== 'granted'){ el.hidden = false; el.textContent = 'Уведомления выключены — нажмите «Включить уведомления».'; return; }
+    if (!navigator.serviceWorker || !('caches' in window)){ el.hidden = true; return; }
+    Promise.all([navigator.serviceWorker.ready.then(function(reg){ return reg.periodicSync ? reg.periodicSync.getTags() : null; }).catch(function(){ return null; }),
+      caches.open('vygoda-rem').then(function(c){ return c.match('bg-last.json'); }).then(function(r){ return r ? r.json() : null; }).catch(function(){ return null; })]).then(function(v){
+      var tags = v[0], last = v[1] && v[1].at, msg;
+      if (!inst) msg = 'Фоновые уведомления не работают: «Выгода» открыта как ярлык сайта. Установите её через меню Chrome ⋮ → «Установить приложение».';
+      else if (!tags) msg = 'Этот браузер не умеет фоновые проверки — уведомления придут, когда откроете приложение.';
+      else if (tags.indexOf('vygoda-rem') === -1) msg = 'Фоновые проверки не разрешены Chrome. Откройте приложение ещё пару раз — Chrome разрешает их часто используемым приложениям.';
+      else msg = 'Фоновая проверка ' + (last ? 'была ' + agoTxt(last) : 'включена, Chrome её ещё не запускал') + '. Chrome сам решает, как часто проверять (обычно раз в несколько часов).';
+      el.hidden = false; el.textContent = msg;
+    });
   }
   function remNotify(dueR, dueB){
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
