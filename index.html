@@ -451,6 +451,25 @@ h2{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:.005
 .lnk-svg path.auto{stroke-dasharray:4 5;stroke-dashoffset:0;animation:none;opacity:.55}
 @keyframes lnkPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mark) 35%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
 .anper{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0;margin:-6px 0 0}
+.anrng{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:2px 0 8px;cursor:pointer;text-align:left}
+.anrng b{font-weight:600}.anrng span{margin-left:auto;color:var(--accent);font-weight:500}
+#anPer button{padding:7px 3px;font-size:13.5px}
+.pick-hint{margin:6px 0 0;font-size:12.5px}
+.acat{border-top:1px solid var(--line)}.acat:first-child{border-top:0}
+.acat-h{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:inherit;background:none;border:0;padding:10px 0;text-align:left;cursor:pointer}
+.acat-h .ic{width:46px;height:46px}.acat-h .ic svg{width:26px;height:26px}
+.acat-m{flex:1;min-width:0}
+.acat-t{display:flex;align-items:baseline;gap:8px;font-size:15.5px}
+.acat-t span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acat-t b{font-weight:600;white-space:nowrap}
+.acat-s{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.acat-s .bar{flex:1;height:5px;margin:0}
+.acat-s .pill{font-size:11px}
+.acat-v{flex:none;width:22px;height:22px;color:var(--muted);transition:transform .2s}
+.acat.open .acat-v{transform:rotate(180deg)}
+.acat-ops{margin:0 0 8px 58px}
+.acat-ops .list{margin:0}
+.acat-more{margin:4px 0 6px}
 .crow2{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;text-align:left;cursor:pointer}
 .crow2:first-child{border-top:0;padding-top:0}
 .crow2 .row-main .bar{margin-top:5px;height:6px}
@@ -899,29 +918,29 @@ button:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:f
 .donut circle.seg.on{stroke-width:36}
 .donut circle.gloss{pointer-events:none}
 :root[data-style="vivid"]{
-  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#12161C; --muted:#687080; --line:#E5E8ED;
-  --accent:#0E7A5A; --accent-ink:#FFFFFF; --tint:#EAF4F0; --warn:#D2363C; --warn-tint:#FDECEC;
-  --grid:#EDF0F3; --axis:#D2D7DE; --deemph:#C2C8D0; --mark:#13A06E;
-  --head:#0F5E49; --head-ink:#FFFFFF; --gold:#FFC23D;
+  --bg:#F3F3EF; --surface:#FFFFFF; --ink:#1C201D; --muted:#6E736C; --line:#E4E5DF;
+  --accent:#2E7A5E; --accent-ink:#FFFFFF; --tint:#ECEFE9; --warn:#B4554C; --warn-tint:#F6E9E6;
+  --grid:#ECEDE8; --axis:#D3D5CD; --deemph:#C9CCC3; --mark:#3E8F6C;
+  --head:#2A5A47; --head-ink:#FFFFFF; --gold:#E2B653;
   --display:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --c1:#2F7BF6;--c2:#F2603A;--c3:#12A8B5;--c4:#E03E45;--c5:#8B5CF6;--c6:#1FA463;--c7:#D9469B;--c8:#D99A00;--c0:#B9BFC8;
+  --c1:#4F7FC9;--c2:#D9784F;--c3:#3A9CA3;--c4:#C95A5C;--c5:#8A70CF;--c6:#4C9A68;--c7:#C2679B;--c8:#C99A35;--c0:#A9AEA6;
   --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.07);
 }
 :root[data-style="vivid"][data-theme="dark"]{
-  --bg:#121418; --surface:#1E2127; --ink:#F1F3F6; --muted:#9BA2AD; --line:#2C3037;
-  --accent:#3DD68C; --accent-ink:#06210F; --tint:#1F3329; --warn:#FF6B6B; --warn-tint:#3A2224;
-  --grid:#262A30; --axis:#3A3F47; --deemph:#4A5059; --mark:#3DD68C;
-  --head:#173F35; --head-ink:#FFFFFF; --gold:#FFC23D;
-  --c1:#4C8DF6;--c2:#E8693F;--c3:#1AA3B0;--c4:#E5484D;--c5:#8F6BF0;--c6:#2BA866;--c7:#D45AA0;--c8:#B88A0E;--c0:#4B515A;
+  --bg:#1B1D1A; --surface:#262924; --ink:#E8E9E3; --muted:#9DA298; --line:#33372F;
+  --accent:#6BBF93; --accent-ink:#10251A; --tint:#2B332C; --warn:#D98A7E; --warn-tint:#3A2B27;
+  --grid:#2E312B; --axis:#42473F; --deemph:#4E5449; --mark:#6BBF93;
+  --head:#22382D; --head-ink:#EEF0E8; --gold:#D9B45E;
+  --c1:#5A87C8;--c2:#CF7E55;--c3:#3F9EA2;--c4:#C8625F;--c5:#8D78C9;--c6:#5A9C6E;--c7:#BD6C99;--c8:#B8913C;--c0:#555B51;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); color-scheme:dark;
 }
 @media (prefers-color-scheme: dark){
   :root[data-style="vivid"]:not([data-theme]){
-    --bg:#121418; --surface:#1E2127; --ink:#F1F3F6; --muted:#9BA2AD; --line:#2C3037;
-    --accent:#3DD68C; --accent-ink:#06210F; --tint:#1F3329; --warn:#FF6B6B; --warn-tint:#3A2224;
-    --grid:#262A30; --axis:#3A3F47; --deemph:#4A5059; --mark:#3DD68C;
-    --head:#173F35; --head-ink:#FFFFFF; --gold:#FFC23D;
-    --c1:#4C8DF6;--c2:#E8693F;--c3:#1AA3B0;--c4:#E5484D;--c5:#8F6BF0;--c6:#2BA866;--c7:#D45AA0;--c8:#B88A0E;--c0:#4B515A;
+    --bg:#1B1D1A; --surface:#262924; --ink:#E8E9E3; --muted:#9DA298; --line:#33372F;
+    --accent:#6BBF93; --accent-ink:#10251A; --tint:#2B332C; --warn:#D98A7E; --warn-tint:#3A2B27;
+    --grid:#2E312B; --axis:#42473F; --deemph:#4E5449; --mark:#6BBF93;
+    --head:#22382D; --head-ink:#EEF0E8; --gold:#D9B45E;
+    --c1:#5A87C8;--c2:#CF7E55;--c3:#3F9EA2;--c4:#C8625F;--c5:#8D78C9;--c6:#5A9C6E;--c7:#BD6C99;--c8:#B8913C;--c0:#555B51;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); color-scheme:dark;
   }
 }
@@ -1316,24 +1335,38 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       <button type="button" data-k="exp">Расходы</button><button type="button" data-k="inc">Доходы</button><button type="button" data-k="all">Общие</button>
     </div>
     <div class="anper"><div class="seg" id="anPer" role="group" aria-label="Период анализа">
-      <button type="button" data-p="m">Месяц</button><button type="button" data-p="3">3 мес</button><button type="button" data-p="6">6 мес</button><button type="button" data-p="y">Год</button><button type="button" data-p="all">Всё</button>
+      <button type="button" data-p="m">Месяц</button><button type="button" data-p="3">3 мес</button><button type="button" data-p="6">6 мес</button><button type="button" data-p="y">Год</button><button type="button" data-p="all">Всё</button><button type="button" data-p="c" aria-haspopup="dialog">Период</button>
     </div></div>
+    <button type="button" class="anrng" id="anRng" hidden></button>
     <label class="check" id="bigWrap" hidden><input type="checkbox" id="bigCb" checked><span id="bigTxt"></span></label>
-    <div class="facts" id="anFacts"></div>
-    <div class="card" id="insCard">
-      <h2>Главное</h2>
-      <ul class="ins" id="anIns"></ul>
-    </div>
     <div class="card" data-an="exp">
       <h2 id="spTitle">Расходы</h2>
       <p class="lead" id="spLead"></p>
       <ul class="legend" id="spLegend" aria-hidden="true"><li><span class="k-bar"></span>расход</li><li><span class="k-trend"></span>тренд</li><li><span class="k-ref"></span>среднее</li></ul>
       <div class="chart" id="chartSp"></div>
+      <p class="hint pick-hint">Нажмите на столбик — ниже покажу категории за него</p>
+    </div>
+    <div class="card" id="ieCard" data-an="all">
+      <h2>Доходы и расходы</h2>
+      <ul class="legend"><li><span class="k-a"></span>доход</li><li><span class="k-b"></span>расход</li></ul>
+      <div class="chart" id="chartIE"></div>
+      <p class="hint pick-hint">Нажмите на месяц — ниже покажу, на что ушли деньги</p>
+      <details><summary>Таблица</summary><table id="ieTable"></table></details>
     </div>
     <div class="card" id="incCard" data-an="inc">
       <h2>Доходы по месяцам</h2>
       <p class="lead" id="incLead"></p>
       <div class="chart" id="chartInc"></div>
+    </div>
+    <div class="card" id="anCatCard" data-an="exp all">
+      <div class="card-head"><h2 id="catTitle">Категории</h2><button type="button" class="btn soft small" id="catReset" hidden>Весь период ×</button></div>
+      <p class="hint" id="catLead"></p>
+      <div id="anCats"></div>
+    </div>
+    <div class="facts" id="anFacts"></div>
+    <div class="card" id="insCard">
+      <h2>Главное</h2>
+      <ul class="ins" id="anIns"></ul>
     </div>
     <div class="card" data-an="inc">
       <h2>Источники дохода</h2>
@@ -1343,12 +1376,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       <h2>Последние поступления</h2>
       <ul class="list" id="incList"></ul>
     </div>
-    <div class="card" id="ieCard" data-an="all">
-      <h2>Доходы и расходы</h2>
-      <ul class="legend"><li><span class="k-a"></span>доход</li><li><span class="k-b"></span>расход</li></ul>
-      <div class="chart" id="chartIE"></div>
-      <details><summary>Таблица</summary><table id="ieTable"></table></details>
-    </div>
     <div class="card" id="onceCard" data-an="all">
       <h2>Разовые покупки</h2>
       <p class="hint" id="onceHint"></p>
@@ -1357,10 +1384,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     <div class="card" data-an="exp">
       <h2>Покупки</h2>
       <div class="stats" id="stats"></div>
-    </div>
-    <div class="card" data-an="exp">
-      <h2>Категории</h2>
-      <div id="anCats"></div>
     </div>
     <div class="card" id="trendCard" data-an="exp">
       <h2>Категория по месяцам</h2>
@@ -2885,8 +2908,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     return A.getUTCDate() + ' ' + SHM[A.getUTCMonth()] + (ya !== yb ? ' ' + ya : '') + ' – ' + B.getUTCDate() + ' ' + SHM[B.getUTCMonth()] + (yb !== CY || ya !== yb ? ' ' + yb : '');
   }
   // выбор периода в календаре: первое касание — «с», второе — «по»
-  function periodDialog(){
-    var st = {a: view.cs || MS, b: view.ce || TD, step: 0};
+  function periodDialog(o){
+    o = o || {};
+    var st = {a: o.a || view.cs || MS, b: o.b || view.ce || TD, step: 0};
     dialog('Период', function(b, close){
       var lbl = mk('div', 'rng-lbl'), la = mk('span'), lb = mk('span'); lbl.appendChild(la); lbl.appendChild(lb); b.appendChild(lbl);
       function dl(iso){ return (+iso.slice(8)) + ' ' + GEN[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4); }
@@ -2899,7 +2923,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         buzz(5); drawL(); cal.draw(); go.disabled = st.step === 1;
       }, {mark: function(iso){ return iso === st.a || iso === st.b ? 'edge' : iso > st.a && iso < st.b ? 'in' : ''; }});
       var go = mk('button', 'btn wide', 'Показать'); go.type = 'button';
-      go.addEventListener('click', function(){ view.per = 'custom'; view.cs = st.a; view.ce = st.b; view.off = 0; view.open = null; close(); renderHome(); });
+      go.addEventListener('click', function(){ if (o.onGo){ close(); o.onGo(st.a, st.b); return; } view.per = 'custom'; view.cs = st.a; view.ce = st.b; view.off = 0; view.open = null; close(); renderHome(); });
       b.appendChild(go); drawL();
     });
   }
@@ -3222,7 +3246,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var med = v.length ? v[Math.floor(v.length / 2)] : 0;
     return (bigCache = Math.max(300000, 2 * med));
   }
-  function pairBars(host, data, label){
+  function pairBars(host, data, label, onPick, sel){
     host.textContent = '';
     var W = 360, H = 190, L = 40, R = 6, T = 14, B = 22, base = H - B, plotH = base - T, plotW = W - L - R;
     var top = Math.max.apply(null, data.map(function(d){ return Math.max(d.a, d.b); }).concat([1]));
@@ -3232,19 +3256,27 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var slot = plotW / data.length, bw = Math.max(4, Math.min(11, (slot - 6) / 2 - 1)), tip = makeTip(host);
     data.forEach(function(d, i){
       var x0 = L + slot * i + (slot - (bw * 2 + 2)) / 2;
-      svg.appendChild(el('path', {d: colPath(x0, base - d.a / max * plotH, bw, base), 'class': 'm-a'}));
-      svg.appendChild(el('path', {d: colPath(x0 + bw + 2, base - d.b / max * plotH, bw, base), 'class': 'm-b' + (d.part ? ' dim' : ''), opacity: d.part ? 0.55 : 1}));
+      var fade = sel != null && sel >= 0 && sel !== i;
+      svg.appendChild(el('path', {d: colPath(x0, base - d.a / max * plotH, bw, base), 'class': 'm-a', opacity: fade ? 0.3 : 1}));
+      svg.appendChild(el('path', {d: colPath(x0 + bw + 2, base - d.b / max * plotH, bw, base), 'class': 'm-b' + (d.part ? ' dim' : ''), opacity: fade ? 0.3 : d.part ? 0.55 : 1}));
       svg.appendChild(el('text', {x: L + slot * i + slot / 2, y: H - 6, 'text-anchor': 'middle'}, d.tick));
       var hit = el('rect', {x: L + slot * i, y: T, width: slot, height: plotH, 'class': 'hit', tabindex: 0, role: 'img', 'aria-label': d.name + ': доход ' + fmt(d.a) + ' ₸, расход ' + fmt(d.b) + ' ₸'});
       function on(){ tip.show((L + slot * i + slot / 2) / W * 100, 8, d.name + ', ' + (d.a - d.b >= 0 ? 'отложено ' : 'минус ') + fmt(Math.abs(d.a - d.b)), '+' + fmt(d.a) + ' / −' + fmt(d.b)); }
-      hit.addEventListener('mouseenter', on); hit.addEventListener('focus', on); hit.addEventListener('click', on);
+      hit.addEventListener('mouseenter', on); hit.addEventListener('focus', on); hit.addEventListener('click', function(){ on(); if (onPick) onPick(i); });
       hit.addEventListener('mouseleave', tip.hide); hit.addEventListener('blur', tip.hide);
       svg.appendChild(hit);
     });
     host.insertBefore(svg, host.firstChild);
   }
-  var anPer = '6', anMerch = 'sum', anNoBig = true;
+  var anPer = '6', anMerch = 'sum', anNoBig = true, anCs = '', anCe = '', anSel = null, anOpen = null, anMore = 0;
+  function dLong(iso){ return (+iso.slice(8)) + ' ' + GEN[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== String(CY) ? ' ' + iso.slice(0, 4) : ''); }
+  // выбранный период анализа: {s, e, days, short (по дням), custom}
+  function anRange(){
+    if (anPer === 'c' && anCs){ var e = anCe > TD ? TD : anCe, days = Math.round((Date.parse(e) - Date.parse(anCs)) / DAY) + 1; return {s: anCs, e: e, days: days, short: days <= 45, custom: true}; }
+    var ms = anMonths(), s0 = ms[0] + '-01'; return {s: s0, e: TD, days: Math.round((TDD - Date.parse(s0)) / DAY) + 1, short: anPer === 'm', custom: false};
+  }
   function anMonths(){
+    if (anPer === 'c' && anCs){ var o = [], y = +anCs.slice(0, 4), m = +anCs.slice(5, 7) - 1, last = (anCe > TD ? TD : anCe).slice(0, 7); for (var g = 0; g < 600; g++){ var d0 = new Date(Date.UTC(y, m + g, 1)), k = d0.getUTCFullYear() + '-' + pad(d0.getUTCMonth() + 1); o.push(k); if (k >= last) break; } return o; }
     var n = {m: 1, '3': 3, '6': 6, y: 12}[anPer];
     if (!n){ var f = firstDate(); n = (CY - +f.slice(0, 4)) * 12 + (CM + 1 - +f.slice(5, 7)) + 1; }
     var out = []; for (var i = n - 1; i >= 0; i--){ var d = new Date(Date.UTC(CY, CM - i, 1)); out.push(d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1)); }
@@ -3267,9 +3299,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var slot = plotW / items.length, bw = Math.min(22, Math.max(3, slot - (items.length > 20 ? 2 : 8))), tip = makeTip(host);
     function cx(i){ return L + slot * i + slot / 2; }
     function Y(v){ return base - Math.max(0, Math.min(v, max)) / max * plotH; }
+    var hasSel = opt.sel != null && opt.sel >= 0;
     items.forEach(function(it, i){
       var x = cx(i) - bw / 2;
-      svg.appendChild(el('path', {d: colPath(x, Y(it.value), bw, base), 'class': 'm-bar' + (it.dim ? ' dim' : '')}));
+      svg.appendChild(el('path', {d: colPath(x, Y(it.value), bw, base), 'class': 'm-bar' + ((hasSel ? i !== opt.sel : it.dim) ? ' dim' : '') + (hasSel && i === opt.sel ? ' sel' : '')}));
       if (it.tick) svg.appendChild(el('text', {x: cx(i), y: H - 6, 'text-anchor': 'middle'}, it.tick));
     });
     if (opt.ref){ var ry = Y(opt.ref); svg.appendChild(el('line', {x1: L, x2: W - R, y1: ry, y2: ry, 'class': 'g-ref'})); }
@@ -3277,7 +3310,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     items.forEach(function(it, i){
       var hit = el('rect', {x: L + slot * i, y: T, width: slot, height: plotH, 'class': 'hit', tabindex: 0, role: 'img', 'aria-label': it.name + ': ' + fmt(it.value) + ' ₸'});
       function on(){ tip.show(cx(i) / W * 100, Math.max(4, (Y(it.value) - 30) / H * 100), it.name, fmt(it.value) + ' ₸'); }
-      hit.addEventListener('mouseenter', on); hit.addEventListener('focus', on); hit.addEventListener('click', on);
+      hit.addEventListener('mouseenter', on); hit.addEventListener('focus', on); hit.addEventListener('click', function(){ on(); if (opt.onPick) opt.onPick(i); });
       hit.addEventListener('mouseleave', tip.hide); hit.addEventListener('blur', tip.hide);
       svg.appendChild(hit);
     });
@@ -3290,22 +3323,31 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     Array.prototype.forEach.call(document.querySelectorAll('#viewSpend [data-an]'), function(x){ x.hidden = false; });
     Array.prototype.forEach.call(document.querySelectorAll('#anPer button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-p') === anPer ? 'true' : 'false'); });
     Array.prototype.forEach.call(document.querySelectorAll('#merchTabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-m') === anMerch ? 'true' : 'false'); });
-    var months = anMonths(), from = months[0] + '-01', isM = anPer === 'm';
-    var full = isM ? [] : months.slice(0, -1);
+    var R = anRange(), months = anMonths(), from = R.s, END = R.e, isM = R.short, cust = R.custom;
+    var prog = months[months.length - 1] === TD.slice(0, 7) && END === TD;
+    var full = isM ? [] : prog ? months.slice(0, -1) : months.slice();
+    var PS = isoOf(Date.parse(from) - R.days * DAY), PE = isoOf(Date.parse(from) - DAY);
+    var rg = $('anRng'); rg.hidden = anPer !== 'c'; rg.textContent = '';
+    if (anPer === 'c'){ rg.appendChild(document.createTextNode('с ')); rg.appendChild(mk('b', null, dLong(from))); rg.appendChild(document.createTextNode(' по ')); rg.appendChild(mk('b', null, dLong(END))); rg.appendChild(mk('span', null, 'Изменить')); }
+    function anMSum(kind, ym, noBig){ return allOps().reduce(function(s, t){ return t.date.slice(0, 7) === ym && t.date >= from && t.date <= END && (isExp(t) ? 'exp' : 'inc') === kind && (kind === 'inc' || (paidByMe(t) && !(noBig && (isBig(t) || isOnce(t))))) ? s + t.amt : s; }, 0); }
+    function pickSel(o){ anSel = anSel && o && anSel.s === o.s && anSel.e === o.e ? null : o; anOpen = null; anMore = 0; buzz(5); renderAnalysis(); if (anSel){ var cc = $("anCatCard"); setTimeout(function(){ var r = cc.getBoundingClientRect(); if (r.top > innerHeight * .6) cc.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 30); } }
+    function monthSel(ym){ var s0 = ym + '-01', e0 = isoOf(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)); return {s: s0 < from ? from : s0, e: e0 > END ? END : e0, label: ymName(ym)}; }
+    if (anSel && (anSel.s < from || anSel.e > END)) anSel = null;
     var B = anNoBig ? bigLimit() : Infinity;
-    var bigs = allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= TD && (isBig(t) || isOnce(t)); });
+    var bigs = allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= END && (isBig(t) || isOnce(t)); });
     $('bigWrap').hidden = !bigs.length; $('bigCb').checked = anNoBig;
     $('bigTxt').textContent = 'Без разовых покупок (' + bigs.length + ' на ' + fmt(bigs.reduce(function(s, t){ return s + t.amt; }, 0)) + ' ₸)';
-    var all = allOps().filter(function(t){ return !(isExp(t) && anNoBig && (isBig(t) || isOnce(t))); }), exps = all.filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= TD; });
-    var incs = all.filter(function(t){ return !isExp(t) && t.date >= from && t.date <= TD; });
-    var mExp = months.map(function(ym){ return monthSum('exp', ym, anNoBig); }), mInc = months.map(function(ym){ return monthSum('inc', ym); });
+    var all = allOps().filter(function(t){ return !(isExp(t) && anNoBig && (isBig(t) || isOnce(t))); }), exps = all.filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= END; });
+    var incs = all.filter(function(t){ return !isExp(t) && t.date >= from && t.date <= END; });
+    var mExp = months.map(function(ym){ return anMSum('exp', ym, anNoBig); }), mInc = months.map(function(ym){ return anMSum('inc', ym); });
     var fExp = mExp.slice(0, full.length), fInc = mInc.slice(0, full.length);
     // facts
     var f = $('anFacts'); f.textContent = '';
     var facts;
     if (isM){
       var sp = exps.reduce(function(s, t){ return s + t.amt; }, 0);
-      facts = [[fmt(sp), 'потрачено'], [fmt(round100(sp / TODAY)), 'в день'], [fmt(round1000(sp / TODAY * MONTH_DAYS)), 'прогноз']];
+      facts = cust ? [[fmt(sp), 'потрачено'], [fmt(round100(sp / R.days)), 'в день'], [String(exps.length), plural(exps.length, 'покупка', 'покупки', 'покупок')]]
+        : [[fmt(sp), 'потрачено'], [fmt(round100(sp / TODAY)), 'в день'], [fmt(round1000(sp / TODAY * MONTH_DAYS)), 'прогноз']];
     } else {
       var used = fExp.map(function(v, i){ return [v, fInc[i]]; }).filter(function(x){ return x[0] || x[1]; });
       var aE = used.reduce(function(s, x){ return s + x[0]; }, 0) / Math.max(1, used.length), aI = used.reduce(function(s, x){ return s + x[1]; }, 0) / Math.max(1, used.length);
@@ -3314,21 +3356,30 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (anKind === 'inc'){
       var incSum = incs.reduce(function(s, t){ return s + t.amt; }, 0), nM = isM ? 1 : Math.max(1, fInc.filter(function(v){ return v; }).length);
       var bySrc = {}; incs.forEach(function(t){ bySrc[t.cat] = (bySrc[t.cat] || 0) + t.amt; }); var topSrc = Object.keys(bySrc).sort(function(a, b){ return bySrc[b] - bySrc[a]; })[0];
-      facts = [[fmt(incSum), isM ? 'за месяц' : 'за период'], [fmt(round1000(isM ? incSum : fInc.reduce(function(s, v){ return s + v; }, 0) / nM)), 'в месяц'], [topSrc ? Math.round(bySrc[topSrc] / Math.max(1, incSum) * 100) + '%' : '—', topSrc ? 'из «' + topSrc + '»' : 'главный источник']];
+      facts = [[fmt(incSum), isM && !cust ? 'за месяц' : 'за период'], [fmt(round1000(isM ? incSum : fInc.reduce(function(s, v){ return s + v; }, 0) / nM)), 'в месяц'], [topSrc ? Math.round(bySrc[topSrc] / Math.max(1, incSum) * 100) + '%' : '—', topSrc ? 'из «' + topSrc + '»' : 'главный источник']];
     } else if (anKind === 'exp' && !isM){
       var usedE = fExp.filter(function(v){ return v; }), aE2 = usedE.reduce(function(s, v){ return s + v; }, 0) / Math.max(1, usedE.length);
       facts = [[fmt(round1000(aE2)), 'расход/мес'], [fmt(round1000(median(usedE))), 'медиана/мес'], [fmt(round100(aE2 / 30.4)), 'в день']];
     }
     facts.forEach(function(x){ var c = mk('div', 'fact'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); f.appendChild(c); });
-    renderInsights(isM, full, all);
+    renderInsights(isM, full, all, R);
 
     // главный график
     $('spLegend').hidden = isM;
-    if (isM){
+    if (isM && cust){
+      $('spTitle').textContent = 'По дням';
+      var dl = [], dv = []; for (var dm = Date.parse(from); dm <= Date.parse(END); dm += DAY){ var di = isoOf(dm); dl.push(di); dv.push(0); }
+      exps.forEach(function(t){ var k = dl.indexOf(t.date); if (k >= 0) dv[k] += t.amt; });
+      var davg = dv.reduce(function(s, v){ return s + v; }, 0) / Math.max(1, dv.length), dsel = anSel ? dl.indexOf(anSel.s) : -1, dte = dl.length > 24 ? 5 : dl.length > 12 ? 3 : 1;
+      if (anSel && anSel.s !== anSel.e) dsel = -1;
+      $('spLead').textContent = 'В среднем ' + fmt(round100(davg)) + ' ₸ в день';
+      trendBars($('chartSp'), dl.map(function(d, i){ return {name: dLong(d), value: dv[i], tick: i % dte === 0 ? String(+d.slice(8)) : ''}; }), {h: 170, ref: davg, label: 'Траты по дням', sel: dsel, onPick: function(i){ pickSel({s: dl[i], e: dl[i], label: dLong(dl[i])}); }});
+    } else if (isM){
       $('spTitle').textContent = 'По дням';
       var limit = dailyLimit(), dd = NOV.concat([spentToday()]), over = dd.filter(function(v){ return v > limit; }).length;
+      var dIso = function(i){ return CY + '-' + pad(CM + 1) + '-' + pad(i + 1); }, msel = anSel && anSel.s === anSel.e ? +anSel.s.slice(8) - 1 : -1;
       $('spLead').textContent = over + ' из ' + dd.length + ' дн. выше лимита ' + fmt(limit) + ' ₸';
-      trendBars($('chartSp'), dd.map(function(v, i){ return {name: (i + 1) + ' ' + GEN[CM], value: v, tick: (i % 3 === 0 || i === dd.length - 1) ? String(i + 1) : ''}; }), {h: 170, ref: limit, label: 'Траты по дням месяца'});
+      trendBars($('chartSp'), dd.map(function(v, i){ return {name: (i + 1) + ' ' + GEN[CM], value: v, tick: (i % 3 === 0 || i === dd.length - 1) ? String(i + 1) : ''}; }), {h: 170, ref: limit, label: 'Траты по дням месяца', sel: msel, onPick: function(i){ pickSel({s: dIso(i), e: dIso(i), label: (i + 1) + ' ' + GEN[CM]}); }});
     } else {
       $('spTitle').textContent = 'Расходы по месяцам';
       var nz = fExp.map(function(v, i){ return {v: v, i: i}; }), first = 0; while (first < nz.length && !nz[first].v) first++;
@@ -3336,21 +3387,23 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var avg = series.length ? series.reduce(function(s, v){ return s + v; }, 0) / series.length : 0;
       $('spLead').textContent = lr ? 'Расходы ' + trendWord(lr.b / lr.mean * 100) : 'Мало данных для тренда';
       var nzs = series.filter(function(v){ return v > 0; }); avg = nzs.length ? nzs.reduce(function(s, v){ return s + v; }, 0) / nzs.length : 0;
-      trendBars($('chartSp'), months.map(function(ym, i){ return {name: ymName(ym) + (i === months.length - 1 ? ' (идёт)' : ''), value: mExp[i], tick: (months.length - 1 - i) % te === 0 ? ymName(ym, true) : '', dim: i === months.length - 1}; }),
-        {h: 180, ref: avg, trend: trendSeg(lr, first), label: 'Расходы по месяцам с линией тренда'});
+      var ysel = anSel ? months.indexOf(anSel.s.slice(0, 7)) : -1; if (anSel && anSel.s.slice(0, 7) !== anSel.e.slice(0, 7)) ysel = -1;
+      trendBars($('chartSp'), months.map(function(ym, i){ return {name: ymName(ym) + (prog && i === months.length - 1 ? ' (идёт)' : ''), value: mExp[i], tick: (months.length - 1 - i) % te === 0 ? ymName(ym, true) : '', dim: prog && i === months.length - 1}; }),
+        {h: 180, ref: avg, trend: trendSeg(lr, first), label: 'Расходы по месяцам с линией тренда', sel: ysel, onPick: function(i){ pickSel(monthSel(months[i])); }});
     }
     // доходы и расходы
     $('ieCard').hidden = isM;
     if (!isM){
       var te2 = tickEvery(months.length);
-      pairBars($('chartIE'), months.map(function(ym, i){ return {ym: ym, a: mInc[i], b: mExp[i], tick: (months.length - 1 - i) % te2 === 0 ? ymName(ym, true) : '', name: ymName(ym), part: i === months.length - 1}; }), 'Доходы и расходы по месяцам');
+      var isel = anSel ? months.indexOf(anSel.s.slice(0, 7)) : -1; if (anSel && anSel.s.slice(0, 7) !== anSel.e.slice(0, 7)) isel = -1;
+      pairBars($('chartIE'), months.map(function(ym, i){ return {ym: ym, a: mInc[i], b: mExp[i], tick: (months.length - 1 - i) % te2 === 0 ? ymName(ym, true) : '', name: ymName(ym), part: prog && i === months.length - 1}; }), 'Доходы и расходы по месяцам', function(i){ pickSel(monthSel(months[i])); }, isel);
       var tb = $('ieTable'); tb.textContent = '';
       months.slice().reverse().forEach(function(ym, j){ var i = months.length - 1 - j; if (!mInc[i] && !mExp[i]) return; var r = mk('tr'); r.appendChild(mk('td', null, ymName(ym))); r.appendChild(mk('td', 'num', '+' + fmt(mInc[i]))); r.appendChild(mk('td', 'num', '−' + fmt(mExp[i]))); tb.appendChild(r); });
     }
     // статистика покупок
     var st = $('stats'); st.textContent = '';
     var amts = exps.map(function(t){ return t.amt; }), n = amts.length, sum = amts.reduce(function(s, v){ return s + v; }, 0);
-    var spanDays = Math.max(1, Math.round((TDD - Date.parse(exps.reduce(function(m, t){ return t.date < m ? t.date : m; }, TD))) / DAY) + 1);
+    var spanDays = Math.max(1, Math.round((Date.parse(END) - Date.parse(exps.reduce(function(m, t){ return t.date < m ? t.date : m; }, END))) / DAY) + 1);
     var md = modeOf(amts.map(function(v){ return v < 2000 ? Math.round(v / 100) * 100 : v < 10000 ? Math.round(v / 500) * 500 : Math.round(v / 1000) * 1000; }));
     var mm = modeOf(exps.filter(function(t){ return t.name !== t.cat; }).map(function(t){ return t.name; }));
     var mc = modeOf(exps.map(function(t){ return t.cat; }));
@@ -3362,46 +3415,59 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
      [big ? fmt(big.amt) + ' ₸' : '—', 'самая крупная', big ? big.name + ', ' + shortDate(big.date) : '']].forEach(function(x){
       var c = mk('div', 'stat'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); if (x[2]) c.appendChild(mk('small', null, x[2])); st.appendChild(c);
     });
-    // категории с трендом
+    // категории: за весь период или за выбранный столбик
     var ac = $('anCats'); ac.textContent = '';
-    var byCat = {}; exps.forEach(function(t){ byCat[t.cat] = (byCat[t.cat] || 0) + t.amt; });
-    var rows = Object.keys(byCat).sort(function(a, b){ return byCat[b] - byCat[a]; }), mx = rows.length ? byCat[rows[0]] : 1;
+    var selE = anSel ? exps.filter(function(t){ return t.date >= anSel.s && t.date <= anSel.e; }) : exps;
+    var byCat = {}, cnt0 = {}; selE.forEach(function(t){ byCat[t.cat] = (byCat[t.cat] || 0) + t.amt; cnt0[t.cat] = (cnt0[t.cat] || 0) + 1; });
+    var rows = Object.keys(byCat).sort(function(a, b){ return byCat[b] - byCat[a]; }), mx = rows.length ? byCat[rows[0]] : 1, csum = selE.reduce(function(s2, t){ return s2 + t.amt; }, 0);
+    $('catTitle').textContent = anSel ? anSel.label : 'Категории';
+    $('catReset').hidden = !anSel;
+    $('catLead').textContent = rows.length ? (anSel ? 'Потрачено ' : 'За период ') + fmt(csum) + ' ₸ · нажмите на категорию, чтобы увидеть покупки' : '';
     rows.forEach(function(name){
-      var c = catOf(name), cc = cats.filter(function(x){ return x.name === name; })[0] || {name: name, color: 0, icon: 'tag'};
-      var pill = null, sub = '';
-      if (isM){
-        var prev = all.reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.cat === name && t.date >= PM_S && t.date <= PM_E ? s + t.amt : s; }, 0);
+      var cc = cats.filter(function(x){ return x.name === name; })[0] || {name: name, color: 0, icon: 'tag'};
+      var pill = null, sub = cnt0[name] + ' ' + plural(cnt0[name], 'покупка', 'покупки', 'покупок');
+      if (!anSel && isM){
+        var p0 = cust ? PS : PM_S, p1 = cust ? PE : PM_E;
+        var prev = all.reduce(function(s2, t){ return isExp(t) && paidByMe(t) && t.cat === name && t.date >= p0 && t.date <= p1 ? s2 + t.amt : s2; }, 0);
         if (prev){ var dp = Math.round((byCat[name] - prev) / prev * 100); if (Math.abs(dp) >= 5) pill = [dp > 0 ? 'warn' : 'good', (dp > 0 ? '▲ ' : '▼ ') + Math.abs(dp) + '%']; }
-        sub = 'к ' + DAT[PREV_M];
-      } else {
-        var ser = full.map(function(ym){ return all.reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.cat === name && t.date.slice(0, 7) === ym ? s + t.amt : s; }, 0); });
+      } else if (!anSel){
+        var ser = full.map(function(ym){ return all.reduce(function(s2, t){ return isExp(t) && paidByMe(t) && t.cat === name && t.date.slice(0, 7) === ym && t.date >= from && t.date <= END ? s2 + t.amt : s2; }, 0); });
         var fi = 0; while (fi < ser.length && !ser[fi]) fi++; ser = ser.slice(fi);
         var l2 = linreg(ser);
         if (l2 && l2.mean && l2.n >= 4){ var pc = l2.b / l2.mean * 100; if (Math.abs(pc) >= 2) pill = [pc > 0 ? 'warn' : 'good', (pc > 0 ? '▲ ' : '▼ ') + (Math.round(Math.abs(pc) * 10) / 10).toString().replace('.', ',') + '%/мес']; }
-        var nzc = ser.filter(function(v){ return v > 0; }); sub = fmt(round100(nzc.length ? nzc.reduce(function(s, v){ return s + v; }, 0) / nzc.length : 0)) + ' ₸/мес';
+        var nzc = ser.filter(function(v){ return v > 0; }); if (nzc.length) sub = fmt(round100(nzc.reduce(function(s2, v){ return s2 + v; }, 0) / nzc.length)) + ' ₸/мес';
       }
-      var b = mk('button', 'crow2'); b.type = 'button'; b.appendChild(icon(cc, 'sm'));
-      var m = mk('div', 'row-main'), hd = mk('div', 'bar-head'), lab = mk('span', null, name + ' ');
-      if (pill) lab.appendChild(mk('span', 'pill ' + pill[0], pill[1]));
-      hd.appendChild(lab); hd.appendChild(mk('b', null, fmt(byCat[name]) + ' ₸'));
-      var bar = mk('div', 'bar'), fi2 = mk('i'); fi2.style.width = byCat[name] / mx * 100 + '%'; bar.appendChild(fi2);
-      m.appendChild(hd); m.appendChild(bar);
-      m.appendChild(mk('div', 'bar-sub', Math.round(byCat[name] / Math.max(1, sum) * 100) + '% · ' + sub));
-      b.appendChild(m);
-      b.addEventListener('click', function(){ if (isM) return; trendCat = name; renderAnalysis(); $('trendCard').scrollIntoView({behavior: 'smooth', block: 'center'}); });
-      ac.appendChild(b);
+      var open = anOpen === name, w = mk('div', 'acat' + (open ? ' open' : '')), b = mk('button', 'acat-h'); b.type = 'button'; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      b.appendChild(icon(cc));
+      var m = mk('div', 'acat-m'), hd = mk('div', 'acat-t'); hd.appendChild(mk('span', null, name)); hd.appendChild(mk('b', null, fmt(byCat[name]) + ' ₸')); m.appendChild(hd);
+      var sl = mk('div', 'acat-s'); sl.appendChild(mk('span', null, Math.round(byCat[name] / Math.max(1, csum) * 100) + '%'));
+      var bar = mk('div', 'bar'), fi2 = mk('i'); fi2.style.width = byCat[name] / mx * 100 + '%'; fi2.style.background = 'var(--c' + (cc.color || 0) + ')'; bar.appendChild(fi2); sl.appendChild(bar);
+      if (pill) sl.appendChild(mk('span', 'pill ' + pill[0], pill[1])); else sl.appendChild(mk('span', null, sub));
+      m.appendChild(sl); b.appendChild(m);
+      var v = el('svg', {viewBox: '0 0 24 24', 'class': 'acat-v', 'aria-hidden': 'true'}); v.appendChild(el('path', {d: 'M6 9l6 6 6-6', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})); b.appendChild(v);
+      b.addEventListener('click', function(){ anOpen = open ? null : name; anMore = 0; buzz(5); renderAnalysis(); });
+      w.appendChild(b);
+      if (open){
+        var box = mk('div', 'acat-ops'), ul = mk('ul', 'list'), ops = selE.filter(function(t){ return t.cat === name; }).sort(function(a, b2){ return (b2.date + b2.time) < (a.date + a.time) ? -1 : 1; }), lim = 15 + anMore;
+        ops.slice(0, lim).forEach(function(t){ ul.appendChild(txRow(t, false)); }); box.appendChild(ul);
+        if (ops.length > lim){ var mb = mk('button', 'btn soft small acat-more', 'Показать ещё ' + Math.min(30, ops.length - lim) + ' из ' + (ops.length - lim)); mb.type = 'button'; mb.addEventListener('click', function(){ anMore += 30; renderAnalysis(); }); box.appendChild(mb); }
+        if (!isM){ var tl = mk('button', 'btn soft small acat-more', 'Динамика по месяцам'); tl.type = 'button'; tl.addEventListener('click', function(){ trendCat = name; anKind = 'exp'; renderAnalysis(); $('trendCard').scrollIntoView({behavior: 'smooth', block: 'center'}); }); box.appendChild(tl); }
+        w.appendChild(box);
+      }
+      ac.appendChild(w);
     });
+    if (!rows.length) ac.appendChild(mk('p', 'hint', anSel ? 'В этот день трат нет' : 'За этот период трат нет'));
     // тренд категории
     $('trendCard').hidden = isM;
     if (!isM){
       if (rows.indexOf(trendCat) === -1 && rows.length) trendCat = rows[0];
       var tc = $('trendChips'); tc.textContent = '';
       tc.appendChild(chips(rows.slice(0, 8).map(function(c){ return {value: c, label: c}; }), trendCat, function(v){ trendCat = v; renderAnalysis(); }));
-      var tser = months.map(function(ym){ return all.reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.cat === trendCat && t.date.slice(0, 7) === ym ? s + t.amt : s; }, 0); });
+      var tser = months.map(function(ym){ return all.reduce(function(s, t){ return isExp(t) && paidByMe(t) && t.cat === trendCat && t.date.slice(0, 7) === ym && t.date >= from && t.date <= END ? s + t.amt : s; }, 0); });
       var tf = tser.slice(0, full.length), t0 = 0; while (t0 < tf.length && !tf[t0]) t0++;
       var tsr = tf.slice(t0), l3 = linreg(tsr), tnz = tsr.filter(function(v){ return v > 0; }), tavg = tnz.length ? tnz.reduce(function(s, v){ return s + v; }, 0) / tnz.length : 0, te3 = tickEvery(months.length);
       $('trendLead').textContent = fmt(round100(tavg)) + ' ₸/мес · ' + (l3 ? trendWord(l3.b / l3.mean * 100) : 'мало данных');
-      trendBars($('chartTrend'), months.map(function(ym, i){ return {name: ymName(ym), value: tser[i], tick: (months.length - 1 - i) % te3 === 0 ? ymName(ym, true) : '', dim: i === months.length - 1}; }),
+      trendBars($('chartTrend'), months.map(function(ym, i){ return {name: ymName(ym), value: tser[i], tick: (months.length - 1 - i) % te3 === 0 ? ymName(ym, true) : '', dim: prog && i === months.length - 1}; }),
         {h: 160, ref: tavg, trend: trendSeg(l3, t0), label: trendCat + ' по месяцам'});
     }
     // продавцы
@@ -3418,9 +3484,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (!tm.length) tb2.appendChild(mk('p', 'hint', 'Нет данных'));
     // дни недели
     var sumW = [0,0,0,0,0,0,0], cnt = [0,0,0,0,0,0,0];
-    exps.forEach(function(t){ if (t.date >= TD) return; sumW[(new Date(Date.parse(t.date)).getUTCDay() + 6) % 7] += t.amt; });
-    var start = Date.parse(exps.reduce(function(m, t){ return t.date < m ? t.date : m; }, TD));
-    for (var ms = start; ms < TDD; ms += DAY) cnt[(new Date(ms).getUTCDay() + 6) % 7]++;
+    var endW = END === TD ? TD : isoOf(Date.parse(END) + DAY);
+    exps.forEach(function(t){ if (t.date >= endW) return; sumW[(new Date(Date.parse(t.date)).getUTCDay() + 6) % 7] += t.amt; });
+    var start = Date.parse(exps.reduce(function(m, t){ return t.date < m ? t.date : m; }, END));
+    for (var ms = start; ms < Date.parse(endW); ms += DAY) cnt[(new Date(ms).getUTCDay() + 6) % 7]++;
     var avgW = sumW.map(function(s, i){ return s / Math.max(1, cnt[i]); });
     var names = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], fullN = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'], topD = 0;
     avgW.forEach(function(v, i){ if (v > avgW[topD]) topD = i; });
@@ -3434,7 +3501,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var fi0 = 0; while (fi0 < fInc.length && !fInc[fi0]) fi0++;
       var iser = fInc.slice(fi0), lri = linreg(iser), inz = iser.filter(function(v){ return v > 0; }), iavg = inz.length ? inz.reduce(function(s, v){ return s + v; }, 0) / inz.length : 0, tei = tickEvery(months.length);
       $('incLead').textContent = 'В среднем ' + fmt(round1000(iavg)) + ' ₸/мес · ' + (lri ? trendWord(lri.b / lri.mean * 100).replace('Расходы', 'Доходы') : 'мало данных');
-      trendBars($('chartInc'), months.map(function(ym, i){ return {name: ymName(ym) + (i === months.length - 1 ? ' (идёт)' : ''), value: mInc[i], tick: (months.length - 1 - i) % tei === 0 ? ymName(ym, true) : '', dim: i === months.length - 1}; }),
+      trendBars($('chartInc'), months.map(function(ym, i){ return {name: ymName(ym) + (prog && i === months.length - 1 ? ' (идёт)' : ''), value: mInc[i], tick: (months.length - 1 - i) % tei === 0 ? ymName(ym, true) : '', dim: prog && i === months.length - 1}; }),
         {h: 180, ref: iavg, trend: trendSeg(lri, fi0), label: 'Доходы по месяцам'});
     }
     var ic = $('incCats'); ic.textContent = '';
@@ -3450,9 +3517,9 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     incs.slice().sort(function(a, b){ return (b.date + b.time) < (a.date + a.time) ? -1 : 1; }).slice(0, 12).forEach(function(t){ il.appendChild(txRow(t, false)); });
     if (!incs.length) il.appendChild(mk('li', 'empty', 'Пусто'));
     // --- разовые покупки
-    renderOnce(from);
+    renderOnce(from, END);
     // --- показываем только выбранный вид
-    Array.prototype.forEach.call(document.querySelectorAll('#viewSpend [data-an]'), function(x){ if (x.dataset.an !== anKind) x.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('#viewSpend [data-an]'), function(x){ if (x.dataset.an.split(' ').indexOf(anKind) === -1) x.hidden = true; });
     $('bigWrap').hidden = $('bigWrap').hidden || anKind === 'inc';
   }
   // обязательные траты: жильё, связь, кредиты, здоровье, дети, продукты и регулярные платежи; в настройках категории можно поменять
@@ -3460,17 +3527,19 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   function mustCat(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; if (c && typeof c.must === 'boolean') return c.must; return MUST_RE.test(name || ''); }
   function isMust(t){ return isBillOp(t) || mustCat(t.cat); }
   // короткие выводы простыми словами
-  function renderInsights(isM, full, all){
+  function renderInsights(isM, full, all, R){
     var box = $('anIns'); box.textContent = '';
     function add(cls, ic, parts){ var li = mk('li', cls || ''); li.appendChild(mk('i', null, ic)); var sp = mk('span'); parts.forEach(function(p){ if (typeof p === 'string') sp.appendChild(document.createTextNode(p)); else sp.appendChild(p); }); li.appendChild(sp); box.appendChild(li); return li; }
     function B(t){ return mk('b', null, t); }
     function pc(a, b){ return b ? Math.round((a - b) / b * 100) : 0; }
     // текущий отрезок и такой же до него
     var cs, ce, ps, pe, nM, word;
-    if (isM){ cs = MS; ce = TD; ps = PM_S; pe = PM_E; nM = 1; word = 'к тем же дням ' + GEN[PREV_M]; }
+    if (isM && R.custom){ cs = R.s; ce = R.e; ps = isoOf(Date.parse(R.s) - R.days * DAY); pe = isoOf(Date.parse(R.s) - DAY); nM = 1; word = 'к предыдущим ' + R.days + ' ' + plural(R.days, 'дню', 'дням', 'дням'); }
+    else if (isM){ cs = MS; ce = TD; ps = PM_S; pe = PM_E; nM = 1; word = 'к тем же дням ' + GEN[PREV_M]; }
     else if (full.length){
-      nM = full.length; cs = full[0] + '-01'; ce = isoOf(Date.parse(MS) - DAY);
-      var pd = new Date(Date.UTC(+full[0].slice(0, 4), +full[0].slice(5) - 1 - nM, 1)); ps = isoOf(pd.getTime()); pe = isoOf(Date.parse(cs) - DAY);
+      var lf = full[full.length - 1];
+      nM = full.length; cs = full[0] + '-01'; ce = isoOf(Date.UTC(+lf.slice(0, 4), +lf.slice(5), 0)); if (ce > R.e) ce = R.e;
+      var pd = new Date(Date.UTC(+full[0].slice(0, 4), +full[0].slice(5) - 1 - nM, 1)); ps = isoOf(pd.getTime()); pe = isoOf(Date.parse(cs) - DAY); if (cs < R.s) cs = R.s;
       word = nM === 1 ? 'к предыдущему месяцу' : 'к предыдущим ' + nM + ' ' + plural(nM, 'месяцу', 'месяцам', 'месяцам');
     } else { box.appendChild(mk('li', 'hint', 'Пока мало данных для выводов')); return; }
     var E = all.filter(function(t){ return isExp(t) && paidByMe(t); });
@@ -3507,19 +3576,20 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var ccur = catSums(cs, ce);
     Object.keys(ccur).filter(function(n){ return !mustCat(n); }).forEach(function(n){
       var ms = []; for (var k = 0; k < 6; k++){ var a = new Date(Date.UTC(hist0.getUTCFullYear(), hist0.getUTCMonth() + k, 1)), ym = a.getUTCFullYear() + '-' + pad(a.getUTCMonth() + 1); if (ym + '-01' > he) break; ms.push(E.reduce(function(s, t){ return t.cat === n && t.date.slice(0, 7) === ym && !isBillOp(t) ? s + t.amt : s; }, 0)); }
-      var nz = ms.filter(function(x){ return x > 0; }), usual = nz.length >= 2 ? median(nz) : 0, now = isM ? ccur[n] / TODAY * MONTH_DAYS : ccur[n] / nM;
+      var nz = ms.filter(function(x){ return x > 0; }), usual = nz.length >= 2 ? median(nz) : 0, now = isM ? (R.custom ? ccur[n] / R.days * 30.4 : ccur[n] / TODAY * MONTH_DAYS) : ccur[n] / nM;
       if (usual && now - usual >= 5000) tips.push({n: n, now: now, usual: usual, gain: now - usual});
     });
-    tips.sort(function(a, b){ return b.gain - a.gain; }).slice(0, 2).forEach(function(x){ add('', '✂', [B(x.n), ': ' + (isM ? 'идёт к ' : '') + fmt(round1000(x.now)) + ' ₸ в месяц, обычно ' + fmt(round1000(x.usual)) + ' ₸. Вернуться к обычному — ', B('−' + fmt(round1000(x.gain)) + ' ₸'), ' в месяц.']); });
+    tips.sort(function(a, b){ return b.gain - a.gain; }).slice(0, 2).forEach(function(x){ add('', '✂', [B(x.n), ': ' + (isM ? (R.custom ? '≈ ' : 'идёт к ') : '') + fmt(round1000(x.now)) + ' ₸ в месяц, обычно ' + fmt(round1000(x.usual)) + ' ₸. Вернуться к обычному — ', B('−' + fmt(round1000(x.gain)) + ' ₸'), ' в месяц.']); });
     if (!tips.length){
       var fl = Object.keys(ccur).filter(function(n){ return !mustCat(n); }).sort(function(a, b){ return ccur[b] - ccur[a]; })[0];
       if (fl && ccur[fl] / nM >= 10000){ var g = round1000(ccur[fl] / nM * .2); add('', '✂', ['Самая большая гибкая трата — ', B(fl), ' (' + fmt(round1000(ccur[fl] / nM)) + ' ₸' + (nM > 1 ? '/мес' : '') + '). Минус 20% здесь — ≈ ', B(fmt(g) + ' ₸'), ' в месяц, ' + fmt(g * 12) + ' ₸ в год.']); }
     }
     if (subsOn() >= 3000) add('', '↻', ['Подписки — ', B(fmt(subsOn()) + ' ₸ в месяц'), ' (' + fmt(subsOn() * 12) + ' ₸ в год). Проверьте, всеми ли пользуетесь.']);
   }
-  function renderOnce(from){
-    var list = allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= TD && (isBig(t) || isOnce(t)); }).sort(function(a, b){ return b.amt - a.amt; });
-    var back = allOps().filter(function(t){ return isExp(t) && t.once === false && t.date >= from && t.date <= TD; }).sort(function(a, b){ return b.amt - a.amt; });
+  function renderOnce(from, to){
+    to = to || TD;
+    var list = allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= from && t.date <= to && (isBig(t) || isOnce(t)); }).sort(function(a, b){ return b.amt - a.amt; });
+    var back = allOps().filter(function(t){ return isExp(t) && t.once === false && t.date >= from && t.date <= to; }).sort(function(a, b){ return b.amt - a.amt; });
     var box = $('onceList'); box.textContent = '';
     $('onceHint').textContent = list.length ? 'Не портят статистику и прогноз: ' + list.length + ' на ' + fmt(list.reduce(function(s, t){ return s + t.amt; }, 0)) + ' ₸. Если покупка на самом деле регулярная — нажмите «Обычная».' : 'Крупных разовых покупок за период нет.';
     function row(t, reg){
@@ -4641,7 +4711,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   });
   swipe(document.querySelector('.head'), { left: function(){ view.kind = 'inc'; view.open = null; renderHome(); }, right: function(){ view.kind = 'exp'; view.open = null; renderHome(); } });
   var PER_ORDER = ['m', '3', '6', 'y', 'all'];
-  swipe($('anFacts'), { left: function(){ var i = PER_ORDER.indexOf(anPer); if (i < PER_ORDER.length - 1){ anPer = PER_ORDER[i + 1]; renderAnalysis(); } }, right: function(){ var i = PER_ORDER.indexOf(anPer); if (i > 0){ anPer = PER_ORDER[i - 1]; renderAnalysis(); } } });
+  swipe($('anFacts'), { left: function(){ var i = PER_ORDER.indexOf(anPer); if (i < PER_ORDER.length - 1){ anPer = PER_ORDER[i + 1]; anSel = null; renderAnalysis(); } }, right: function(){ var i = PER_ORDER.indexOf(anPer); if (i > 0){ anPer = PER_ORDER[i - 1]; anSel = null; renderAnalysis(); } } });
   swipe($('pop'), { left: closePop });
   (function(){
     var sx = -1, sy = 0;
@@ -4660,7 +4730,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   $('limAdd').addEventListener('click', catSheet);
   $('billAdd').addEventListener('click', function(){ newBillSheet(); });
   $('bigCb').addEventListener('change', function(){ anNoBig = $('bigCb').checked; renderAnalysis(); });
-  Array.prototype.forEach.call(document.querySelectorAll('#anPer button'), function(b){ b.addEventListener('click', function(){ anPer = b.getAttribute('data-p'); renderAnalysis(); }); });
+  function anCustom(){ periodDialog({a: anCs || isoOf(Date.UTC(CY, CM - 2, 1)), b: anCe || TD, onGo: function(a, b){ anPer = 'c'; anCs = a; anCe = b; anSel = null; anOpen = null; renderAnalysis(); }}); }
+  Array.prototype.forEach.call(document.querySelectorAll('#anPer button'), function(b){ b.addEventListener('click', function(){ var p = b.getAttribute('data-p'); if (p === 'c'){ anCustom(); return; } anPer = p; anSel = null; anOpen = null; renderAnalysis(); }); });
+  $('anRng').addEventListener('click', anCustom);
+  $('catReset').addEventListener('click', function(){ anSel = null; anOpen = null; buzz(5); renderAnalysis(); });
   Array.prototype.forEach.call(document.querySelectorAll('#merchTabs button'), function(b){ b.addEventListener('click', function(){ anMerch = b.getAttribute('data-m'); renderAnalysis(); }); });
   $('balBtn').addEventListener('click', function(){ show('Accounts'); });
   Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.addEventListener('click', function(){ view.lv = b.getAttribute('data-lv'); view.more = 0; renderHome(); }); });
@@ -6049,7 +6122,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 
 
   $('accTransfer').addEventListener('click', function(){ transferSheet(); });
-  $('linkHelp').addEventListener('click', function(){ openSheet('Наши категории', function(b){ b.appendChild(mk('p', 'lead', 'Вы и партнёр называете траты по-разному: у вас «Коммуналка», у него «Квартира». Свяжите их — и его траты будут видны в вашей категории, с вашим значком.')); b.appendChild(mk('p', 'hint', '1. Нажмите одну или несколько своих категорий слева.\n2. Нажмите его категорию справа — появится линия.\n3. Если похожей у партнёра нет — «+ Создать у …»: категория появится у него в приложении.\nПунктир — категории с одинаковым названием, они связаны сами.')); }); });
+  $('linkHelp').addEventListener('click', function(){ openSheet('Наши категории', function(b){ b.appendChild(mk('p', 'lead', 'Вы и партнёр называете траты по-разному: у вас «Коммуналка», у него «Квартира». Свяжите их — и его траты будут видны в вашей категории, с вашим значком.')); b.appendChild(mk('p', 'hint', '1. Нажмите свою категорию слева.\n2. Нажмите справа одну или несколько его категорий — появятся линии. Каждая его категория связывается только с одной вашей.\n3. Если похожей у партнёра нет — «+ Создать у …»: категория появится у него в приложении.\nПунктир — категории с одинаковым названием, они связаны сами.')); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#catKind button'), function(b){ b.addEventListener('click', function(){ catViewKind = b.getAttribute('data-k'); renderCatsView(); }); });
   $('remAdd').addEventListener('click', function(){ remEdit(null); });
   $('notifBtn').addEventListener('click', notifAsk);
