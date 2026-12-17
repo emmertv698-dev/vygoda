@@ -4251,8 +4251,16 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       pops.push(p);
     });
     SY.h = H;
+    if (popsDedup()) changed = true;
     if (changed){ syApplying = true; try { renderAll(); } finally { syApplying = false; } }
     ftrNotify(newIn); syBgSave();
+  }
+  // траты партнёра без повторов: одна и та же запись (тот же id или те же дата, время, сумма, категория и название) — один раз
+  function popsDedup(){
+    var seen = {}, out = [];
+    for (var i = pops.length - 1; i >= 0; i--){ var t = pops[i], k1 = 'i' + t.id, k2 = 'c' + [t.m || '', t.date, t.time, t.amt, t.cat, t.name, t.type || ''].join('|');
+      if (seen[k1] || seen[k2]) continue; seen[k1] = seen[k2] = 1; out.unshift(t); }
+    var n = pops.length - out.length; pops = out; return n;
   }
   // входящий перевод от партнёра: уведомление (один раз на перевод, только свежие — за 2 дня)
   function ftrNotify(list){
@@ -4553,7 +4561,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       if (d.payday) PAYDAY = d.payday; if (d.payMode) PAY_MODE = d.payMode;
       tx = d.tx || tx; hist = d.hist || hist; incCats = d.incCats || incCats; setup = d.setup || setup; transfers = d.transfers || transfers; fixes = d.fixes || fixes; accounts = d.accounts || accounts; lastAcc = d.lastAcc || lastAcc; rules = d.rules || rules; google = !!d.google; goals = d.goals || goals; kids = d.kids || kids; reminders = d.reminders || reminders; catSugs = d.catSugs || catSugs;
       assets = d.assets || assets; cats = d.cats || cats; bills = d.bills || bills; subs = d.subs || subs; famTx = d.famTx || famTx; pops = d.pops || pops; ftrIn = d.ftrIn || ftrIn;
-      if (hist.some(function(t){ return t.partner; })){ pops = pops.concat(hist.filter(function(t){ return t.partner; })); hist = hist.filter(function(t){ return !t.partner; }); }
+      if (hist.some(function(t){ return t.partner; })){ pops = pops.concat(hist.filter(function(t){ return t.partner; })); hist = hist.filter(function(t){ return !t.partner; }); } popsDedup();
       tx.concat(hist).forEach(function(t){ t.fresh = false; });
       // новый день: вчерашние записи уходят в историю
       tx = tx.filter(function(t){ if (t.date && t.date !== TD){ t.user = true; hist.push(t); return false; } return true; });
