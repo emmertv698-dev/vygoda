@@ -454,6 +454,8 @@ h2{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:.005
 .anrng{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:2px 0 8px;cursor:pointer;text-align:left}
 .anrng b{font-weight:600}.anrng span{margin-left:auto;color:var(--accent);font-weight:500}
 #anPer button{padding:7px 3px;font-size:13.5px}
+.lnk-auto{width:100%;margin:0 0 10px}
+.pn-row{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
 .pick-hint{margin:6px 0 0;font-size:12.5px}
 .acat{border-top:1px solid var(--line)}.acat:first-child{border-top:0}
 .acat-h{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:inherit;background:none;border:0;padding:10px 0;text-align:left;cursor:pointer}
@@ -3818,8 +3820,45 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     pops.forEach(function(t){ if (isExp(t) && !m[t.cat]) m[t.cat] = {name: t.cat, icon: 'tag', color: 0}; });
     return Object.keys(m).map(function(k){ return m[k]; });
   }
-  function mineFor(pcat){ var l = catLinks()[pcat]; if (l && l.length) return l[0]; return cats.some(function(c){ return c.name === pcat; }) ? pcat : null; }
-  function popsMine(){ return pops.map(function(t){ var m = mineFor(t.cat); if (!m || m === t.cat) return t; var c = {}; for (var k in t) c[k] = t[k]; c.pcat = t.cat; c.cat = m; return c; }); }
+  // смысловые группы категорий: для автосвязи и для разноски по нескольким моим
+  var CAT_GROUPS = [
+    ['workfood', /перекус|обед|питание на работ|столов/i], ['food', /продукт|магазин|супермаркет|базар|еда/i], ['cafe', /кафе|ресторан|кофе|фастфуд|бар$/i],
+    ['taxi', /такси/i], ['transport', /транспорт|автобус|проезд|метро|бензин|топлив|авто|машин|парков|азс/i],
+    ['kids', /дет|ребён|ребен|доч|сын|школ|садик|игрушк/i], ['util', /коммун|ком\.|ком\s|^свет|электр|^газ|газ$|вода|отоплен/i], ['home', /дом|квартир|ремонт|стирк|ковр|уборк|химчист|мебел|хозт|быт/i],
+    ['health', /здоров|аптек|лекар|врач|клиник|стомат|анализ/i], ['clothes', /одежд|обув/i], ['care', /уход|красот|космет|парикмах|маникюр|салон|барбер/i],
+    ['gifts', /подар|праздн/i], ['transfer', /перевод/i], ['other', /другое|прочее|разное|прочие/i], ['subs', /подписк/i], ['phone', /связь|моб|интернет|телефон/i],
+    ['trip', /отпуск|путешеств|отдых|поездк/i], ['docs', /документ|госпошлин|штраф/i], ['debt', /долг|кредит|займ|ипотек/i], ['fun', /развлеч|кино|хобби|игры/i],
+    ['edu', /образов|учеб|учёб|курс/i], ['pets', /животн|питом|кот|собак|ветеринар/i], ['sport', /спорт|фитнес|зал/i]
+  ];
+  function catGroups(name){ return CAT_GROUPS.filter(function(g){ return g[1].test(name || ''); }).map(function(g){ return g[0]; }); }
+  function pNameMap(){ if (!profile.pNames) profile.pNames = {}; return profile.pNames; }
+  // в какую мою категорию идёт трата партнёра; если её категория связана с несколькими моими — по названию покупки
+  function mineFor(pcat, name){
+    var l = catLinks()[pcat];
+    if (l && l.length){
+      if (l.length === 1 || !name) return l[0];
+      var pm = pNameMap()[pcat + '|' + name]; if (pm && l.indexOf(pm) !== -1) return pm;
+      if (rules[name] && l.indexOf(rules[name]) !== -1) return rules[name];
+      var lo = name.toLowerCase(), hit = l.filter(function(m){ return lo.indexOf(m.toLowerCase()) !== -1; })[0]; if (hit) return hit;
+      var ng = catGroups(name); hit = l.filter(function(m){ return catGroups(m).some(function(g){ return ng.indexOf(g) !== -1; }); })[0];
+      return hit || l[0];
+    }
+    return cats.some(function(c){ return c.name === pcat; }) ? pcat : null;
+  }
+  // автосвязь: её категория → моя с тем же смыслом; неоднозначные пропускаем
+  function autoLink(){
+    var L = catLinks(), done = [], left = [];
+    partnerCats().forEach(function(c){
+      if (L[c.name] || cats.some(function(x){ return x.name === c.name; })) return;
+      var lo = c.name.toLowerCase(), same = cats.filter(function(x){ return x.name.toLowerCase() === lo; })[0];
+      if (same){ L[c.name] = [same.name]; done.push(c.name + ' → ' + same.name); return; }
+      var pg = catGroups(c.name), cand = [];
+      pg.forEach(function(g){ var mm = cats.filter(function(x){ return catGroups(x.name).indexOf(g) !== -1; }); if (mm.length === 1 && cand.indexOf(mm[0].name) === -1) cand.push(mm[0].name); });
+      if (cand.length === 1){ L[c.name] = [cand[0]]; done.push(c.name + ' → ' + cand[0]); } else left.push(c.name);
+    });
+    return {done: done, left: left};
+  }
+  function popsMine(){ return pops.map(function(t){ var m = mineFor(t.cat, t.name); if (!m || m === t.cat) return t; var c = {}; for (var k in t) c[k] = t[k]; c.pcat = t.cat; c.cat = m; return c; }); }
   function renderLinks(){
     var card = $('linkCard'), pc = partnerCats(); card.hidden = !(partnerOn() || pops.length) || !pc.length && !partnerOn();
     if (card.hidden) return;
@@ -3833,20 +3872,32 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     cats.forEach(function(c){
       var b = mk('button', 'lnk-it' + (linkedMine[c.name] ? ' linked' : '')); b.type = 'button'; b.setAttribute('aria-pressed', linkSel.indexOf(c.name) !== -1 ? 'true' : 'false');
       b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); leftEls[c.name] = b;
-      var nl = Object.keys(L).filter(function(p){ return L[p][0] === c.name; }).length; if (nl) b.appendChild(mk('i', 'lnk-n', String(nl)));
+      var nl = Object.keys(L).filter(function(p){ return L[p].indexOf(c.name) !== -1; }).length; if (nl) b.appendChild(mk('i', 'lnk-n', String(nl)));
       b.addEventListener('click', function(){ linkSel = linkSel[0] === c.name ? [] : [c.name]; buzz(8); renderLinks(); if (linkSel.length && !renderLinks.tip){ renderLinks.tip = true; toast('Теперь отметьте её категории справа — можно несколько'); } });
       left.appendChild(b);
     });
     pc.forEach(function(c){
-      var b = mk('button', 'lnk-it r' + (L[c.name] ? ' linked' : '') + (linkSel.length ? ' armed' : '')); b.type = 'button'; b.setAttribute('aria-pressed', linkSel.length && L[c.name] && L[c.name][0] === linkSel[0] ? 'true' : 'false');
+      var b = mk('button', 'lnk-it r' + (L[c.name] ? ' linked' : '') + (linkSel.length ? ' armed' : '')); b.type = 'button'; b.setAttribute('aria-pressed', linkSel.length && L[c.name] && L[c.name].indexOf(linkSel[0]) !== -1 ? 'true' : 'false');
       b.appendChild(icon(c)); b.appendChild(mk('span', null, c.name)); rightEls[c.name] = b;
       b.addEventListener('click', function(){
         if (linkSel.length){ var prev = L[c.name], sel = linkSel[0];
-          if (prev && prev[0] === sel){ delete L[c.name]; buzz(6); renderAll(); return; }
-          L[c.name] = [sel]; buzz([10, 30, 10]); renderAll();
-          toast('«' + c.name + '» → ' + sel, function(){ if (prev) L[c.name] = prev; else delete L[c.name]; renderAll(); }); return; }
+          if (prev && prev.indexOf(sel) !== -1){ var rest = prev.filter(function(m){ return m !== sel; }); if (rest.length) L[c.name] = rest; else delete L[c.name]; buzz(6); renderAll(); return; }
+          L[c.name] = (prev || []).concat([sel]); buzz([10, 30, 10]); renderAll();
+          toast('«' + c.name + '» → ' + L[c.name].join(' + ') + (L[c.name].length > 1 ? ': разнесу по названию покупки' : ''), function(){ if (prev) L[c.name] = prev; else delete L[c.name]; renderAll(); }); return; }
         if (L[c.name]) openSheet('«' + c.name + '» у ' + pn, function(body){
-          body.appendChild(mk('p', 'lead', 'Показывается у вас как: ' + L[c.name].join(', ')));
+          var lst = L[c.name];
+          body.appendChild(mk('p', 'lead', 'Показывается у вас как: ' + lst.join(', ')));
+          if (lst.length > 1){
+            body.appendChild(mk('p', 'hint', 'Её покупки разношу по названию. Проверьте и поправьте — запомню для этого продавца.'));
+            var names = {}; pops.forEach(function(t){ if (t.cat === c.name && isExp(t)) names[t.name] = (names[t.name] || 0) + t.amt; });
+            var nk = Object.keys(names).sort(function(a, b2){ return names[b2] - names[a]; }).slice(0, 40);
+            if (!nk.length) body.appendChild(mk('p', 'hint', 'Покупок в этой категории пока нет.'));
+            nk.forEach(function(n){
+              var r = mk('div', 'pn-row'); r.appendChild(mk('div', 'row-name', n + ' · ' + fmt(names[n]) + ' ₸'));
+              r.appendChild(chips(lst.map(function(m){ return {value: m, label: m}; }), mineFor(c.name, n), function(v){ pNameMap()[c.name + '|' + n] = v; save(); renderAll(); }));
+              body.appendChild(r);
+            });
+          }
           var un = mk('button', 'btn danger', 'Убрать связь'); un.type = 'button'; un.addEventListener('click', function(){ delete L[c.name]; closeSheet(); renderAll(); toast('Связь убрана'); }); body.appendChild(un);
         });
         else toast('Сначала выберите свои категории слева');
@@ -3863,6 +3914,21 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       });
       right.appendChild(nw);
     }
+    var free = pc.filter(function(c){ return !L[c.name] && !cats.some(function(x){ return x.name === c.name; }); }).length;
+    if (free){
+      var ab = mk('button', 'btn soft lnk-auto', 'Связать оставшиеся автоматически · ' + free); ab.type = 'button';
+      ab.addEventListener('click', function(){
+        var snap = JSON.stringify(L), r = autoLink(); buzz([10, 30, 10]); renderAll();
+        openSheet('Автосвязь', function(body){
+          body.appendChild(mk('p', 'lead', r.done.length ? 'Связал ' + r.done.length + ':' : 'Не нашёл явных пар.'));
+          if (r.done.length) body.appendChild(mk('p', 'hint', r.done.join('\n')));
+          if (r.left.length) body.appendChild(mk('p', 'hint', 'Не понял, куда отнести: ' + r.left.join(', ') + '. Свяжите их вручную.'));
+          var un = mk('button', 'btn soft', 'Отменить'); un.type = 'button'; un.addEventListener('click', function(){ profile.catLinks = JSON.parse(snap); save(); closeSheet(); renderAll(); }); body.appendChild(un);
+        });
+      });
+      box.parentNode.insertBefore(ab, box);
+      var old = box.parentNode.querySelectorAll('.lnk-auto'); if (old.length > 1) old[0].remove();
+    } else { var o2 = box.parentNode.querySelector('.lnk-auto'); if (o2) o2.remove(); }
     var svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('class', 'lnk-svg');
     box.appendChild(svg); box.appendChild(left); box.appendChild(right);
     function draw(){
