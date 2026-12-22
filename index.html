@@ -456,6 +456,7 @@ h2{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:.005
 #anPer button{padding:7px 3px;font-size:13.5px}
 .lnk-auto{width:100%;margin:0 0 10px}
 .pn-row{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.gnobill{display:block;text-align:left;font-size:13px;margin:2px 0}
 .pick-hint{margin:6px 0 0;font-size:12.5px}
 .acat{border-top:1px solid var(--line)}.acat:first-child{border-top:0}
 .acat-h{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:inherit;background:none;border:0;padding:10px 0;text-align:left;cursor:pointer}
@@ -2000,21 +2001,38 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   // к какой части относится трата
   // трата — обязательная, если это оплата платежа или она в категории, к которой привязан регулярный платёж
+  // обязательные по смыслу: ипотека, кредиты, аренда, коммуналка, связь, страховка, налоги (в настройке категории можно поменять)
+  var GOAL_MUST_RE = /ипотек|кредит|рассрочк|аренд|коммун|ком\.|ком\s*усл|связь|интернет|мобильн|моб\.|страхов|налог|алимент/i;
+  function catMustGoal(name){ var c = cats.filter(function(x){ return x.name === name; })[0]; if (c && typeof c.must === 'boolean') return c.must; return GOAL_MUST_RE.test(name || ''); }
   function billCatSet(){ var m = {}; bills.forEach(function(b){ if (b.cat) m[b.cat] = 1; }); return m; }
-  function isMustOp(t, bc){ return isBillOp(t) || !!(bc || billCatSet())[t.cat]; }
-  function partOf(t, bc){ return isMustOp(t, bc) ? 'must' : isOnce(t) ? 'once' : 'extra'; }
+  // трата похожа на оплату этого платежа: то же название, или та же категория и сумма почти та же
+  function billMatch(b, t){
+    var n = (t.name || '').toLowerCase(), bn = (b.name || '').toLowerCase(), c = (t.cat || '').toLowerCase();
+    if (bn && (n === bn || c === bn)) return true;
+    if (bn.length >= 4 && n.length >= 4 && (n.indexOf(bn) !== -1 || bn.indexOf(n) !== -1)) return true;
+    return !!b.cat && b.cat === t.cat && b.amt > 0 && Math.abs(t.amt - b.amt) <= Math.max(500, b.amt * .15);
+  }
+  function isMustOp(t, bc){
+    if (t.part) return t.part === 'must';
+    if (isBillOp(t) || (bc || billCatSet())[t.cat] || catMustGoal(t.cat)) return true;
+    return isExp(t) && bills.some(function(b){ return billMatch(b, t); });
+  }
+  function partOf(t, bc){ if (t.part) return t.part; return isMustOp(t, bc) ? 'must' : isOnce(t) ? 'once' : 'extra'; }
   function goalSkip(g){ return ((g || profile.goal || {}).skip) || []; }
   var PART_N = {must: 'Обязательные', extra: 'Дополнительные', once: 'Разовые'};
-  var PART_H = {must: 'регулярные платежи из раздела «Платежи» — считаются сами', extra: 'повседневные траты: продукты, кафе, транспорт, покупки, досуг', once: 'крупные траты: ремонт, техника, поездки'};
+  var PART_H = {must: 'регулярные платежи из «Платежей» и траты в категориях вроде ипотеки, кредита, коммуналки, связи — считаются сами, даже если внесены как обычная трата', extra: 'повседневные траты: продукты, кафе, транспорт, покупки, досуг', once: 'крупные траты: ремонт, техника, поездки'};
   function goalOps(r){ var s = isoOf(r.s), e = isoOf(r.e), sk = goalSkip(); return allOps().filter(function(t){ return isExp(t) && paidByMe(t) && t.date >= s && t.date < e && t.date <= TD && sk.indexOf(t.cat) === -1; }); }
   // повседневные траты (на них — недельная норма): всё, кроме оплат регулярных платежей и разовых
-  function isDaily(t, bc){ return !isMustOp(t, bc) && !isOnce(t); }
+  function isDaily(t, bc){ return partOf(t, bc) === 'extra'; }
   function goalCalc(){
     var g = profile.goal, r = goalRange(), ops = goalOps(r), sp = {must: 0, extra: 0, once: 0}, billPaid = 0;
     var bc = billCatSet(); ops.forEach(function(t){ var pt = partOf(t, bc); sp[pt] += t.amt; if (pt === 'must') billPaid += t.amt; });
-    var left = Math.max(0, Math.round((r.e - TDD) / DAY)), ahead = billsAhead(left), billAhead = ahead.reduce(function(a, x){ return a + x.amt; }, 0);
-    // на повседневное: обязательные + дополнительные минус все платежи периода (оплаченные и предстоящие)
-    var must = mustAuto(r), daily = Math.max(0, g.extra || 0);
+    // обязательные траты, внесённые вручную: закрывают свой платёж; без платежа — добавляются к плану как есть
+    var must = mustAuto(r), paidB = [], extraMust = 0, extraCats = {};
+    ops.forEach(function(t){ if (partOf(t, bc) !== 'must' || t.bill) return; var b = must.list.filter(function(x){ return paidB.indexOf(x) === -1 && billMatch(x, t); })[0]; if (b) paidB.push(b); else if (!bills.some(function(x){ return billMatch(x, t); })){ extraMust += t.amt; extraCats[t.cat] = 1; } });
+    must = {sum: must.sum + extraMust, list: must.list, extra: extraMust, extraCats: Object.keys(extraCats)};
+    var left = Math.max(0, Math.round((r.e - TDD) / DAY)), ahead = billsAhead(left).filter(function(x){ return !(x.i <= left && paidB.indexOf(x.b) !== -1 && isoOf(TDD + x.i * DAY).slice(0, 7) === TD.slice(0, 7)); }), billAhead = ahead.reduce(function(a, x){ return a + x.amt; }, 0);
+    var daily = Math.max(0, g.extra || 0);
     var wd = (new Date(TDD).getUTCDay() + 6) % 7, ws = Math.max(r.s, TDD - wd * DAY), we = Math.min(r.e, TDD - wd * DAY + 7 * DAY);
     var before = 0, inWeek = 0, today = 0, wsIso = isoOf(ws);
     ops.forEach(function(t){ if (!isDaily(t, bc)) return; if (t.date < wsIso) before += t.amt; else inWeek += t.amt; if (t.date === TD) today += t.amt; });
@@ -2032,6 +2050,20 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var n = Object.keys(ms).length; if (!n) return null;
     Object.keys(cat).forEach(function(k){ cat[k] = cat[k] / n; });
     return {n: n, extra: round1000(by.extra / n), once: round1000(by.once / n), cats: cat};
+  }
+  var PART_CH = [{value: 'must', label: 'Обязательные'}, {value: 'extra', label: 'Дополнительные'}, {value: 'once', label: 'Разовые'}];
+  // список трат части цели с переносом в другую часть
+  function partOpsSheet(k, c){
+    openSheet(PART_N[k], function(body){
+      var bc = billCatSet(), list = c.ops.filter(function(t){ return partOf(t, bc) === k; }).sort(function(a, b){ return b.amt - a.amt; });
+      body.appendChild(mk('p', 'hint', list.length ? 'Если трата попала не туда — выберите нужную часть. Запомню для этой траты.' : 'Пока трат нет.'));
+      list.forEach(function(t){
+        var r = mk('div', 'pn-row'); r.appendChild(mk('div', 'row-name', t.name + ' · ' + fmt(t.amt) + ' ₸'));
+        r.appendChild(mk('div', 'row-meta', t.cat + ' · ' + shortDate(t.date)));
+        r.appendChild(chips(PART_CH, k, function(v){ t.part = v; save(); renderAll(); toast('«' + t.name + '» → ' + PART_N[v], function(){ delete t.part; save(); renderAll(); }); }));
+        body.appendChild(r);
+      });
+    });
   }
   function spendGoalSheet(){
     var g0 = profile.goal || {}, st = {per: g0.per || 'month', mode: g0.mode || 'week'};
@@ -2097,7 +2129,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       box.appendChild(mk('p', 'hint', 'Задайте, сколько готовы потратить за месяц, — разделим на обязательные, дополнительные и разовые расходы и посчитаем норму на неделю.'));
       var b0 = mk('button', 'btn wide', 'Задать цель'); b0.type = 'button'; b0.addEventListener('click', spendGoalSheet); box.appendChild(b0); return;
     }
-    var g = profile.goal, c = goalCalc(), T = goalTotal();
+    var g = profile.goal, c = goalCalc(), T = goalTotal() + (c.must.extra || 0);
     var rs = new Date(c.r.s), re = new Date(c.r.e - DAY);
     $('goalH').textContent = 'Цель ' + rs.getUTCDate() + ' ' + SHM[rs.getUTCMonth()] + ' – ' + re.getUTCDate() + ' ' + SHM[re.getUTCMonth()];
     var lead = mk('p', 'lead' + (c.spent + c.billAhead > T ? ' bad' : ''));
@@ -2116,9 +2148,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var note = sp + plus > lim ? 'сверх на ' + fmt(sp + plus - lim) + ' ₸' : 'осталось ' + fmt(lim - sp - plus) + ' ₸';
       if (plus) note += ' · впереди платежи ' + fmt(plus) + ' ₸';
       row.appendChild(mk('small', null, note));
+      row.setAttribute('role', 'button'); row.tabIndex = 0; row.style.cursor = 'pointer';
+      row.addEventListener('click', function(){ partOpsSheet(k, c); });
       parts.appendChild(row);
     });
     box.appendChild(parts);
+    if (c.must.extraCats && c.must.extraCats.length){ var nb = mk('button', 'link gnobill', 'Нет в «Платежах»: ' + c.must.extraCats.join(', ') + ' — добавьте, чтобы заранее входили в план ›'); nb.type = 'button'; nb.addEventListener('click', function(){ show('Bills'); }); box.appendChild(nb); }
     var skN = goalSkip(); if (skN.length) box.appendChild(mk('p', 'hint', 'Не учитываются в цели: ' + skN.join(', ')));
     // недели периода: повседневные траты против нормы
     box.appendChild(mk('p', 'lbl', 'По неделям · повседневные траты'));
@@ -2706,6 +2741,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var name = input('Название', null, t.name); body.appendChild(field('Заметка', name));
       var onceCb = null;
       if (kind === 'exp'){ var ol = toggle('Крупная разовая покупка — не влияет на прогноз', isOnce(t)); onceCb = ol.input; body.appendChild(ol); }
+      if (kind === 'exp' && goalOn()){ st.part = partOf(t); body.appendChild(field('В цели', chips(PART_CH, st.part, function(v){ st.part = v; }))); }
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
       var save = mk('button', 'btn', 'Сохранить'); save.type = 'button';
       var time = {value: t.time};
@@ -2718,6 +2754,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         var nm = name.value.trim() || t.name; nm = nm.charAt(0).toUpperCase() + nm.slice(1);
         t.amt = Math.round(v); t.name = nm; t.date = d; t.time = time.value || t.time; t.cat = st.cat; t.who = st.who; t.acc = st.acc;
         if (onceCb){ var auto = (function(){ var keep = t.once; delete t.once; var a = isOnce(t); t.once = keep; return a; })(); if (onceCb.checked !== auto) t.once = onceCb.checked; else delete t.once; onceCache = null; }
+        if (st.part){ var ap = (function(){ var keep = t.part; delete t.part; var a = partOf(t); t.part = keep; return a; })(); if (st.part !== ap) t.part = st.part; else delete t.part; }
         if (kidOf(t.who) && !t.kidCat) t.kidCat = 'Другое';
         if (wasTx && d !== TD){ removeOp(t); t.user = true; hist.push(t); }
         else if (!wasTx && isExp(t) && d === TD){ removeOp(t); delete t.user; delete t.imp; tx.push(t); }
