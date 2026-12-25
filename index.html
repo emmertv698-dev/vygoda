@@ -1930,20 +1930,25 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   function fmtCur(v, c){ return (c && c !== 'KZT' ? fmt2(v) : fmt(v)) + ' ' + sym(c); }
   function fmt2(v){ var r = Math.round(v * 100) / 100; return (Math.abs(r - Math.round(r)) < 0.005 ? fmt(r) : fmt(Math.floor(Math.abs(r)) * Math.sign(r)) + ',' + String(Math.round(Math.abs(r) * 100) % 100).padStart(2, '0')); }
   function saveRates(){ try { localStorage.setItem('vygoda-rates', JSON.stringify({rates: rates, date: ratesDate, at: ratesAt})); } catch (e) {} }
-  // курс обновляется раз в день; в закрытой странице артефакта сеть недоступна, тогда остаётся последний курс
+  // Ссылку «latest» браузер и CDN могут хранить до недели, поэтому кэш обходим, спрашиваем ещё и файлы за сегодня и вчера
+  // и берём самую свежую дату. Ответ: 'new' — курс поменялся, 'same' — новее нет, false — нет связи.
   function refreshRates(force){
-    var today = isoOf(Date.UTC(NOWD.getFullYear(), NOWD.getMonth(), NOWD.getDate()));
-    if (!force && ratesAt === today) return Promise.resolve(false);
-    var urls = ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kzt.min.json', 'https://latest.currency-api.pages.dev/v1/currencies/kzt.min.json'];
-    function tryAt(i){
-      if (i >= urls.length) return Promise.resolve(false);
-      return fetch(urls[i]).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
-        var k = j.kzt; if (!k || !k.usd) throw 0;
-        ['usd', 'eur', 'rub', 'cny'].forEach(function(c){ if (k[c]) rates[c.toUpperCase()] = 1 / k[c]; });
-        rates.KZT = 1; ratesDate = j.date || today; ratesAt = today; saveRates(); return true;
-      }).catch(function(){ return tryAt(i + 1); });
-    }
-    return tryAt(0);
+    var n = new Date(), dayMs = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()), today = isoOf(dayMs);
+    if (!force && (ratesDate === today || Date.now() - (+ratesAt || 0) < 3 * 36e5)) return Promise.resolve(false);
+    function ver(ms){ var d = new Date(ms); return d.getUTCFullYear() + '.' + (d.getUTCMonth() + 1) + '.' + d.getUTCDate(); }
+    var jd = function(v){ return 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@' + v + '/v1/currencies/kzt.min.json'; };
+    var urls = [jd(ver(dayMs)), jd(ver(dayMs - DAY)), 'https://latest.currency-api.pages.dev/v1/currencies/kzt.min.json', jd('latest')];
+    return Promise.all(urls.map(function(u){
+      var ac = new AbortController(), tm = setTimeout(function(){ ac.abort(); }, 10000);
+      return fetch(u, {cache: 'no-store', signal: ac.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ return j.kzt && j.kzt.usd && j.date ? j : null; }).catch(function(){ return null; }).then(function(j){ clearTimeout(tm); return j; });
+    })).then(function(all){
+      var j = all.reduce(function(a, b){ return b && (!a || b.date > a.date) ? b : a; }, null);
+      if (!j) return false;
+      ratesAt = String(Date.now());
+      if (!force && ratesDate && j.date < ratesDate){ saveRates(); return 'same'; }
+      var was = ratesDate; ['usd', 'eur', 'rub', 'cny'].forEach(function(c){ if (j.kzt[c]) rates[c.toUpperCase()] = 1 / j.kzt[c]; });
+      rates.KZT = 1; ratesDate = j.date; saveRates(); return was === j.date ? 'same' : 'new';
+    });
   }
   function startAll(){ return accounts.reduce(function(s, a){ return s + a.start; }, 0); }
   function accOf(id){ for (var i = 0; i < accounts.length; i++) if (accounts[i].id === id) return accounts[i]; return accounts[0]; }
@@ -2233,13 +2238,14 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var body = $('sheetBody'); body.textContent = '';
     body.classList.remove('swap'); if (was){ void body.offsetWidth; body.classList.add('swap'); try { $('sheet').scrollTop = 0; } catch (e) {} }
     $('backdrop').classList.add('show'); $('sheet').classList.add('show'); document.body.classList.add('locked');
-    padKeys = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
+    navSync(); padKeys = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
   }
   function closeSheet(){
     padKeys = null; addSess = {n: 0, sum: 0, date: null};
     $('backdrop').classList.remove('show'); $('sheet').classList.remove('show'); document.body.classList.remove('locked');
     setTimeout(function(){ if (!$('sheet').classList.contains('show')) $('sheet').classList.remove('full'); }, 400);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
+    navSync();
   }
   $('backdrop').addEventListener('click', function(){ if (Date.now() - sheetAt > 450 && !document.querySelector('.dlg-bg')) closeSheet(); });
   // поле ввода не прячется под клавиатурой
@@ -2558,10 +2564,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     card.appendChild(mk('h3', null, title));
     var body = mk('div', 'dlg-body'); card.appendChild(body);
     var cl = mk('button', 'link', 'Отмена'); cl.type = 'button'; cl.className = 'link dlg-x';
-    function close(){ ov.classList.remove('show'); ov.classList.add('closing'); document.body.classList.toggle('dlg-on', document.querySelectorAll('.dlg-bg:not(.closing)').length > 0); setTimeout(function(){ ov.remove(); }, 200); }
+    function close(){ ov.classList.remove('show'); ov.classList.add('closing'); navSync(); document.body.classList.toggle('dlg-on', document.querySelectorAll('.dlg-bg:not(.closing)').length > 0); setTimeout(function(){ ov.remove(); }, 200); }
     document.body.classList.add('dlg-on');
     var at = Date.now(); cl.addEventListener('click', close); ov.addEventListener('click', function(e){ if (e.target === ov && Date.now() - at > 450) close(); });
-    card.appendChild(cl); document.body.appendChild(ov); build(body, close);
+    card.appendChild(cl); document.body.appendChild(ov); navSync(); build(body, close);
     requestAnimationFrame(function(){ ov.classList.add('show'); });
     return close;
   }
@@ -5490,7 +5496,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         var t = mk('table');
         ['USD', 'EUR', 'RUB', 'CNY'].forEach(function(c){ var r = mk('tr'); r.appendChild(mk('td', null, sym(c) + ' 1 ' + c)); r.appendChild(mk('td', 'num', rate(c) ? fmt2(rate(c)) + ' ₸' : '—')); t.appendChild(r); });
         box.appendChild(t);
-        box.appendChild(mk('p', 'hint', ratesDate ? 'Курс на ' + shortDate(ratesDate) + ' · обновляется раз в день' : 'Курс ещё не загружен'));
+        box.appendChild(mk('p', 'hint', ratesDate ? 'Курс на ' + shortDate(ratesDate) + ' · новый выходит раз в день, около 11:00' : 'Курс ещё не загружен'));
       }
       draw(); body.appendChild(box);
       var st = {cur: 'USD'};
@@ -5502,7 +5508,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       body.appendChild(chips(['USD', 'EUR', 'RUB', 'CNY'].map(function(c){ return {value: c, label: sym(c) + ' ' + c}; }), 'USD', function(v){ st.cur = v; calc(); }));
       body.appendChild(a); body.appendChild(res);
       var rf = mk('button', 'btn soft wide', 'Обновить курс'); rf.type = 'button';
-      rf.addEventListener('click', function(){ rf.disabled = true; rf.textContent = 'Обновляю…'; refreshRates(true).then(function(ok){ rf.disabled = false; rf.textContent = 'Обновить курс'; draw(); calc(); renderAll(); toast(ok ? 'Курс обновлён' : 'Нет связи с сервером курсов'); }); });
+      rf.addEventListener('click', function(){ rf.disabled = true; rf.textContent = 'Обновляю…'; refreshRates(true).then(function(ok){ rf.disabled = false; rf.textContent = 'Обновить курс'; draw(); calc(); renderAll(); toast(ok === 'new' ? 'Курс обновлён: ' + shortDate(ratesDate) : ok ? 'Новее пока нет: курс на ' + shortDate(ratesDate) : 'Нет связи с сервером курсов'); }); });
       body.appendChild(rf);
       var man = mk('button', 'link', 'Ввести курс вручную'); man.type = 'button';
       man.addEventListener('click', function(){
@@ -6206,7 +6212,45 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   var TAB_NAMES = {Home: 'Главная', Family: 'Семья', Accounts: 'Счета', Cats: 'Категории', Bills: 'Платежи', Remind: 'Напоминания', Budget: 'Бюджет', Goals: 'Цели', Spend: 'Анализ', Invest: 'Инвестиции', Assets: 'Активы', Settings: 'Настройки'};
   var curTab = 'Home', TAB_SEQ = ['Home', 'Family', 'Accounts', 'Cats', 'Bills', 'Remind', 'Budget', 'Goals', 'Spend', 'Invest', 'Assets', 'Settings'];
-  function show(tab){
+  /* ---------- кнопка «Назад» телефона ---------- */
+  // на каждый открытый раздел, меню, окно и диалог — своя запись в истории браузера; «Назад» закрывает верхний слой,
+  // а из приложения выходит только с пустой «Главной»
+  var navStack = [], navScroll = {}, navBusy = 0, navT = 0;
+  function navDlgs(){ return document.querySelectorAll('.dlg-bg:not(.closing) .dlg-x'); }
+  function navDepth(){ return navStack.length + ($('pop').classList.contains('show') ? 1 : 0) + ($('sheet').classList.contains('show') ? 1 : 0) + navDlgs().length; }
+  function navH(){ return (history.state && history.state.vd) || 0; }
+  function navSync(){
+    clearTimeout(navT);
+    navT = setTimeout(function(){
+      if (navBusy) return;
+      try {
+        var d = navDepth(), h = navH();
+        while (h < d) history.pushState({vd: ++h}, '');
+        if (h > d){ navBusy = setTimeout(function(){ navBusy = 0; navSync(); }, 600); history.go(d - h); }
+      } catch (e) {}
+    }, 0);
+  }
+  function navStep(){
+    var d = navDlgs();
+    if (d.length) d[d.length - 1].click();
+    else if ($('sheet').classList.contains('show')) closeSheet();
+    else if ($('pop').classList.contains('show')) closePop();
+    else if (navStack.length) show(navStack.length > 1 ? navStack[navStack.length - 2] : 'Home', true);
+    else return false;
+    return true;
+  }
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  addEventListener('popstate', function(){
+    if (navBusy){ clearTimeout(navBusy); navBusy = 0; navSync(); return; }
+    if (document.querySelector('.lock')) return;   // под экраном кода ничего не закрываем
+    var h = navH(), n = 0; while (navDepth() > h && n++ < 20 && navStep());
+    navSync();
+  });
+  document.addEventListener('click', navSync);
+  function show(tab, back){
+    navScroll[curTab] = window.scrollY;
+    var at = navStack.indexOf(tab);
+    if (tab === 'Home') navStack = []; else if (at !== -1) navStack = navStack.slice(0, at + 1); else navStack.push(tab);
     var dir = TAB_SEQ.indexOf(tab) >= TAB_SEQ.indexOf(curTab) ? 1 : -1; curTab = tab;
     document.querySelector('.app').style.setProperty('--dx', (dir * 18) + 'px');
     Object.keys(TAB_NAMES).forEach(function(n){ $('view' + n).hidden = n !== tab; });
@@ -6214,11 +6258,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     $('fab').hidden = tab !== 'Family';
     $('top').hidden = tab === 'Home';
     $('hello').textContent = TAB_NAMES[tab];
-    closePop(); window.scrollTo(0, 0);
+    closePop(); window.scrollTo(0, back ? navScroll[tab] || 0 : 0); navSync();
   }
   var popFrom = null;
-  function openPop(from){ popFrom = from; from.classList.add('open'); buzz(6); $('pop').classList.add('show'); $('popBg').classList.add('show'); from.setAttribute('aria-expanded', 'true'); var c = $('pop').querySelector('[aria-current]') || $('pop').querySelector('button'); setTimeout(function(){ c.focus(); }, 30); }
-  function closePop(){ if (!$('pop').classList.contains('show')) return; Array.prototype.forEach.call(document.querySelectorAll('.menu.open'), function(b){ b.classList.remove('open'); }); $('pop').classList.remove('show'); $('popBg').classList.remove('show'); if (popFrom){ popFrom.setAttribute('aria-expanded', 'false'); popFrom.focus(); } }
+  function openPop(from){ navSync(); popFrom = from; from.classList.add('open'); buzz(6); $('pop').classList.add('show'); $('popBg').classList.add('show'); from.setAttribute('aria-expanded', 'true'); var c = $('pop').querySelector('[aria-current]') || $('pop').querySelector('button'); setTimeout(function(){ c.focus(); }, 30); }
+  function closePop(){ if (!$('pop').classList.contains('show')) return; Array.prototype.forEach.call(document.querySelectorAll('.menu.open'), function(b){ b.classList.remove('open'); }); $('pop').classList.remove('show'); $('popBg').classList.remove('show'); navSync(); if (popFrom){ popFrom.setAttribute('aria-expanded', 'false'); popFrom.focus(); } }
   $('popBg').addEventListener('click', closePop);
   Array.prototype.forEach.call(document.querySelectorAll('#pop > *'), function(x, i){ x.style.setProperty('--i', i); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); });
@@ -6267,7 +6311,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   if (!MODE) setTimeout(function(){ modeSheet(true); }, 300);
   syncThemeIco();
   lockNow();
-  refreshRates(false).then(function(ok){ if (ok) renderAll(); });
+  function autoRates(){ refreshRates(false).then(function(ok){ if (ok === 'new' && !$('sheet').classList.contains('show')) renderAll(); }); }
+  autoRates(); document.addEventListener('visibilitychange', function(){ if (!document.hidden) autoRates(); });
 })();
 </script>
 <script>
