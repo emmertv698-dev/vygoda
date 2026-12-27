@@ -73,11 +73,11 @@ export function crisisTick() {
     if (m >= 3 && chance(.16)) for (const [h, o] of [[A, c.d], [D, c.a]]) if (!isP(h.t) && c.und.length && h.inf > 60) { const t = best(c.und, x => nPower(x) - Math.abs(stance(x, c).v) * 5); if (t) sway(c, h.t, t); }
     const r = ratio(c), sev = GOALS[c.g.k].sev;
     if (m >= 4) {
-      if (!isP(c.d) && r > 1.35 + D.per.ho * .5 + sev * .25 && chance(.03 + .06 * clamp(r - 1.4, 0, 2))) { if (isP(c.a) || !chance(.35)) { resolve(c, 'a'); continue; } resolve(c, 'c'); continue; }
-      if (!isP(c.a) && r < 1.02 + (1 - A.per.ag) * .25 && chance(.14)) { resolve(c, 'd'); continue; }
+      if (!isP(c.d) && r > 1.75 + D.per.ho * .7 + sev * .3 && chance(.03 + .06 * clamp(r - 1.8, 0, 2))) { if (isP(c.a) || !chance(.35)) { resolve(c, 'a'); continue; } resolve(c, 'c'); continue; }
+      if (!isP(c.a) && r < .95 + (1 - A.per.ag) * .2 && chance(.14)) { resolve(c, 'd'); continue; }
       if (!isP(c.a) && !isP(c.d) && r > .95 && r < 1.5 && chance(.02)) { resolve(c, 'c'); continue; }
     }
-    if (c.heat >= 100) { c.heat = 100; if (!isP(c.a) && r < 1 && chance(.7)) resolve(c, 'd'); else if (!isP(c.d) && r > 2.4 && chance(.7)) resolve(c, 'a'); else toWar(c); }
+    if (c.heat >= 100) { c.heat = 100; if (!isP(c.a) && r < 1 && chance(.7)) resolve(c, 'd'); else if (!isP(c.d) && r > 3.2 && chance(.6)) resolve(c, 'a'); else toWar(c); }
   }
   for (const n of nations()) n.wars = 0;
   for (const w of [...G.wars]) { if (!N(w.a) || !N(w.d) || (w.g.k === 'free' && N(w.a).liege !== w.d)) { G.wars.splice(G.wars.indexOf(w), 1); combat.end(w, 'x'); continue; } w.sa = w.sa.filter(N); w.sd = w.sd.filter(N); for (const t of [...w.sa, ...w.sd]) { N(t).wars++; }

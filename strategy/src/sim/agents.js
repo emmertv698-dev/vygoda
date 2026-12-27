@@ -1,5 +1,5 @@
 // Послы — фигуры на карте. Каждое действие державы за рубежом совершает посол, который едет по дорогам и морю.
-import { G, W, N, P, rnd, chance, clamp, best, nations, isP, log, pname, bus, dist, year } from './core.js';
+import { G, W, N, P, rnd, chance, clamp, best, nations, isP, log, pname, bus, dist, year, neigh } from './core.js';
 import { mods, has, envoyMax, dirty, nPower, setOwner, kill, provIncome } from './realm.js';
 import { addOp, addTrust, opinion, evalDeal, applyDeal, counter, dealOk, R, opFlush, trust } from './diplo.js';
 import { RELIGIONS } from '../data/lore.js';
@@ -91,10 +91,13 @@ function finish(a, n, o) {
 }
 // Договор доставлен: ИИ оценивает, игроку приходит окно предложения
 export function deliver(d) {
-  const A = N(d.a), B = N(d.b); if (!A || !B) return; const e = dealOk(d); if (isP(d.b)) { if (!e) G.inbox.push({ id: G.uid++, k: 'deal', d, t: G.t, till: G.t + 6 }); bus.emit('inbox'); return; }
+  const A = N(d.a), B = N(d.b); if (!A || !B) return; const e = dealOk(d); if (isP(d.b)) { if (!e && G.auto.deal && petty(d)) { const y = evalDeal(d).v >= 0; if (y) applyDeal(d); else B.cd['no_' + d.a] = G.t + 18; log('deal', `Канцлер ${y ? 'принял' : 'отклонил'} предложение: ${A.n}`, { l: 2, n: d.a, p: A.cap }); return y ? 'yes' : 'no'; } if (!e) G.inbox.push({ id: G.uid++, k: 'deal', d, t: G.t, till: G.t + 6 }); bus.emit('inbox'); return; }
   if (e) { if (isP(d.a)) log('deal', `${B.n}: переговоры сорваны (${e.toLowerCase()})`, { l: 2, n: d.b, p: B.cap }); return 'void'; }
   const v = evalDeal(d); if (isP(d.a) && v.v < 0 && v.v > -110 && !G.auto.aud) { G.inbox = G.inbox.filter(q => q.k !== 'audience' || q.d.b !== d.b); G.inbox.push({ id: G.uid++, k: 'audience', d, t: G.t, till: G.t + 9 }); log('deal', `${B.n}: двор колеблется и готов выслушать посла`, { l: 2, n: d.b, p: B.cap }); bus.emit('inbox'); return 'aud'; } if (v.v >= 0) { applyDeal(d); if (isP(d.a)) log('deal', `${B.n} принимает предложение`, { l: 2, n: d.b, p: B.cap }); return 'yes'; }
   B.cd['no_' + d.a] = G.t + 18; if (isP(d.a)) { const c = counter(d); if (c) { G.inbox.push({ id: G.uid++, k: 'counter', d: c, t: G.t, till: G.t + 8 }); log('deal', `${B.n} отвечает встречным предложением`, { l: 2, n: d.b, p: B.cap }); bus.emit('inbox'); return 'counter'; } log('deal', `${B.n} отклоняет предложение: ${v.why.filter(x => x[1] < 0).slice(0, 2).map(x => x[0].toLowerCase()).join(', ')}`, { l: 2, n: d.b, p: B.cap }); }
   else if (v.v < -45) addOp(d.a, d.b, 'refused', -3, 1, 12); return 'no';
 }
-export function offer(d) { const n = N(d.a), e = dealOk(d); if (e) return e; const r = resident(d.a, d.b); if (r) { if (n.inf < 5) return 'Не хватает влияния'; n.inf -= 5; return { r: deliver(d) }; } const s = send(n, 'deal', { to: d.b, deal: d }); return s || { r: 'sent' }; }
+// Игрока не заваливают мелочами: рядовые просьбы не чаще раза в год-полтора, и только от тех, кто что-то значит
+const SMALL = ['marriage', 'trade', 'nap', 'pass']; export const petty = d => d.m.length > 0 && d.m.every(c => SMALL.includes(c.k)) && !d.gb.length;
+function worth(d) { const n = N(d.a), p = petty(d), k = p ? 'po' : 'pi'; if (d.thr) return true; if (G.inbox.filter(q => q.k === 'deal').length >= 2 || G.t < (G[k] || 0)) return false; const near = neigh(d.b)[d.a]; if (p && nPower(d.a) < nPower(d.b) * (near ? .08 : .25)) return false; G[k] = G.t + (p ? 10 + Math.floor(rnd() * 9) : 5); return true; }
+export function offer(d) { const n = N(d.a), e = dealOk(d); if (e) return e; if (isP(d.b) && !isP(d.a) && !worth(d)) return 'Не время'; const r = resident(d.a, d.b); if (r) { if (n.inf < 5) return 'Не хватает влияния'; n.inf -= 5; return { r: deliver(d) }; } const s = send(n, 'deal', { to: d.b, deal: d }); return s || { r: 'sent' }; }

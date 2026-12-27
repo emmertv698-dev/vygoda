@@ -39,7 +39,7 @@ function opEach(a, b, add) {
   let cr = 0; for (const r of A.rivals) if (B.rivals.includes(r)) cr++; if (cr) add('Общий враг', 14 * cr);
   const r = G.rel[a]?.[b]; if (r) for (const k in r.m) add(OPM[k] || k, r.m[k][0]);
 }
-let oc = {}, oct = -1, osum = 0; const oadd = (t, v) => { osum += Math.round(v); };
+let oc = {}, oct = -1, osum = 0; bus.on('fresh', () => { oc = {}; oct = -1; }); const oadd = (t, v) => { osum += Math.round(v); };
 export function opinion(a, b) { const q = G.t / 3 | 0; if (oct !== q) { oc = {}; oct = q; } const r = oc[a] ||= {}; let v = r[b]; if (v === undefined) { osum = 0; opEach(a, b, oadd); r[b] = v = osum < -100 ? -100 : osum > 100 ? 100 : osum; } return v; }
 export const opFlush = (a, b) => { if (a) { if (oc[a]) delete oc[a][b]; if (oc[b]) delete oc[b][a]; } else oc = {}; };
 export const trust = (a, b) => G.rel[a]?.[b]?.tr ?? 30;

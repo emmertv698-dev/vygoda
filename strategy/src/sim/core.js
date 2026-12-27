@@ -1,7 +1,7 @@
 // Общее состояние. G — живая партия (чистый JSON, сохраняется целиком), W — неизменяемая карта.
 export const G = {}, W = { prov: [], adj: [], sadj: [], seaAdj: [], seas: [], N: 0 };
 export const bus = { h: {}, on(e, f) { (this.h[e] ||= []).push(f); }, emit(e, ...a) { for (const f of this.h[e] || []) f(...a); } };
-export function setG(o) { natChanged(); for (const k in G) delete G[k]; Object.assign(G, o); }
+export function setG(o) { natChanged(); tix = {}; tvv = -1; nb = {}; nbv = -1; for (const k in G) delete G[k]; Object.assign(G, o); bus.emit('fresh'); }   // новая партия не видит кэшей прежней
 export function rnd() { let t = G.s = G.s + 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 export const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), chance = p => rnd() < p, pick = a => a[Math.floor(rnd() * a.length)];
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sum = (a, f) => { let s = 0; for (const x of a) s += f(x); return s; };

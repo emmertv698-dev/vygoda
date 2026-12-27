@@ -14,6 +14,24 @@
 
 [KayKit Medieval Hexagon Pack](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) и [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0), автор Kay Lousberg, <https://kaylousberg.com>. CC0. Здания Средневековья и Нового времени.
 
+## Millennium A.D.
+
+Репозиторий [0ADMods/millenniumad](https://github.com/0ADMods/millenniumad), коммит `91636b4`. © The Council of Modders, Fallen Empire Studio, Scion Development, <http://www.wildfiregames.com/>. Лицензия [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/).
+
+Взято: средневековые здания (`assets/models/med_*`) и снаряжение части отрядов (`assets/units`). Изменено: упрощено, собрано в атласы, движения записаны в текстуру. Производные файлы распространяются по той же лицензии. Анимированные отряды собраны также из моделей 0 A.D. (см. выше).
+
+## Battle for Wesnoth
+
+Репозиторий [wesnoth/wesnoth](https://github.com/wesnoth/wesnoth), коммит `6616e04`. © David White и участники проекта, лицензия [GNU GPL v2 или новее](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
+
+Взято: портреты (`assets/face`, `assets/ui/heads.webp`; исходный файл каждого назван в `assets/face/SOURCES.txt`) и картины к событиям и битвам (`assets/art`). Изменено: обрезано, уменьшено, пережато.
+
+## Warzone 2100
+
+Репозиторий [Warzone2100/warzone2100](https://github.com/Warzone2100/warzone2100), коммит `39fd717`. © Pumpkin Studios, Eidos Interactive и Warzone 2100 Project, лицензия GNU GPL v2 или новее. Текстура `page-17-droid-weapons.png`: © 2009 Mysteryem, CC BY-SA 3.0.
+
+Взято: модели танка (`assets/units`), пересобраны и уменьшены.
+
 ## game-icons.net
 
 Репозиторий [game-icons/icons](https://github.com/game-icons/icons), лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Значки интерфейса и фигуры гербов, цвет изменён. Авторы использованных значков: Delapouite, Lorc, Skoll, Cathelineau, sparker, Caro Asercion, sbed, HeavenlyDog, Willdabeast, Carl Olsen, Quoting, DarkZaitzev, badges, Lord Berandas, Faithtoken, Guard13007, Andy Meneely, SeregaCthtuf, various artists. Какому автору принадлежит каждый значок, записано в `assets/ui/icons-authors.txt`.
