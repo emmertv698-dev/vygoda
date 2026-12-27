@@ -18,8 +18,8 @@ import { GOAL_DEFS } from '../data/events.js';
 import { sidePower } from '../sim/conflict.js';
 import { chart, CAT } from './chart.js';
 const me = () => N(G.player), pct = v => Math.round(v * 100) + '%';
-const PCT = new Set(['tax', 'prod', 'trade', 'growth', 'research', 'admin', 'stabCost', 'envoySpeed', 'bribe', 'integ', 'marriage', 'imperial', 'aeDecay', 'spy', 'counterspy', 'conv', 'culture', 'build', 'power', 'fort', 'opinion', 'trust', 'prestige', 'influence']), INV = new Set(['unrest', 'autonomy', 'stabCost', 'build']);
-export const fx = e => Object.entries(e).map(([k, v]) => `<span class="fx ${(v > 0) !== INV.has(k) ? 'pos' : 'neg'}">${EFFECT_NAMES[k] || { research: 'Наука', influence: 'Влияние' }[k] || k} ${v > 0 ? '+' : '−'}${Math.abs(v)}${PCT.has(k) ? '%' : ''}</span>`).join('');
+const PCT = new Set(['tax', 'prod', 'trade', 'growth', 'research', 'admin', 'stabCost', 'envoySpeed', 'bribe', 'integ', 'marriage', 'imperial', 'aeDecay', 'spy', 'counterspy', 'conv', 'culture', 'build', 'power', 'fort', 'opinion', 'trust', 'cap', 'speed', 'prestige']), INV = new Set(['unrest', 'autonomy', 'stabCost', 'build']);
+export const fx = e => Object.entries(e).map(([k, v]) => `<span class="fx ${(v > 0) !== INV.has(k) ? 'pos' : 'neg'}">${EFFECT_NAMES[k] || k} ${v > 0 ? '+' : '−'}${String(Math.abs(v)).replace('.', ',')}${['influence', 'legit', 'prestige'].includes(k) && Math.abs(v) < 1 ? ' в месяц' : PCT.has(k) ? '%' : ''}</span>`).join('');
 const sect = (t, b, x = '') => `<section><h3>${t}${x}</h3>${b}</section>`;
 const empty = t => `<p class="empty">${t}</p>`;
 const skills = r => `<span class="sk" data-tip="Управление / дипломатия / военное дело, от 0 до 6">${ic('quill-ink')}${r.s[0]} ${ic('shaking-hands')}${r.s[1]} ${ic('crossed-swords')}${r.s[2]}</span>`;
@@ -109,7 +109,7 @@ function crisis() {
     if (lead) b += `<div class="acts">${btn(`peace:${win}`, 'Мир на наших условиях', { i: 'laurels', ...pe(win) })}${btn('peace:c', 'Взаимные уступки', { i: 'scales', ...pe('c') })}${btn('peace:w', 'Белый мир', { i: 'dove', ...pe('w') })}${btn(`peace:${lose}`, 'Признать поражение', { i: 'broken-shield' })}</div>`; if (w.ev.length) b += sect('Вести с полей', `<ul class="chron">${[...w.ev].reverse().map(e => `<li><b>${when(e[0])}</b> ${esc(e[1])}</li>`).join('')}</ul>`); }
   return { w: 'm', t: c ? 'Кризис' : 'Война', i: c ? 'gavel' : 'crossed-swords', b };
 }
-const crisisList = L => `<div class="list">${L.map(c => `<button class="row" data-a="crisis:${c.id}">${ic(c.sc === undefined ? CR.GOALS[c.g.k].i : 'crossed-swords')}<span><b>${esc(N(c.a)?.n)} против ${esc(N(c.d)?.n)}</b><small>${esc(CR.goalText(c))}</small></span><em>${c.sc === undefined ? `накал ${Math.round(c.heat)}` : `война, счёт ${Math.round(c.sc)}`}</em></button>`).join('')}</div>`;
+const crisisList = L => `<div class="list">${L.map(c => `<button class="row" data-a="crisis:${c.id}">${ic(c.sc === undefined ? CR.GOALS[c.g.k].i : 'crossed-swords')}<span><b>${esc(N(c.a)?.n)} — ${esc(N(c.d)?.n)}</b><small>${esc(CR.goalText(c))}</small></span><em>${c.sc === undefined ? `накал ${Math.round(c.heat)}` : `война, счёт ${Math.round(c.sc)}`}</em></button>`).join('')}</div>`;
 
 // =============== СВЯЩЕННЫЙ СОЮЗ ===============
 const PATHN = { c: 'Путь короны', f: 'Путь вольностей' };

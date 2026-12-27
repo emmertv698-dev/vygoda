@@ -31,7 +31,7 @@ export function path(a, b) {
   let r = null; if (D[b] < 1e9) { r = { n: [b], len: D[b] }; let i = b; while (i !== a) { i = pr[i]; r.n.unshift(i); } r.pts = r.n.map(nodeXY); r.w = r.n.map(i => i > W.N ? 1 : 0); let L = 0; r.cum = [0]; for (let q = 1; q < r.n.length; q++) { L += D[r.n[q]] - D[r.n[q - 1]]; r.cum.push(L); } }
   if (cache.size > 5000) cache.clear(); cache.set(key, r); return r;
 }
-export const speed = n => 105 * (1 + mods(n).envoySpeed / 100) * (year() > 1850 ? 3 : year() > 1500 ? 1.6 : 1);   // условных пикселей в месяц
+export const speed = n => 105 * (1 + (mods(n).envoySpeed + (P(n.cap).b.includes('road') ? 15 : 0)) / 100) * (year() > 1850 ? 3 : year() > 1500 ? 1.6 : 1);   // условных пикселей в месяц
 export const travel = (n, a, b) => { const p = path(a, b); return p ? Math.max(1, Math.ceil(p.len / speed(n))) : 99; };
 export const agentsOf = t => G.agents.filter(a => a.n === t);
 export const freeEnvoys = n => envoyMax(n) - G.agents.reduce((s, a) => s + (a.n === n.t ? 1 : 0), 0);

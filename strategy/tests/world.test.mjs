@@ -1,0 +1,3 @@
+// Короткие прогоны мира: числа конечны, карта согласована, дипломатия идёт. Полные 2000 лет: node tests/sim-run.mjs 0 1
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFile } from 'node:child_process'; import { promisify } from 'node:util'; const ex = promisify(execFile), f = new URL('./sim-run.mjs', import.meta.url).pathname;
+test('150 лет двух сценариев', async () => { const R = await Promise.all([[0, 7], [1, 8]].map(([s, z]) => ex(process.execPath, [f, s, z, 150], { env: { ...process.env, STEP: '50' } }))); for (const { stdout } of R) { assert.match(stdout, /макс такт/); const m = /дог (\d+) кр (\d+) в (\d+)/.exec(stdout.split('\n')[1]); assert.ok(+m[1] > 20, 'договоров ' + m[1]); assert.ok(+m[2] > 2, 'кризисов ' + m[2]); } });
