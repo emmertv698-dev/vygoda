@@ -66,7 +66,7 @@ resident|Постоянные посольства|temple-door|envoys+1 opinion+
 golden_bull|Золотая булла|eagle-emblem|imperial+15 !electors|Семеро выбирают одного. Печать из чистого золота.
 union_crown|Династическая уния|queen-crown|marriage+25 integ+8 !union|Две короны на одной голове.
 protocol|Церемониал и ранги|top-hat|prestige+10 opinion+5|Кто первым входит в дверь — вопрос войны и мира.
-balance|Баланс сил|justice|dipCap+1 aeDecay+10 !coalition|Сильнейшему всегда противостоят остальные.
+balance|Баланс сил|scales|dipCap+1 aeDecay+10 !coalition|Сильнейшему всегда противостоят остальные.
 cipher|Дипломатический шифр|combination-lock|counterspy+15 spy+10 !secret|Договор, о котором не знают, работает лучше.
 cuius_regio|Чья власть, того и вера|holy-symbol|unrest-2 imperial+10 !relpeace|Вера подданных следует за верой князя.
 land_purchase|Купля земель|house-keys|bribe+10 !purchase|Провинцию можно не завоёвывать, если продавец сговорчив.

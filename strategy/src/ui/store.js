@@ -1,0 +1,7 @@
+// Сохранения: IndexedDB, запасной путь — память вкладки. Перенос между устройствами — сжатой строкой.
+let mem = {}; const db = new Promise(r => { try { const q = indexedDB.open('zolotaya-bulla', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); setTimeout(() => r(null), 2500); } catch { r(null); } });
+const run = async (m, f) => { const d = await db; if (!d) return null; return new Promise(r => { try { const q = f(d.transaction('s', m).objectStore('s')); q.onsuccess = () => r(q.result ?? null); q.onerror = () => r(null); } catch { r(null); } }); };
+export const put = async (k, v) => { mem[k] = v; await run('readwrite', s => s.put(v, k)); }; export const get = async k => (await run('readonly', s => s.get(k))) ?? mem[k] ?? null; export const del = async k => { delete mem[k]; await run('readwrite', s => s.delete(k)); };
+export const persistent = async () => !!(await db);
+export async function pack(s) { const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let o = ''; for (let i = 0; i < b.length; i += 32768) o += String.fromCharCode(...b.subarray(i, i + 32768)); return 'ZB1:' + btoa(o); }
+export async function unpack(t) { t = t.trim(); if (!t.startsWith('ZB1:')) return t; const s = atob(t.slice(4)), b = Uint8Array.from(s, c => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }

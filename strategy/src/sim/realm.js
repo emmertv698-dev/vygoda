@@ -74,13 +74,13 @@ export function rulerName(n, f) {
   const C = CULTURES[n.cul], L = NAMES[C.nm]; f = f ?? chance(.08); const nm = pick(f ? L.f : L.m); n.nm[nm] = (n.nm[nm] || 0) + 1; const k = n.nm[nm]; return { n: nm + (k > 1 ? ' ' + roman(k) : ''), f: f ? 1 : 0 };
 }
 export function newRuler(n, o = {}) {
-  const r = rulerName(n, o.f), T = Object.keys(TRAITS), tr = [pick(T)]; if (chance(.45)) { const u = pick(T); if (!tr.includes(u)) tr.push(u); }
+  const r = rulerName(n, o.n ? (/^(Динамия|Пифодорида|Кандака|Медб|Дидда)/.test(o.n) ? 1 : 0) : o.f), T = Object.keys(TRAITS), tr = [pick(T)]; if (chance(.45)) { const u = pick(T); if (!tr.includes(u)) tr.push(u); }
   const s = () => clamp(Math.round(rnd() * 3 + rnd() * 3 + (o.b || 0)), 0, 6);
   return { n: o.n || r.n, f: r.f, a: o.a ?? ri(18, 42), s: [s(), s(), s()], tr, since: G.t };
 }
 export function newNation(o) {
   let t = o.t; if (!t) do t = 'X' + (G.tagN = (G.tagN || 0) + 1); while (G.nations[t]);
-  const n = { t, n: o.n, c: o.c || pick(COLORS), g: o.g || 'kingdom', e: o.e || pick(EMBL[CULTURES[o.cul].g] || ['shield', 'sun', 'lion', 'crown', 'tower-flag', 'horse-head']), cul: o.cul, rel: o.rel, cap: o.cap || o.provs[0], provs: [], born: G.year, liege: o.liege || null, sub: o.liege ? 'vassal' : null, lib: 20,
+  const n = { t, n: o.n, c: o.c || pick(COLORS), g: o.g || 'kingdom', e: o.e || pick(EMBL[CULTURES[o.cul].g] || ['edged-shield', 'sun', 'lion', 'crown', 'tower-flag', 'horse-head']), cul: o.cul, rel: o.rel, cap: o.cap || o.provs[0], provs: [], born: G.year, liege: o.liege || null, sub: o.liege ? 'vassal' : null, lib: 20,
     gold: (o.gold ?? 40) * G.infl, inf: 60, adm: 60, prestige: o.prestige || 5, legit: 60, stab: o.stab ?? 1, coh: o.coh ?? 85, mil: 1, tech: {}, un: {}, res: null, rp: 0, rivals: [], nm: {}, boost: {}, union: null, ae: 0, glory: 0, ruler: null, heir: null, gross: .6 * G.infl, net: 0, inc: { tax: 0, prod: 0, trade: 0 }, exp: { admin: 0, mil: 0, envoys: 0, build: 0 }, over: 0, wars: 0, div: 0, per: { ag: rnd(), tr: rnd(), pi: rnd(), ho: rnd() }, hist: [], cd: {}, md: null, tax: 1 };
   G.nations[t] = n; natChanged(); G.rel[t] = {}; for (const id of o.tech || []) learn(n, id, true);
   for (const i of o.provs) { setOwner(i, t, { core: true, peace: true, ctl: 80, aut: 10, quiet: true }); }

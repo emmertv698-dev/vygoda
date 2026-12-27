@@ -16,11 +16,14 @@ export function crisisBlock(a, d, k) {   // почему нельзя начат
 }
 export function claimable(a, d) { return N(d).provs.filter(i => P(i).cl[a] || P(i).cores.includes(a)); }
 export const goalCost = (A, k) => Math.round(({ land: 30, vassal: 40, free: 15, humble: 25, ban: 0, liberate: 30, throne: 30, faith: 40 })[k]);
+export function draftCrisis(a, d, g) {   // черновик кризиса: кто втянут с первого дня. Используется и в игре, и для предпросмотра игроку
+  const A = N(a), D = N(d), c = { id: 0, a, d, g: { ...g, dn: D.n, an: A.n }, sa: [a, ...vassalsOf(a).filter(v => v.t !== d).map(v => v.t)], sd: [d, ...vassalsOf(d).filter(v => v.t !== a).map(v => v.t)], und: [], heat: 8, t0: G.t, p: g.ps?.[0] || D.cap, log: [] };
+  const near = new Set([...Object.keys(neigh(a)), ...Object.keys(neigh(d)), ...tOf(a).map(x => x.a === a ? x.b : x.a), ...tOf(d).map(x => x.a === d ? x.b : x.a), ...G.gp.filter(t => N(t) && dist(N(t).cap, c.p) < 700 + G.year * .8)]); if (D.union) near.add(G.unions[D.union].head); if (A.union) near.add(G.unions[A.union].head);
+  for (const t of near) if (N(t) && !N(t).liege && !c.sa.includes(t) && !c.sd.includes(t)) c.und.push(t); return c;
+}
 export function startCrisis(a, d, g, free) {
   const A = N(a), D = N(d), e = crisisBlock(a, d, g.k); if (e && !free) return e; const c0 = goalCost(A, g.k); if (!free) { if (A.inf < c0) return 'Не хватает влияния'; A.inf -= c0; }
-  const c = { id: G.uid++, a, d, g: { ...g, dn: D.n, an: A.n }, sa: [a, ...vassalsOf(a).filter(v => v.t !== d).map(v => v.t)], sd: [d, ...vassalsOf(d).filter(v => v.t !== a).map(v => v.t)], und: [], heat: 8, t0: G.t, p: g.ps?.[0] || D.cap, log: [] };
-  const near = new Set([...Object.keys(neigh(a)), ...Object.keys(neigh(d)), ...tOf(a).map(x => x.a === a ? x.b : x.a), ...tOf(d).map(x => x.a === d ? x.b : x.a), ...G.gp.filter(t => N(t) && dist(N(t).cap, c.p) < 700 + G.year * .8)]); if (D.union) for (const m of [G.unions[D.union].head]) near.add(m); if (A.union) near.add(G.unions[A.union].head);
-  for (const t of near) if (N(t) && !N(t).liege && !c.sa.includes(t) && !c.sd.includes(t)) c.und.push(t); G.crises.push(c); G.stat.crises++; addOp(d, a, 'demand', g.k === 'free' ? -15 : -25, 1.1); if (!D.rivals.includes(a) && D.rivals.length < 3 && chance(.4)) D.rivals.push(a);
+  const c = draftCrisis(a, d, g); c.id = G.uid++; G.crises.push(c); G.stat.crises++; addOp(d, a, 'demand', g.k === 'free' ? -15 : -25, 1.1); if (!D.rivals.includes(a) && D.rivals.length < 3 && chance(.4)) D.rivals.push(a);
   log('crisis', `Кризис! ${A.n} против ${D.n}. ${goalText(c)}`, { l: isP(a) || isP(d) ? 2 : isGP(a) || c.und.includes(G.player) ? 1 : 0, p: c.p, n: a }); if (isP(d)) G.inbox.push({ id: G.uid++, k: 'ultimatum', cid: c.id, t: G.t, till: G.t + 400 }); else if (c.und.includes(G.player) && (treaty(G.player, a, 'ally') || treaty(G.player, d, 'ally') || treaty(d, G.player, 'guarantee'))) G.inbox.push({ id: G.uid++, k: 'call', cid: c.id, t: G.t, till: G.t + 10 }); bus.emit('crisis', c); return c;
 }
 export function stance(t, c) {   // >0 — за обороняющегося, <0 — за зачинщика; с причинами
