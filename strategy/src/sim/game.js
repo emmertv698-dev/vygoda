@@ -19,9 +19,11 @@ import { EVENTS, GOAL_DEFS } from '../data/events.js';
 const { mods, boost, dirty } = RL;
 const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 export const setup = j => loadWorld(j);
+// номер растёт, когда старая партия перестаёт подходить к карте: 2 — 807 провинций вместо 666
+export const SAVE_V = 2;
 export function newGame({ scen = 0, player = null, seed = 1, auto = {} } = {}) {
   const S = SCENARIOS[scen], L = NATIONS[scen]; resetIndex();
-  setG({ v: 1, s: seed | 0, t: 0, year: S.year, month: 0, y0: S.year, scen, player, infl: 1, uid: 1, prov: [null], nations: {}, rel: {}, treaties: [], tv: 0, mapV: 1, agents: [], unions: {}, crises: [], wars: [], inbox: [], log: [], grave: [], gp: [], rank: [], coal: {}, formed: {}, cong: null, stat: { treaties: 0, wars: 0, crises: 0, deals: 0 }, goals: [], done: [], notes: [], letters: [], armies: [], battles: [], know: {}, aud: null, auto: { events: false, build: true, tech: false, revolt: false, ...auto }, over: null, sch: scen ? 1 : 0 });
+  setG({ v: SAVE_V, s: seed | 0, t: 0, year: S.year, month: 0, y0: S.year, scen, player, infl: 1, uid: 1, prov: [null], nations: {}, rel: {}, treaties: [], tv: 0, mapV: 1, agents: [], unions: {}, crises: [], wars: [], inbox: [], log: [], grave: [], gp: [], rank: [], coal: {}, formed: {}, cong: null, stat: { treaties: 0, wars: 0, crises: 0, deals: 0 }, goals: [], done: [], notes: [], letters: [], armies: [], battles: [], know: {}, aud: null, auto: { events: false, build: true, tech: false, revolt: false, ...auto }, over: null, sch: scen ? 1 : 0 });
     for (let i = 1; i <= W.N; i++) { const s = W.prov[i]; G.prov.push({ o: null, pop: 1, c: CULTURES[s.c[scen]] ? s.c[scen] : 'latin', r: RELIGIONS[s.r[scen]] ? RELIGIONS[s.r[scen]].k : 'hellenic', good: goodFor(i), b: [], bq: null, ctl: 60, aut: 20, unr: 1, rev: 0, cores: [], cl: {} }); }
   if (!scen) for (let i = 1; i <= W.N; i++) { const p = P(i), k = PAGAN[CULTURES[p.c].g]; if (k && p.r === 'hellenic' && (W.prov[i].o[0] !== 'ROM' || rnd() < .6)) p.r = k; }
   const known = TECH_LIST.filter(t => t.year < S.year - 8).map(t => t.id); const by = {}, ow = W.prov.map(p => p ? p.o[scen] : '-'); for (let k = 0; k < 3; k++) for (let i = 1; i <= W.N; i++) { const p = W.prov[i]; if (ow[i] !== '-' || p.n[0] !== p.n[2] || p.n[0] !== p.n[1]) continue; const c = {}; let m = 0; for (const j of W.near[i]) { m++; if (ow[j] !== '-') c[ow[j]] = (c[ow[j]] || 0) + 1; } const t = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (t && c[t] >= m * .34) ow[i] = t; } for (let i = 1; i <= W.N; i++) { const t = ow[i]; if (t && t !== '-') (by[t] ||= []).push(i); }
@@ -106,5 +108,5 @@ export const dropGoal = g => { G.goals.splice(G.goals.indexOf(g), 1); G.done.pus
 bus.on('tech', (n, t) => { if (t.year > G.year) n.ahead = (n.ahead || 0) + 1; });
 // ---------- сохранение ----------
 export const serialize = () => JSON.stringify(G, (k, v) => k === 'md' ? null : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v);
-export function restore(s) { const o = typeof s === 'string' ? JSON.parse(s) : s; if (!o || o.v !== 1 || !o.nations) throw Error('Неизвестный формат сохранения'); setG(o); resetIndex(); DP.opFlush(); G.mapV++; G.tv++; return G; }
+export function restore(s) { const o = typeof s === 'string' ? JSON.parse(s) : s; if (!o || !o.nations) throw Error('Это не похоже на партию'); if (o.v !== SAVE_V) throw Error('Партия из прошлой версии: карта с тех пор изменилась'); setG(o); resetIndex(); DP.opFlush(); G.mapV++; G.tv++; return G; }
 export const dateText = () => `${MON[G.month]} ${G.year} г.`;
