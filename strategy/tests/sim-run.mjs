@@ -1,0 +1,13 @@
+// Прогон мира без графики: node tests/sim-run.mjs <сценарий> <зерно> [лет] [тег игрока]
+import fs from 'node:fs';
+import { G, W, nations, N, bus } from '../src/sim/core.js';
+import { setup, newGame, tick } from '../src/sim/game.js';
+import { nPower } from '../src/sim/realm.js';
+setup(JSON.parse(fs.readFileSync(new URL('../assets/map/world.json', import.meta.url))));
+const [scen, seed, yrs, player] = [+(process.argv[2] ?? 0), +(process.argv[3] ?? 1), +(process.argv[4] ?? 2000), process.argv[5] || null];
+newGame({ scen, seed, player, auto: { events: true, build: true, tech: true, revolt: true } });
+const cnt = {}; bus.on('log', e => cnt[e.k] = (cnt[e.k] || 0) + 1); const t0 = performance.now(), end = Math.min(2000, G.year + yrs); let mx = 0, last = 0;
+const bad = () => { for (const n of nations()) for (const k of ['gold', 'inf', 'adm', 'prestige', 'legit', 'coh', 'gross', 'rp']) if (!Number.isFinite(n[k])) throw Error(`${G.year} ${n.t} ${n.n} ${k}=${n[k]}`); for (let i = 1; i <= W.N; i++) { const p = G.prov[i]; for (const k of ['pop', 'ctl', 'aut', 'unr']) if (!Number.isFinite(p[k])) throw Error(`${G.year} prov ${i} ${k}`); if (p.o && (!N(p.o) || !N(p.o).provs.includes(i))) throw Error('владелец ' + i); } };
+while (G.year < end && !G.over) { const a = performance.now(); tick(); mx = Math.max(mx, performance.now() - a); if (G.month === 0 && G.year - last >= (+process.env.STEP || 100)) { last = G.year; bad(); const L = nations(), I = L.filter(n => !n.liege), S = [...L].sort((a, b) => b.provs.length - a.provs.length), U = Object.values(G.unions), own = L.reduce((s, n) => s + n.provs.length, 0); const pop = G.prov.reduce((s, p) => s + (p ? p.pop : 0), 0);
+  console.log(`${G.year} | держ ${L.length} (незав ${I.length}) земель ${own}/${W.N} | ${S.slice(0, 5).map(n => `${n.n}:${n.provs.length}/${Math.round(nPower(n.t))}/к${Math.round(n.coh)}/${Object.keys(n.tech).length}т`).join(' ')} | союзы ${U.map(u => `${u.n}[${u.members.length} а${Math.round(u.ia)} р${u.reforms.length}]`).join(', ')} | дог ${G.treaties.length} кр ${G.stat.crises} в ${G.stat.wars} сд ${G.stat.deals} | посл ${G.agents.length} | нас ${Math.round(pop / 1000)} м/зол ${Math.round(L.reduce((s, n) => s + n.gold / (n.gross || 1), 0) / L.length)}`); } }
+bad(); const rel = {}, cul = {}; for (let i = 1; i <= W.N; i++) { rel[G.prov[i].r] = (rel[G.prov[i].r] || 0) + 1; cul[G.prov[i].c] = (cul[G.prov[i].c] || 0) + 1; } console.log('вера', rel); console.log(JSON.stringify(cnt)); console.log('культур', Object.keys(cul).length); console.log(`${((performance.now() - t0) / 1000).toFixed(1)} c, макс такт ${mx.toFixed(1)} мс, конец ${G.year}`); if (process.env.LOG) for (const l of G.log.slice(-60)) console.log(l.y, l.x);
