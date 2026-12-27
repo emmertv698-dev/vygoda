@@ -41,7 +41,7 @@ for ln in open(HERE + '/seeds.txt', encoding='utf8'):
     i = next(k for k in range(3, len(p)) if p[k].isdigit() and len(p[k]) == 1)
     kv = {**reg, **dict(q.split('=') for q in p[i + 1:])}
     nm = ' '.join(p[2:i]).split('/'); nm = nm * 3 if len(nm) == 1 else (nm if len(nm) == 3 else [nm[0], nm[1], nm[1]])
-    pr = lambda k, d: (kv.get(k, d).split('/') * 2)[:2]
+    pr = lambda k, d: (lambda v: [v[0], v[min(1, len(v) - 1)], v[2] if len(v) > 2 else '-' if k == 'o' else v[min(1, len(v) - 1)]])(kv.get(k, d).split('/'))
     seeds.append(dict(lat=float(p[0]), lon=float(p[1]), n=nm, w=int(p[i]), reg=reg['name'], d=float(reg['d']), o=pr('o', '-'), c=pr('c', '?'), r=pr('r', 'hellenic/catholic')))
 def km(a, b): 
     x = (a['lon'] - b['lon']) * math.cos((a['lat'] + b['lat']) / 2 * RAD) * 111.2; y_ = (a['lat'] - b['lat']) * 111.2
@@ -55,7 +55,7 @@ for sr, pop, lo, la, nm in sorted(cand):
     s = dict(lat=la, lon=lo); near = min(seeds, key=lambda q: km(q, s) / q['d']); dk = km(near, s)
     x, y = map(int, ll2px(lo, la))
     if dk < 1.28 * near['d'] or arid[min(y, H - 1), min(x, W - 1)] > .9 and riv[y, x] > 6 and dk < 2.2 * near['d']: continue
-    seeds.append(dict(lat=la, lon=lo, n=[nm] * 3, w=1, reg=near['reg'], d=near['d'], o=['-', '-'], c=near['c'], r=near['r'], auto=1))
+    seeds.append(dict(lat=la, lon=lo, n=[nm] * 3, w=1, reg=near['reg'], d=near['d'], o=['-', '-', '-'], c=near['c'], r=near['r'], auto=1))
 log('seeds', nh, '+', len(seeds) - nh)
 # ---------- рост ----------
 h2, w2 = H // 2, W // 2

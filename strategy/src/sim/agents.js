@@ -14,6 +14,7 @@ export const MISSIONS = {
   stir: { n: 'Поддержать недовольных', i: 'fist', inf: 30, w: 5, prov: 1, net: 25, d: 'Волнения в чужой провинции резко растут. Нужна сеть 25.' },
   steal: { n: 'Похитить знания', i: 'open-book', inf: 25, w: 6, net: 30, d: 'Выкрасть технологию, которой у вас нет. Нужна сеть 30.' },
   expose: { n: 'Раскрыть тайны', i: 'magnifying-glass', inf: 15, w: 3, net: 15, d: 'Обнародовать тайные договоры и поссорить союзников. Нужна сеть 15.' },
+  dig: { n: 'Добыть письма', i: 'envelope', inf: 15, w: 4, net: 18, d: 'Лазутчики ищут то, что двор предпочёл бы сжечь. Письмо пригодится на аудиенции, для шантажа или на продажу. Нужна сеть 18.' },
   integrate: { n: 'Интеграция вассала', i: 'puzzle', inf: 30, w: 0, d: 'Долгая работа при дворе вассала: со временем его земли войдут в вашу державу.' },
   settle: { n: 'Освоить земли', i: 'village', inf: 15, w: 14, prov: 1, d: 'Караван поселенцев ставит острог или факторию на ничейной земле рядом с вашими границами.' },
   mediate: { n: 'Посредничество', i: 'peace-dove', inf: 20, w: 3, d: 'Склонить стороны кризиса к мирному решению.' } };
@@ -24,12 +25,14 @@ function graph() { if (nbrs) return nbrs; nbrs = Array.from({ length: W.N + W.se
   for (let i = 1; i <= W.N; i++) { for (const j of W.adj[i]) if (j > i) L(i, j, (TC[W.prov[i].t] + TC[W.prov[j].t]) / 2 || 1.2); for (const j of W.str[i]) if (j > i) L(i, j, 1.2); for (const s of W.sadj[i]) { const [x, y] = nodeXY(i), [u, v] = nodeXY(W.N + s), d = Math.hypot(x - u, y - v) * .75 + 45; nbrs[i].push(W.N + s, d); nbrs[W.N + s].push(i, d * .8); } }
   for (let s = 1; s <= W.seas.length; s++) for (const z of W.seaAdj[s]) if (z > s) L(W.N + s, W.N + z, .5); return nbrs; }
 const cache = new Map();
-export function path(a, b) {
-  const key = a * 4096 + b; if (cache.has(key)) return cache.get(key); const g = graph(), n = g.length, D = new Float64Array(n).fill(1e9), pr = new Int32Array(n), H = []; const [tx, ty] = nodeXY(b); const h = i => { const [x, y] = nodeXY(i); return Math.hypot(x - tx, y - ty) * .5; };
+export const routeFor = (a, b, pen) => pen ? astar(a, b, pen) : path(a, b);
+export function path(a, b) { const key = a * 4096 + b; if (cache.has(key)) return cache.get(key); const r = astar(a, b); if (cache.size > 5000) cache.clear(); cache.set(key, r); return r; }
+function astar(a, b, pen) {
+  const g = graph(), n = g.length, D = new Float64Array(n).fill(1e9), pr = new Int32Array(n), H = []; const [tx, ty] = nodeXY(b); const h = i => { const [x, y] = nodeXY(i); return Math.hypot(x - tx, y - ty) * .5; };
   const push = (k, v) => { let i = H.length; H.push([k, v]); while (i) { const p = i - 1 >> 1; if (H[p][0] <= k) break; H[i] = H[p]; i = p; } H[i] = [k, v]; }; const pop = () => { const r = H[0], l = H.pop(); if (H.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= l[0]) break; H[i] = H[c]; i = c; } H[i] = l; } return r; };
-  D[a] = 0; push(h(a), a); while (H.length) { const [, i] = pop(); if (i === b) break; const e = g[i]; for (let q = 0; q < e.length; q += 2) { const j = e[q], d = D[i] + e[q + 1]; if (d < D[j] - 1e-6) { D[j] = d; pr[j] = i; push(d + h(j), j); } } }
+  D[a] = 0; push(h(a), a); while (H.length) { const [, i] = pop(); if (i === b) break; const e = g[i]; for (let q = 0; q < e.length; q += 2) { const j = e[q], d = D[i] + e[q + 1] * (pen ? pen(j) : 1); if (d < D[j] - 1e-6) { D[j] = d; pr[j] = i; push(d + h(j), j); } } }
   let r = null; if (D[b] < 1e9) { r = { n: [b], len: D[b] }; let i = b; while (i !== a) { i = pr[i]; r.n.unshift(i); } r.pts = r.n.map(nodeXY); r.w = r.n.map(i => i > W.N ? 1 : 0); let L = 0; r.cum = [0]; for (let q = 1; q < r.n.length; q++) { L += D[r.n[q]] - D[r.n[q - 1]]; r.cum.push(L); } }
-  if (cache.size > 5000) cache.clear(); cache.set(key, r); return r;
+  return r;
 }
 export const speed = n => 105 * (1 + (mods(n).envoySpeed + (P(n.cap).b.includes('road') ? 15 : 0)) / 100) * (year() > 1850 ? 3 : year() > 1500 ? 1.6 : 1);   // условных пикселей в месяц
 export const travel = (n, a, b) => { const p = path(a, b); return p ? Math.max(1, Math.ceil(p.len / speed(n))) : 99; };
@@ -61,7 +64,7 @@ export function agentsTick() {
   for (const a of [...G.agents]) {
     const n = N(a.n); if (!n) { G.agents.splice(G.agents.indexOf(a), 1); continue; }
     if (a.st === 'back') { a.d += speed(n); if (a.d >= a.L) G.agents.splice(G.agents.indexOf(a), 1); continue; }
-    if (a.st === 'go') { if (a.to && !N(a.to)) { recall(a); continue; } a.d += speed(n); if (a.d >= a.L) { a.st = 'work'; a.w = 0; if (a.k === 'improve') say(a, `Посол прибыл ко двору: ${N(a.to).n}`); } else continue; }
+    if (a.st === 'go') { if (a.hold > G.t) continue; if (a.to && !N(a.to)) { recall(a); continue; } a.d += speed(n); if (a.d >= a.L) { a.st = 'work'; a.w = 0; if (a.k === 'improve') say(a, `Посол прибыл ко двору: ${N(a.to).n}`); } else continue; }
     if (a.to && !N(a.to) || a.back) { recall(a); continue; } a.w++; const o = a.to && N(a.to), M = MISSIONS[a.k], sk = n.ruler.s[1];
     switch (a.k) {
       case 'improve': { const cap = 25 + sk * 3 + mods(n).dipRep * 2; const m = R(a.to, a.n).m.improve; if ((m ? m[0] : 0) < cap) addOp(a.to, a.n, 'improve', 1.2 + sk * .12, .9, cap); if (a.w % 6 === 0) { addTrust(a.to, a.n, .8); addTrust(a.n, a.to, .3); } break; }
@@ -74,14 +77,15 @@ export function agentsTick() {
 function finish(a, n, o) {
   const sk = n.ruler.s[1];
   switch (a.k) {
-    case 'deal': deliver(a.deal); break;
+    case 'deal': if (a.deal) deliver(a.deal); break;
+    case 'dig': { R(a.n, a.to).net -= 12; if (chance(.62 + sk * .04)) bus.emit('dig', a.n, a.to); else say(a, `Тайник пуст: ${o.n}`); break; }
     case 'claim': { P(a.p).cl[a.n] = G.t; n.ae += 1; addOp(a.to, a.n, 'demand', -6, 1); say(a, `Притязание обосновано: ${pname(a.p)} (${n.n})`, isP(a.to) ? 2 : 1); break; }
     case 'bribe': { const u = o.union && G.unions[o.union]; if (u) { const b = (u.br ||= {}); (b[a.to] ||= {})[a.n] = (b[a.to][a.n] || 0) + 22 * (1 + mods(n).bribe / 100); addOp(a.to, a.n, 'bribe', 12, 1.2); say(a, `${o.n}: курфюрст принял дар и обещает подумать`); } break; }
     case 'preach': { const p = P(a.p), z = RELIGIONS[n.rel].z, q = .3 + z * .1 + mods(n).conv * .004 + (p.o === a.n ? .2 : 0) + sk * .02 - (RELIGIONS[p.r].z > 1 ? .2 : 0); if (chance(q)) { p.r = n.rel; G.mapV++; n.prestige += 1.5; say(a, `${pname(a.p)} принимает веру: ${RELIGIONS[n.rel].n}`); } else say(a, `Проповедь не нашла отклика: ${pname(a.p)}`); if (p.o !== a.n && p.o) addOp(p.o, a.n, 'heretic', -8, 1); break; }
     case 'settle': { const p = P(a.p); if (p.o) { say(a, `Поселенцев опередили: ${pname(a.p)}`); n.gold += settleCost(n, a.p) * .5; break; } setOwner(a.p, a.n, { core: true, peace: true, ctl: 40 }); if (chance(.35)) p.c = n.cul; if (chance(.3)) p.r = n.rel; p.pop = Math.max(p.pop, 6); n.prestige += 1; say(a, `Новые земли освоены: ${pname(a.p)}`, 2); break; }
     case 'stir': { const p = P(a.p); R(a.n, a.to).net -= 25; p.unr = clamp(p.unr + 6, 0, 15); p.rev = (p.rev || 0) + 25; if (chance(.35)) { addOp(a.to, a.n, 'spy', -20, 1.2); say(a, `Раскрыто: ${n.n} раздувает смуту — ${pname(a.p)}`, 2); } else say(a, `Смута разгорается: ${pname(a.p)}`); break; }
     case 'steal': { R(a.n, a.to).net -= 30; const L = Object.keys(o.tech).filter(t => !n.tech[t] && TECHS[t].req.every(q => n.tech[q])); if (L.length) { const t = best(L, x => -TECHS[x].cost); n.rp += TECHS[t].cost * .5; n.res = t; say(a, `Похищены чертежи: ${TECHS[t].n}`); } else say(a, 'Красть нечего: мы знаем не меньше'); break; }
-    case 'expose': { R(a.n, a.to).net -= 15; const s = G.treaties.filter(x => x.secret && (x.a === a.to || x.b === a.to)); for (const x of s) { x.secret = 0; const y = x.a === a.to ? x.b : x.a; for (const r of [...N(y)?.rivals || [], ...o.rivals]) { addOp(r, y, 'against', -15, 1); addOp(r, a.to, 'against', -15, 1); } } o.prestige -= 4 + s.length * 6; say(a, s.length ? `Тайны раскрыты: ${o.n} уличена в тайных договорах` : `${o.n}: тайных договоров не найдено, но слухи пущены`); break; }
+    case 'expose': { R(a.n, a.to).net -= 15; const s = G.treaties.filter(x => x.secret && (x.a === a.to || x.b === a.to)); for (const x of s) { x.secret = 0; if (x.k === 'part' && N(x.tg)) for (const q of [x.a, x.b]) addOp(x.tg, q, 'betrayed', -45, .8); const y = x.a === a.to ? x.b : x.a; for (const r of [...N(y)?.rivals || [], ...o.rivals]) { addOp(r, y, 'against', -15, 1); addOp(r, a.to, 'against', -15, 1); } } o.prestige -= 4 + s.length * 6; say(a, s.length ? `Тайны раскрыты: ${o.n} уличена в тайных договорах` : `${o.n}: тайных договоров не найдено, но слухи пущены`); break; }
     case 'mediate': bus.emit('mediate', a.cid, a.n); break;
   } opFlush();
 }
@@ -89,7 +93,7 @@ function finish(a, n, o) {
 export function deliver(d) {
   const A = N(d.a), B = N(d.b); if (!A || !B) return; const e = dealOk(d); if (isP(d.b)) { if (!e) G.inbox.push({ id: G.uid++, k: 'deal', d, t: G.t, till: G.t + 6 }); bus.emit('inbox'); return; }
   if (e) { if (isP(d.a)) log('deal', `${B.n}: переговоры сорваны (${e.toLowerCase()})`, { l: 2, n: d.b, p: B.cap }); return 'void'; }
-  const v = evalDeal(d); if (v.v >= 0) { applyDeal(d); if (isP(d.a)) log('deal', `${B.n} принимает предложение`, { l: 2, n: d.b, p: B.cap }); return 'yes'; }
+  const v = evalDeal(d); if (isP(d.a) && v.v < 0 && v.v > -110 && !G.auto.aud) { G.inbox = G.inbox.filter(q => q.k !== 'audience' || q.d.b !== d.b); G.inbox.push({ id: G.uid++, k: 'audience', d, t: G.t, till: G.t + 9 }); log('deal', `${B.n}: двор колеблется и готов выслушать посла`, { l: 2, n: d.b, p: B.cap }); bus.emit('inbox'); return 'aud'; } if (v.v >= 0) { applyDeal(d); if (isP(d.a)) log('deal', `${B.n} принимает предложение`, { l: 2, n: d.b, p: B.cap }); return 'yes'; }
   B.cd['no_' + d.a] = G.t + 18; if (isP(d.a)) { const c = counter(d); if (c) { G.inbox.push({ id: G.uid++, k: 'counter', d: c, t: G.t, till: G.t + 8 }); log('deal', `${B.n} отвечает встречным предложением`, { l: 2, n: d.b, p: B.cap }); bus.emit('inbox'); return 'counter'; } log('deal', `${B.n} отклоняет предложение: ${v.why.filter(x => x[1] < 0).slice(0, 2).map(x => x[0].toLowerCase()).join(', ')}`, { l: 2, n: d.b, p: B.cap }); }
   else if (v.v < -45) addOp(d.a, d.b, 'refused', -3, 1, 12); return 'no';
 }

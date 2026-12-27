@@ -1,5 +1,44 @@
 # широта долгота Античное/Средневековое/Современное вес [o=владелец1/владелец1000] [c=культура1/культура1000] [r=религия1/религия1000]
 @ italia c=latin/italian o=ROM/ITA d=70
+45.46 9.25 Медиолан/Милан/Милан 4 o=ROM/MIL/MIL d=48
+45.10 9.10 Тицин/Павия/Павия 2 o=ROM/ITA/MIL d=44
+45.90 9.10 Ком/Комо/Комо 1 o=ROM/COM/MIL d=46
+45.75 9.80 Бергом/Бергамо/Бергамо 1 o=ROM/MIL/MIL d=44
+45.60 10.30 Бриксия/Брешия/Брешия 2 o=ROM/VER/MIL d=46
+45.17 10.00 Кремона/Кремона/Кремона 2 o=ROM/CRM/MIL d=44
+44.90 9.60 Плаценция/Пьяченца/Пьяченца 1 o=ROM/ITA/MIL d=44
+44.70 10.20 Парма/Парма/Парма 2 o=ROM/PMA/MIL d=44
+44.55 10.90 Мутина/Модена/Модена 1 o=ROM/CAN/FER d=44
+45.12 10.80 Мантуя/Мантуя/Мантуя 1 o=ROM/CAN/MAN d=44
+44.84 11.65 Форум Алиени/Феррара/Феррара 1 o=ROM/CAN/FER d=44
+44.42 11.45 Бонония/Болонья/Болонья 3 o=ROM/RVN/BLG d=44
+44.35 12.10 Равенна/Равенна/Равенна 3 o=ROM/RVN/RVP d=44
+43.98 12.45 Аримин/Римини/Римини 1 o=ROM/PAP/RIM d=42
+43.65 12.70 Урвин/Урбино/Урбино 1 o=ROM/PAP/URB d=42
+43.50 13.35 Анкона/Анкона/Анкона 2 o=ROM/PAP/PAP d=46
+42.90 13.50 Аскул/Асколи/Асколи 1 o=ROM/SPO/PAP d=46
+42.75 12.75 Сполеций/Сполето/Сполето 2 o=ROM/SPO/PAP d=46
+43.12 12.35 Перузия/Перуджа/Перуджа 1 o=ROM/PAP/PRG d=44
+42.45 12.00 Фалерии/Витербо/Витербо 1 o=ROM/PAP/PAP d=44
+45.40 11.05 Верона/Верона/Верона 3 o=ROM/VER/VER d=46
+45.38 11.80 Патавий/Падуя/Падуя 2 o=ROM/VER/PDV d=44
+45.90 12.20 Тарвизий/Тревизо/Тревизо 1 o=ROM/VER/VEN d=44
+45.44 12.33 Венеты/Венеция/Венеция 3 o=ROM/VEN/VEN d=44
+46.05 13.20 Аквилея/Аквилея/Удине 2 o=ROM/AQL/AQL d=50
+45.55 13.90 Тергест/Истрия/Триест 1 o=ROM/AQL/AQL d=50
+46.07 11.05 Тридент/Трент/Тренто 1 o=ROM/TRN/TRN d=48
+45.05 7.65 Августа Тавринов/Турин/Турин 2 o=ROM/TUR/SAV d=48
+45.50 8.10 Эпоредия/Ивреа/Ивреа 1 o=ROM/ITA/SAV d=46
+44.90 8.45 Дертона/Монферрат/Алессандрия 1 o=ROM/MNF/MNF d=46
+44.45 7.60 Поллентия/Салуццо/Кунео 1 o=ROM/TUR/SLU d=48
+44.41 8.85 Генуя/Генуя/Генуя 3 o=ROM/GEN/GEN d=50
+44.20 9.85 Луна/Луниджана/Специя 1 o=ROM/GEN/GEN d=44
+43.77 11.25 Флоренция/Флоренция/Флоренция 3 o=ROM/TUS/FLO d=46
+43.50 10.45 Пиза/Пиза/Пиза 2 o=ROM/TUS/PIS d=44
+43.95 10.55 Лука/Лукка/Лукка 1 o=ROM/TUS/LUC d=42
+43.25 11.30 Сена Юлия/Сиена/Сиена 1 o=ROM/TUS/SIE d=44
+43.50 11.90 Арреций/Ареццо/Ареццо 1 o=ROM/TUS/FLO d=42
+42.70 11.15 Козы/Гроссето/Гроссето 1 o=ROM/TUS/SIE d=46
 41.90 12.50 Рим 6 o=ROM/PAP
 40.85 14.27 Неаполь 4 o=ROM/BNV c=greek/italian
 41.13 16.87 Барий/Бари/Бари 2 o=ROM/BYZ
@@ -8,21 +47,6 @@
 39.31 16.25 Консенция/Козенца/Козенца 1 o=ROM/BYZ
 41.46 15.55 Луцерия/Капитаната/Фоджа 1 o=ROM/BYZ
 42.35 13.40 Амитерн/Абруццо/Л’Акуила 1 o=ROM/SPO
-42.73 12.74 Сполеций/Сполето/Сполето 2 o=ROM/SPO
-43.62 13.51 Анкона/Анкона/Анкона 2 o=ROM/PAP
-43.77 11.25 Флоренция 3 o=ROM/TUS
-42.76 11.11 Козы/Гроссето/Гроссето 1 o=ROM/TUS
-43.72 10.40 Пиза 2 o=ROM/TUS
-44.49 11.34 Бонония/Болонья/Болонья 3 o=ROM/TUS
-44.42 12.20 Равенна 3 o=ROM/PAP
-44.80 10.33 Парма 2 o=ROM/TUS
-44.41 8.93 Генуя 3
-45.46 9.19 Медиолан/Милан/Милан 4
-45.07 7.69 Августа Тавринов/Турин/Турин 2 o=ROM/ITA
-45.44 10.99 Верона 3 o=ROM/VER
-45.44 12.33 Венеты/Венеция/Венеция 3 o=ROM/VEN
-45.77 13.37 Аквилея/Фриуль/Удине 2 o=ROM/VER
-46.07 11.12 Тридент/Тренто/Тренто 1 o=ROM/VER
 38.12 13.36 Панорм/Палермо/Палермо 3 o=ROM/SIC c=greek/sicilian r=hellenic/sunni
 37.07 15.28 Сиракузы 3 o=ROM/SIC c=greek/sicilian r=hellenic/sunni
 37.31 13.58 Агригент/Агридженто/Агридженто 2 o=ROM/SIC c=greek/sicilian r=hellenic/sunni
@@ -58,13 +82,21 @@
 43.30 5.37 Массилия/Марсель/Марсель 3 o=ROM/ARL c=greek/occitan
 43.95 4.81 Арелат/Арль/Авиньон 2 o=ROM/ARL c=latin/occitan
 43.70 7.26 Никея/Ницца/Ницца 1 o=ROM/ARL c=greek/occitan
-45.19 5.72 Вьенна/Дофине/Гренобль 2 o=ROM/ARL c=gallic/occitan
 45.76 4.84 Лугдун/Лион/Лион 4 o=ROM/ARL c=latin/french
 47.32 5.04 Дивион/Дижон/Дижон 2 o=ROM/BRG
-47.24 6.02 Везонтион/Безансон/Безансон 1 o=ROM/ARL
-46.95 7.45 Гельветы/Берн/Берн 1 o=ROM/ARL c=gallic/swabian
-46.20 6.14 Генава/Женева/Женева 2 o=ROM/ARL c=gallic/french
-48.69 6.18 Диводур/Мец/Нанси 2 o=ROM/ULO c=belgic/franconian
+49.12 6.20 Диводур/Мец/Мец 2 o=ROM/MTZ/MTZ c=belgic/franconian d=48
+48.65 6.35 Левки/Лотарингия/Нанси 1 o=ROM/ULO/LOR c=belgic/french d=48
+48.77 5.10 Катуриги/Бар/Бар-ле-Дюк 1 o=ROM/ULO/BRR c=belgic/french d=46
+49.20 5.40 Веродун/Верден/Верден 1 o=ROM/VDN/VDN c=belgic/french d=46
+48.40 5.75 Туллум/Туль/Туль 1 o=ROM/TUL/TUL c=belgic/french d=46
+48.10 6.45 Вогез/Эпиналь/Эпиналь 1 o=ROM/ULO/LOR c=gallic/french d=46
+47.24 6.00 Везонтион/Безансон/Безансон 1 o=ROM/BSN/BRG c=gallic/french d=52
+47.55 6.85 Эпомандуодур/Монбельяр/Бельфор 1 o=ROM/BSN/MBL c=gallic/french d=44
+46.60 6.65 Лузонна/Лозанна/Лозанна 1 o=ROM/ARL/SAV c=gallic/french d=46
+46.15 6.15 Генава/Женева/Женева 2 o=ROM/ARL/GNV c=gallic/french d=44
+45.55 6.10 Аллоброги/Савойя/Шамбери 1 o=ROM/SAV/SAV c=gallic/occitan d=52
+45.10 5.70 Куларон/Дофине/Гренобль 1 o=ROM/VIE/FRA c=gallic/occitan d=60
+45.73 7.35 Августа Претория/Аоста/Аоста 1 o=ROM/ARL/SAV c=gallic/occitan d=46
 @ hispania c=iberian/castilian o=ROM/COR d=95
 38.92 -6.34 Эмерита/Бадахос/Мерида 3 c=lusitanian/andalusi r=hellenic/sunni
 38.72 -9.14 Олисипо/Лиссабон/Лиссабон 3 c=lusitanian/andalusi r=celtic/sunni
@@ -125,64 +157,173 @@
 53.55 -7.60 Тара/Миде/Атлон 1 o=CON/MTH
 52.30 -9.00 Муман/Манстер/Корк 1 o=MUN/MNS
 52.30 -8.10 Кашел/Томонд/Лимерик 1 o=MUN/MNS
-@ germania c=rhenish/franconian o=HER/FRC d=75
-50.94 6.96 Ара Убиев/Кёльн/Кёльн 3 o=ROM/KOL
-50.00 8.27 Могонтиак/Майнц/Майнц 3 o=ROM/MAI
-49.75 6.64 Августа Треверов/Трир/Трир 3 o=ROM/TRE c=belgic/franconian
-50.78 6.08 Атуатуки/Ахен/Ахен 2 o=ROM/LLO c=belgic/dutch
-50.85 4.35 Тунгры/Брабант/Брюссель 2 o=ROM/LLO c=belgic/dutch
-52.09 5.12 Батавия/Утрехт/Утрехт 2 o=ROM/LLO c=rhenish/dutch
-52.37 4.90 Каннинефаты/Голландия/Амстердам 1 o=FRI/FRS c=ingvaeonic/dutch
-53.20 5.80 Фризия/Фризия/Леуварден 1 o=FRI/FRS c=ingvaeonic/frisian
-53.20 7.40 Хавкия/Восточная Фризия/Эмден 1 o=CHU/FRS c=ingvaeonic/frisian
-48.58 7.75 Аргенторат/Страсбург/Страсбург 2 o=ROM/SWA c=rhenish/swabian
-47.80 7.60 Рауриция/Базель/Базель 2 o=ROM/SWA c=gallic/swabian
-47.37 8.54 Турик/Цюрих/Цюрих 1 o=ROM/SWA c=gallic/swabian
-48.78 9.18 Агри Декуматы/Швабия/Штутгарт 1 o=HMD/SWA c=suebian/swabian
-48.40 10.00 Винделики/Ульм/Ульм 1 o=ROM/SWA c=gallic/swabian
-49.45 11.08 Гермундурия/Нюрнберг/Нюрнберг 1 o=HMD/FRC c=suebian/franconian
-50.11 8.68 Маттиаки/Франкфурт/Франкфурт 1 o=CHT/FRC
-49.79 9.93 Вирцебург/Вюрцбург/Вюрцбург 1 o=CHT/FRC
-51.31 9.48 Хаттия/Гессен/Кассель 1 o=CHT/FRC
-51.50 7.47 Сугамбрия/Вестфалия/Дортмунд 1 o=SUG/SAC c=rhenish/saxon
-51.96 7.63 Бруктерия/Мюнстер/Мюнстер 1 o=SUG/SAC c=rhenish/saxon
-52.37 9.73 Херусция/Остфалия/Ганновер 1 o=HER/SAC c=rhenish/saxon
-52.26 10.52 Фосы/Брауншвейг/Брауншвейг 1 o=HER/SAC c=rhenish/saxon
-51.80 10.90 Гарц/Гослар/Гёттинген 1 o=HER/SAC c=rhenish/saxon
-53.08 8.80 Малая Хавкия/Бремен/Бремен 1 o=CHU/HAM c=ingvaeonic/saxon
-53.55 10.00 Лангобардия/Гамбург/Гамбург 1 o=LAN/HAM c=suebian/saxon
-52.90 11.20 Бардовик/Люнебург/Люнебург 1 o=LAN/SAC c=suebian/saxon
-54.32 9.80 Саксония/Гольштейн/Киль 1 o=SAX/SAC c=ingvaeonic/saxon r=germanic/catholic
-54.78 9.40 Англия/Шлезвиг/Фленсбург 1 o=ANG/DEN c=ingvaeonic/danish r=germanic/catholic
-50.98 11.03 Тюрингия/Тюрингия/Эрфурт 1 o=HMD/THU c=suebian/saxon
-52.13 11.63 Семнония/Магдебург/Магдебург 1 o=SEM/MGD c=suebian/saxon
-52.52 13.40 Земля семнонов/Бранденбург/Берлин 1 o=SEM/VEL c=suebian/polabian r=germanic/slavic
-51.05 13.74 Мисния/Мейсен/Дрезден 1 o=SEM/MEI c=suebian/saxon
-51.34 12.37 Вариния/Лейпциг/Лейпциг 1 o=SEM/MEI c=suebian/saxon
-51.70 14.40 Лусация/Лужица/Котбус 1 o=SEM/MEI c=suebian/polabian r=germanic/catholic
-53.63 11.40 Реудигния/Мекленбург/Шверин 1 o=RUG/OBO c=eastgermanic/polabian r=germanic/slavic
-54.10 13.00 Ругия/Рюген/Росток 1 o=RUG/VEL c=eastgermanic/polabian r=germanic/slavic
-48.14 11.58 Винделиция/Мюнхен/Мюнхен 1 o=ROM/BAV c=gallic/bavarian
-49.02 12.10 Регин/Регенсбург/Регенсбург 1 o=ROM/BAV c=gallic/bavarian
-48.37 10.90 Августа Винделиков/Аугсбург/Аугсбург 2 o=ROM/SWA c=gallic/swabian
-47.27 11.39 Реция/Тироль/Инсбрук 1 o=ROM/BAV c=gallic/bavarian
-47.80 13.04 Ював/Зальцбург/Зальцбург 1 o=ROM/SLZ c=gallic/bavarian
-48.31 14.29 Норик/Линц/Линц 1 o=ROM/BAV c=gallic/bavarian
-48.21 16.37 Виндобона/Вена/Вена 2 o=ROM/AUS c=gallic/bavarian
-47.07 15.44 Верхний Норик/Штирия/Грац 1 o=ROM/CRT c=gallic/bavarian
-46.62 14.31 Вирун/Каринтия/Клагенфурт 1 o=ROM/CRT c=gallic/slovene
-46.05 14.51 Эмона/Крайна/Любляна 1 o=ROM/CRT c=illyrian/slovene
-@ bohemia c=suebian/czech o=MRB/BOH d=80
-50.08 14.43 Маробудум/Прага/Прага 2
-49.75 13.38 Бойгем/Пльзень/Пльзень 1
-50.21 15.83 Корконты/Градец/Градец-Кралове 1
-49.20 16.61 Квадия/Брно/Брно 1 o=QUA/BOH
-49.60 17.25 Земля квадов/Оломоуц/Оломоуц 1 o=QUA/BOH
-48.15 17.11 Девин/Прессбург/Братислава 1 o=QUA/HUN c=suebian/slovak
-48.70 19.20 Котины/Нитра/Банска-Бистрица 1 o=QUA/HUN c=suebian/slovak
-48.95 21.20 Горные даки/Спиш/Кошице 1 o=DAC/HUN c=dacian/slovak
+@ germania c=rhenish/franconian o=HER/FRC d=46
+50.94 6.96 Ара Убиев/Кёльн/Кёльн 3 o=ROM/KOL/KOL
+50.00 8.27 Могонтиак/Майнц/Майнц 3 o=ROM/MAI/MAI
+49.97 9.15 Мосбах/Ашаффенбург/Ашаффенбург 1 o=CHT/MAI/MAI
+49.75 6.64 Августа Треверов/Трир/Трир 3 o=ROM/TRE/TRE c=belgic/franconian
+50.36 7.50 Конфлуэнтес/Кобленц/Кобленц 1 o=ROM/TRE/TRE
+50.78 6.08 Аквы Гранни/Ахен/Ахен 2 o=ROM/LLO/AAC c=belgic/franconian
+51.19 6.38 Юлиак/Юлих/Мёнхенгладбах 1 o=ROM/JUL/JUL
+51.05 7.55 Тенктеры/Берг/Вупперталь 1 o=SUG/EZZ/BER
+51.79 6.10 Ветера/Клеве/Клеве 1 o=ROM/KLE/KLE
+51.47 6.95 Сугамбрия/Эссен/Эссен 1 o=SUG/ESS/ESS
+51.45 7.80 Марсы/Марк/Дортмунд 1 o=SUG/WER/MRK c=rhenish/saxon
+51.30 8.30 Сауэрланд/Арнсберг/Арнсберг 1 o=SUG/WER/ARN c=rhenish/saxon
+51.96 7.63 Бруктерия/Мюнстер/Мюнстер 1 o=SUG/MUN/MUN c=rhenish/saxon
+52.32 7.95 Ампсивария/Оснабрюк/Оснабрюк 1 o=SUG/OSN/OSN c=rhenish/saxon
+51.72 8.75 Тевтобург/Падерборн/Падерборн 1 o=HER/PAD/PAD c=rhenish/saxon
+51.18 8.90 Адрана/Вальдек/Корбах 1 o=CHT/PAD/WLD c=rhenish/franconian
+52.29 8.92 Идистависо/Минден/Минден 1 o=HER/MIN/MIN c=rhenish/saxon
+51.80 9.40 Визургис/Корвей/Хёкстер 1 o=HER/COV/COV c=rhenish/saxon
+51.31 9.55 Маттий/Гессен/Кассель 1 o=CHT/HES/HES
+50.78 8.70 Хаттия/Марбург/Марбург 1 o=CHT/HES/HES
+50.90 9.70 Бухония/Херсфельд/Херсфельд 1 o=CHT/HRS/HRS
+50.48 9.60 Рён/Фульда/Фульда 1 o=CHT/FUL/FUL
+50.42 8.10 Узипеты/Нассау/Лимбург 1 o=CHT/HES/NAS
+50.13 8.72 Маттиаки/Франкфурт/Франкфурт 1 o=CHT/SAC/FRK
+49.63 8.36 Борбетомаг/Вормс/Вормс 2 o=ROM/FRC/WRM
+49.25 8.35 Новиомаг Неметов/Шпейер/Шпейер 1 o=ROM/SPE/SPE
+49.45 8.85 Лоподун/Пфальц/Гейдельберг 1 o=ROM/LRS/PFZ
+49.44 7.70 Вангионы/Лаутерн/Кайзерслаутерн 1 o=ROM/FRC/PFZ
+49.85 7.70 Крукиниак/Шпонхайм/Бад-Кройцнах 1 o=ROM/FRC/SPN
+49.24 7.00 Сараваз/Саарбрюккен/Саарбрюккен 1 o=ROM/MTZ/SBR c=belgic/franconian
+49.61 6.10 Арлаун/Люксембург/Люксембург 1 o=ROM/LUX/LUX c=belgic/franconian
+50.10 5.75 Арденна/Бастонь/Бастонь 1 o=ROM/LUX/LUX c=belgic/french
+50.63 5.57 Эбуроны/Льеж/Льеж 1 o=ROM/LUI/LUI c=belgic/french
+50.40 4.80 Адуатуки/Намюр/Намюр 1 o=ROM/NAM/NAM c=belgic/french
+50.45 3.95 Багак/Эно/Монс 1 o=ROM/HAI/HOL c=belgic/french
+50.17 3.23 Камарак/Камбре/Камбре 1 o=ROM/CBR/CBR c=belgic/french
+50.85 4.35 Тунгры/Брабант/Брюссель 2 o=ROM/BRB/BRB c=belgic/dutch
+51.25 4.45 Менапии/Антверпен/Антверпен 1 o=ROM/LLO/BRB c=belgic/dutch
+50.97 5.35 Таксандрия/Лон/Хасселт 1 o=ROM/LLO/LUI c=belgic/dutch
+51.60 5.35 Маттий Батавский/Хертогенбос/Эйндховен 1 o=ROM/LLO/BRB c=rhenish/dutch
+52.05 5.95 Новиомаг Батавский/Гелдерн/Арнем 1 o=ROM/GEL/GEL c=rhenish/dutch
+52.48 6.40 Тубанты/Оверэйссел/Зволле 1 o=FRI/UTR/UTR c=rhenish/dutch
+52.09 5.12 Траект/Утрехт/Утрехт 2 o=ROM/UTR/UTR c=rhenish/dutch
+52.30 4.70 Каннинефаты/Голландия/Амстердам 1 o=FRI/HOL/HOL c=ingvaeonic/dutch
+51.60 3.90 Фризиавоны/Зеланд/Мидделбург 1 o=ROM/HOL/HOL c=ingvaeonic/dutch
+53.15 5.75 Фризия/Фризия/Леуварден 1 o=FRI/FRS/FRS c=ingvaeonic/frisian
+53.10 6.60 Хуге/Гронинген/Гронинген 1 o=FRI/FRS/FRS c=ingvaeonic/frisian
+53.45 7.40 Хавкия/Восточная Фризия/Эмден 1 o=CHU/FRS/OFR c=ingvaeonic/frisian
+53.10 8.10 Амбрии/Ольденбург/Ольденбург 1 o=CHU/BIL/OLD c=ingvaeonic/saxon
+53.08 8.80 Малая Хавкия/Бремен/Бремен 1 o=CHU/HAM/BRE c=ingvaeonic/saxon
+53.55 9.20 Альбис/Штаде/Штаде 1 o=CHU/STA/BRE c=ingvaeonic/saxon
+53.55 10.00 Лангобардия/Гамбург/Гамбург 1 o=LAN/HAM/HMB c=suebian/saxon
+52.62 9.05 Ангривария/Хойя/Нинбург 1 o=CHU/MIN/HOY c=rhenish/saxon
+52.95 9.55 Дулгубнии/Ферден/Зольтау 1 o=LAN/VRD/VRD c=rhenish/saxon
+53.12 10.45 Бардовик/Люнебург/Люнебург 1 o=LAN/BIL/LUN c=suebian/saxon
+52.45 9.75 Херусция/Каленберг/Ганновер 1 o=HER/BIL/LUN c=rhenish/saxon
+52.10 10.00 Кастра Херуска/Хильдесхайм/Хильдесхайм 1 o=HER/HIL/HIL c=rhenish/saxon
+52.32 10.65 Фосы/Брауншвейг/Брауншвейг 1 o=HER/SAC/BRW c=rhenish/saxon
+51.88 10.45 Гарц/Гослар/Гослар 1 o=HER/SAC/GOS c=rhenish/saxon
+51.52 9.95 Хаттварии/Гёттинген/Гёттинген 1 o=HER/NOM/GOT c=rhenish/saxon
+51.48 10.70 Нижние херуски/Нордхаузен/Нордхаузен 1 o=HER/SAC/HON c=suebian/saxon
+51.95 11.10 Семиоды/Хальберштадт/Хальберштадт 1 o=HER/HLB/HLB c=suebian/saxon
+51.60 11.40 Сала/Кведлинбург/Ашерслебен 1 o=HER/QUE/QUE c=suebian/saxon
+51.85 12.10 Варины/Анхальт/Дессау 1 o=SEM/ASC/ANH c=suebian/saxon
+52.18 11.65 Семнония/Магдебург/Магдебург 1 o=SEM/MGD/MGD c=suebian/saxon
+52.68 11.60 Лангобарды Эльбы/Альтмарк/Стендаль 1 o=LAN/NMK/BRA c=suebian/saxon
+52.45 12.55 Гавел/Гавелланд/Бранденбург 1 o=SEM/HEV/BRA c=suebian/polabian/saxon r=germanic/slavic/catholic
+52.48 13.45 Земля семнонов/Барним/Берлин 1 o=SEM/HEV/BRA c=suebian/polabian/saxon r=germanic/slavic/catholic
+53.08 12.45 Реудигния/Пригниц/Нойруппин 1 o=SEM/VEL/BRA c=suebian/polabian/saxon r=germanic/slavic/catholic
+53.12 13.85 Уккер/Уккермарк/Шведт 1 o=SEM/VEL/BRA c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+52.33 14.50 Буруны/Лебус/Франкфурт-на-Одере 1 o=SEM/POL/BRA c=eastgermanic/polish/saxon
+52.78 15.25 Варта/Ноймарк/Гожув 1 o=LUG/POL/BRA c=eastgermanic/polish/saxon
+51.90 12.85 Старая Семнония/Виттенберг/Виттенберг 1 o=SEM/LUS/SAX c=suebian/saxon
+51.75 14.10 Лусация/Нижняя Лужица/Котбус 1 o=SEM/LUS/MEI c=suebian/polabian r=germanic/catholic
+51.18 14.55 Мильска/Верхняя Лужица/Бауцен 1 o=SEM/MEI/BOH c=suebian/polabian r=germanic/catholic
+51.08 13.65 Мисния/Мейсен/Дрезден 1 o=SEM/MEI/MEI c=suebian/saxon
+51.38 12.45 Вариния/Мерзебург/Лейпциг 1 o=SEM/MEI/MEI c=suebian/saxon
+51.02 11.90 Заале/Наумбург/Йена 1 o=HMD/ZEI/NAU c=suebian/saxon
+50.80 12.85 Рудные горы/Плейсенланд/Хемниц 1 o=SEM/MEI/MEI c=suebian/saxon
+50.48 12.05 Наристы/Фогтланд/Плауэн 1 o=HMD/ZEI/REU c=suebian/franconian
+50.98 11.15 Тюрингия/Эрфурт/Эрфурт 1 o=HMD/THU/ERF c=suebian/saxon
+51.02 10.35 Тойриохаймы/Вартбург/Эйзенах 1 o=HMD/THU/MEI c=suebian/saxon
+50.60 11.25 Тюрингский лес/Шварцбург/Рудольштадт 1 o=HMD/THU/SCB c=suebian/saxon
+50.56 10.40 Верхний Майн/Хеннеберг/Мейнинген 1 o=HMD/SCW/HEN c=suebian/franconian
+49.79 9.85 Сегодун/Вюрцбург/Вюрцбург 1 o=CHT/WUR/WUR
+50.08 10.35 Менозгада/Швайнфурт/Швайнфурт 1 o=HMD/SCW/WUR c=suebian/franconian
+49.90 10.95 Гермундурия/Бамберг/Бамберг 1 o=HMD/SCW/BAM c=suebian/franconian
+50.00 11.65 Сосновый лес/Байройт/Байройт 1 o=HMD/SCW/BNR c=suebian/franconian
+49.45 11.10 Южные гермундуры/Нюрнберг/Нюрнберг 1 o=HMD/SCW/NUR c=suebian/franconian
+49.30 10.50 Альтмюль/Ансбах/Ансбах 1 o=HMD/WUR/BNR c=suebian/franconian
+49.22 9.60 Аламы/Гогенлоэ/Хайльбронн 1 o=HMD/FRC/HOE c=suebian/franconian
+48.90 11.25 Биричиана/Айхштетт/Ингольштадт 1 o=ROM/EIC/EIC c=gallic/bavarian
+49.50 11.90 Наристия/Верхний Пфальц/Амберг 1 o=HMD/SCW/PFZ c=suebian/bavarian
+48.78 9.18 Агри Декуматы/Вюртемберг/Штутгарт 1 o=HMD/SWA/WUE c=suebian/swabian
+48.85 8.40 Аврелия/Баден/Карлсруэ 1 o=ROM/SWA/BDN c=suebian/swabian
+48.58 7.70 Аргенторат/Страсбург/Страсбург 2 o=ROM/SBG/SBG c=rhenish/swabian
+48.10 7.30 Аргентовария/Верхний Эльзас/Кольмар 1 o=ROM/ELS/AUS c=rhenish/swabian
+48.00 8.00 Тарод/Брейсгау/Фрайбург 1 o=ROM/ZAR/FBG c=gallic/swabian
+47.50 7.65 Рауриция/Базель/Базель 2 o=ROM/BSL/BSL c=gallic/swabian
+48.00 8.60 Бригобанны/Фюрстенберг/Филлинген 1 o=ROM/SWA/FST c=gallic/swabian
+48.35 9.00 Сумелоценна/Цоллерн/Тюбинген 1 o=HMD/SWA/ZOL c=suebian/swabian
+48.42 9.95 Гвинтия/Ульм/Ульм 1 o=ROM/SWA/ULM c=gallic/swabian
+48.90 10.15 Опия/Эльванген/Ален 1 o=ROM/ELW/ELW c=suebian/swabian
+47.95 9.70 Бриганты/Равенсбург/Равенсбург 1 o=ROM/WLF/ULM c=gallic/swabian
+47.75 10.35 Камбодун/Кемптен/Кемптен 1 o=ROM/WLF/KEM c=gallic/swabian
+47.62 9.05 Констанция/Констанц/Констанц 1 o=ROM/KST/KST c=gallic/swabian
+47.30 9.40 Арбор Феликс/Санкт-Галлен/Санкт-Галлен 1 o=ROM/SGL/SGL c=gallic/swabian
+47.35 8.65 Турик/Цюрих/Цюрих 1 o=ROM/SWA/SUI c=gallic/swabian
+46.95 8.35 Гельветия/Швиц/Люцерн 1 o=ROM/SWA/SUI c=gallic/swabian
+47.40 8.10 Виндонисса/Аргау/Арау 1 o=ROM/HAB/AUS c=gallic/swabian
+46.95 7.45 Гельветы/Берн/Берн 1 o=ROM/ARL/SUI c=gallic/swabian
+46.75 9.60 Курия/Кур/Кур 1 o=ROM/CUR/CUR c=gallic/swabian
+46.23 7.50 Седун/Вале/Сьон 1 o=ROM/ARL/VLS c=gallic/occitan
+48.35 10.85 Августа Винделиков/Аугсбург/Аугсбург 2 o=ROM/AUG/AUG c=gallic/swabian
+48.10 11.50 Винделиция/Мюнхен/Мюнхен 1 o=ROM/BAV/OBY c=gallic/bavarian
+48.47 11.80 Изара/Фрайзинг/Фрайзинг 1 o=ROM/FRE/FRE c=gallic/bavarian
+47.68 11.15 Абодиак/Андекс/Гармиш 1 o=ROM/BAV/OBY c=gallic/bavarian
+48.55 12.35 Йовизура/Ландсхут/Ландсхут 1 o=ROM/BAV/NBY c=gallic/bavarian
+49.10 12.15 Регин/Регенсбург/Регенсбург 1 o=ROM/BAV/REG c=gallic/bavarian
+48.90 12.90 Сорвиодур/Штраубинг/Штраубинг 1 o=ROM/BAV/STB c=gallic/bavarian
+48.58 13.45 Батава/Пассау/Пассау 1 o=ROM/PAS/PAS c=gallic/bavarian
+47.95 12.95 Ював/Зальцбург/Зальцбург 1 o=ROM/SLZ/SLZ c=gallic/bavarian
+47.30 13.20 Амбисонты/Понгау/Санкт-Иоганн 1 o=ROM/SLZ/SLZ c=gallic/bavarian
+47.95 12.20 Понт Энский/Эберсберг/Розенхайм 1 o=ROM/EBR/OBY c=gallic/bavarian
+47.22 11.30 Велдидена/Тироль/Инсбрук 1 o=ROM/BRX/TIR c=gallic/bavarian
+46.72 11.70 Субсавион/Бриксен/Брессаноне 1 o=ROM/BRX/BRX c=gallic/bavarian
+48.20 14.10 Лентия/Линц/Линц 1 o=ROM/BAV/AUS c=gallic/bavarian
+48.15 15.40 Цетий/Мельк/Санкт-Пёльтен 1 o=ROM/AUS/AUS c=gallic/bavarian
+48.68 15.55 Луна/Кремс/Кремс 1 o=MRB/AUS/AUS c=suebian/bavarian
+48.21 16.37 Виндобона/Вена/Вена 2 o=ROM/AUS/AUS c=gallic/bavarian
+46.95 15.50 Флавия Сольва/Штирия/Грац 1 o=ROM/STY/AUS c=gallic/bavarian
+47.45 14.60 Верхний Норик/Леобен/Леобен 1 o=ROM/STY/AUS c=gallic/bavarian
+46.68 14.30 Вирун/Каринтия/Клагенфурт 1 o=ROM/CRT/AUS c=gallic/slovene
+46.80 13.05 Агунт/Лиенц/Лиенц 1 o=ROM/CRT/GOR c=gallic/bavarian
+46.05 14.51 Эмона/Крайна/Любляна 1 o=ROM/KRA/AUS c=illyrian/slovene
+46.25 15.30 Целея/Цилли/Целе 1 o=ROM/KRA/CIL c=gallic/slovene
+54.20 9.70 Саксония/Гольштейн/Киль 1 o=SAX/BIL/HLS c=ingvaeonic/saxon r=germanic/catholic
+53.98 10.75 Вагрия/Любек/Любек 1 o=SAX/OBO/LUE c=ingvaeonic/polabian/saxon r=germanic/slavic/catholic
+53.52 10.75 Полабия/Лауэнбург/Лауэнбург 1 o=LAN/OBO/LAU c=suebian/polabian/saxon r=germanic/slavic/catholic
+54.78 9.40 Англия/Шлезвиг/Фленсбург 1 o=ANG/DEN/SLW c=ingvaeonic/danish r=germanic/catholic
+53.63 11.50 Свардоны/Мекленбург/Шверин 1 o=RUG/OBO/MEC c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+54.02 12.15 Фарадины/Росток/Росток 1 o=RUG/OBO/MEC c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+53.50 13.15 Сидины/Старгард/Нойбранденбург 1 o=RUG/VEL/MST c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+54.38 13.20 Ругия/Рюген/Штральзунд 1 o=RUG/RUY/POW c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+53.93 13.55 Гелизии/Вольгаст/Грайфсвальд 1 o=RUG/VEL/POW c=eastgermanic/polabian/saxon r=germanic/slavic/catholic
+@ bohemia c=suebian/czech o=MRB/BOH/BOH d=58
+50.05 14.45 Маробудум/Прага/Прага 2
+49.70 13.35 Бойгем/Пльзень/Пльзень 1
+50.45 13.60 Судины/Жатец/Усти 1
+50.10 12.45 Фихтель/Эгер/Хеб 1 o=HMD/SCW/BOH c=suebian/franconian
+50.35 15.60 Корконты/Градец/Градец-Кралове 1
+48.98 14.45 Южный Бойгем/Будеёвице/Чешские Будеёвице 1
+49.45 15.60 Высочина/Йиглава/Йиглава 1 o=QUA/BOH/BOH
+49.10 16.60 Квадия/Брно/Брно 1 o=QUA/BOH/BOH
+49.55 17.30 Земля квадов/Оломоуц/Оломоуц 1 o=QUA/BOH/BOH
+49.98 17.80 Моравские ворота/Опава/Опава 1 o=QUA/BOH/OPA
+48.15 17.11 Девин/Прессбург/Братислава 1 o=QUA/HUN/HUN c=suebian/slovak d=75
+48.70 19.20 Котины/Нитра/Банска-Бистрица 1 o=QUA/HUN/HUN c=suebian/slovak d=80
+48.95 21.20 Горные даки/Спиш/Кошице 1 o=DAC/HUN/HUN c=dacian/slovak d=80
+51.11 17.05 Силинги/Бреслау/Вроцлав 1 o=VAN/POL/BOH c=eastgermanic/polish
+50.80 16.50 Силинская гора/Швейдниц/Свидница 1 o=VAN/POL/SWI c=eastgermanic/polish
+51.22 16.10 Дидуны/Легница/Легница 1 o=VAN/POL/LEG c=eastgermanic/polish
+51.70 16.00 Гельвеконы/Глогув/Глогув 1 o=VAN/POL/GLO c=eastgermanic/polish
+50.70 18.05 Наганарвалы/Ополе/Ополе 1 o=VAN/POL/OPP c=eastgermanic/polish
+49.95 18.80 Манимы/Тешин/Бельско-Бяла 1 o=VAN/POL/TES c=eastgermanic/polish
 @ polonia c=eastgermanic/polish o=LUG/POL d=95
-51.11 17.03 Силингия/Силезия/Вроцлав 1 o=VAN/POL
 50.06 19.94 Лугия/Краков/Краков 1
 52.41 16.93 Бургундия/Познань/Познань 1 o=BGN/POL
 53.43 14.55 Скиры/Поморье/Щецин 1 o=RUG/POM c=eastgermanic/pomeranian r=germanic/slavic

@@ -33,7 +33,8 @@ export function provIncome(i, n = N(P(i).o)) {
   const eff = p.ctl / 100 * (1 - p.aut / 100), q = Math.pow(p.pop, .8);
   return { tax: q * .013 * (1 + (m.tax + bt) / 100) * eff, prod: q * .0062 * goodVal(i) * (1 + (m.prod + bp) / 100) * (.35 + .65 * eff), trade: q * .0045 * (W.prov[i].co ? 1.35 : 1) * (1 + (m.trade + btr) / 100) * (.4 + .6 * eff) };
 }
-export const load = n => { let s = 0; for (const i of n.provs) { const p = P(i); s += .72 + Math.min(1.4, p.pop / 700 / Math.max(1, Math.pow(G.infl, .35))) + (p.c === n.cul ? 0 : .22); } return s; };
+const LW = new Proxy([], { get: (t, i) => t[i] ??= clamp(.3 + W.prov[i].a / 42000, .34, .8) });   // мелкое имперское графство управляется легче, чем степь
+export const load = n => { let s = 0; for (const i of n.provs) { const p = P(i); s += LW[i] + Math.min(1.4, p.pop / 700 / Math.max(1, Math.pow(G.infl, .35))) + (p.c === n.cul ? 0 : .22); } return s; };
 export const power = n => {   // отвлечённая мощь державы: входной параметр для будущего боевого модуля
   const m = mods(n); let s = 0; for (const i of n.provs) { const p = P(i); s += p.pop * (.35 + .65 * p.ctl / 100) * (p.c === n.cul ? 1 : .8); }
   return Math.pow(Math.max(1, s), .7) * (1 + m.power / 100) * (.55 + .45 * n.mil) * (.55 + n.coh / 220) * (1 + n.stab * .03) * (n.boostPow || 1);
@@ -54,7 +55,7 @@ export function develop(i) { const p = P(i), n = N(p.o), c = devCost(n, i); if (
 export function setOwner(i, t, o = {}) {
   const p = P(i), old = p.o; if (old === t) return;
   if (old && N(old)) { const n = N(old); n.provs.splice(n.provs.indexOf(i), 1); dirty(n); if (!o.quiet) n.lost = G.t; }
-  p.o = t || null; p.bq = null; p.unr = o.peace ? 1 : 3; p.rev = 0; p.sep = o.core || (t && p.cores.includes(t)) ? 0 : 1; p.ctl = o.ctl ?? (o.peace ? 55 : 35); p.aut = o.aut ?? 30;
+  p.o = t || null; p.bq = null; p.occ = null; p.sg = null; p.unr = o.peace ? 1 : 3; p.rev = 0; p.sep = o.core || (t && p.cores.includes(t)) ? 0 : 1; p.ctl = o.ctl ?? (o.peace ? 55 : 35); p.aut = o.aut ?? 30;
   if (t && N(t)) { const n = N(t); n.provs.push(i); dirty(n); if (o.core && !p.cores.includes(t)) p.cores.push(t); delete p.cl[t]; }
   G.mapV++; if (old && N(old)) { const n = N(old); if (!n.provs.length) kill(old, t); else if (n.cap === i) { n.cap = best(n.provs, q => P(q).pop * (P(q).c === n.cul ? 2 : 1)); n.coh = clamp(n.coh - 12, 0, 100); if (isP(old)) log('cap', `Столица перенесена: ${pname(n.cap)}`, { l: 2, p: n.cap, n: old }); } }
 }
@@ -74,7 +75,7 @@ export function rulerName(n, f) {
   const C = CULTURES[n.cul], L = NAMES[C.nm]; f = f ?? chance(.08); const nm = pick(f ? L.f : L.m); n.nm[nm] = (n.nm[nm] || 0) + 1; const k = n.nm[nm]; return { n: nm + (k > 1 ? ' ' + roman(k) : ''), f: f ? 1 : 0 };
 }
 export function newRuler(n, o = {}) {
-  const r = rulerName(n, o.n ? (/^(Динамия|Пифодорида|Кандака|Медб|Дидда)/.test(o.n) ? 1 : 0) : o.f), T = Object.keys(TRAITS), tr = [pick(T)]; if (chance(.45)) { const u = pick(T); if (!tr.includes(u)) tr.push(u); }
+  const r = rulerName(n, o.n ? (o.f || /^(Динамия|Пифодорида|Кандака|Медб|Дидда)/.test(o.n) ? 1 : 0) : o.f), T = Object.keys(TRAITS), tr = [pick(T)]; if (chance(.45)) { const u = pick(T); if (!tr.includes(u)) tr.push(u); }
   const s = () => clamp(Math.round(rnd() * 3 + rnd() * 3 + (o.b || 0)), 0, 6);
   return { n: o.n || r.n, f: r.f, a: o.a ?? ri(18, 42), s: [s(), s(), s()], tr, since: G.t };
 }
@@ -112,12 +113,13 @@ export function fragment(n, sev = .65) {
   if (born.length) log('fall', `${name0} распадается: ${born.slice(0, 5).map(b => b.n).join(', ')}${born.length > 5 ? ' и другие' : ''}`, { l: isP(n.t) ? 2 : 1, p: n.cap, n: n.t }); return born;
 }
 
+const fieldShare = n => { let s = 0; for (const a of G.armies || []) if (a.n === n.t) s += a.s; return s ? Math.min(1, s / Math.max(1, nPower(n.t))) : 0; };
 // ---------- месячный ход державы ----------
 export function realmTick(n) {
   const m = mods(n), full = !n.inc0 || (G.t + n.t.charCodeAt(n.t.length - 1)) % 3 === 0, inc = full ? { tax: 0, prod: 0, trade: 0 } : { ...n.inc0 }; if (full) n.ld = load(n); const over = Math.max(0, n.ld / Math.max(10, m.govCap) - 1); n.over = over;
   const cx = n.cap, warp = n.wars > 0 ? 1 : 0;
   if (full) for (const i of n.provs) {
-    const p = P(i), s = W.prov[i]; const v = provIncome(i, n); inc.tax += v.tax; inc.prod += v.prod; inc.trade += v.trade;
+    const p = P(i), s = W.prov[i]; const v = provIncome(i, n); if (p.occ && N(p.occ)) { N(p.occ).gold += (v.tax + v.prod) * 1.2; p.unr = Math.min(15, p.unr + .3); } else { inc.tax += v.tax; inc.prod += v.prod; inc.trade += v.trade; }
     const cap = popCap(i); p.pop = clamp(p.pop + p.pop * .0045 * clamp(1 - p.pop / cap, -2, 1), 3, 1e6);
     const core = p.cores.includes(n.t), far = Math.min(24, dist(i, cx) / 60) * (p.b.includes('railway') ? .4 : p.b.includes('road') ? .75 : 1);
     const same = p.c === n.cul, kin = CULTURES[p.c].g === CULTURES[n.cul].g, rel = p.r === n.rel, relg = RELIGIONS[p.r].g === RELIGIONS[n.rel].g;
@@ -130,7 +132,7 @@ export function realmTick(n) {
   }
   if (full) n.inc0 = { ...inc }; if (n.tax !== 1) inc.tax *= n.tax;
   const gross = inc.tax + inc.prod + inc.trade; const infl = G.infl; const ag = G.agents.reduce((s, a) => s + (a.n === n.t ? 1 : 0), 0);
-  const exp = { admin: gross * clamp(.2 + over * .3 - m.admin / 600, .08, .7), mil: gross * .27 * n.mil, envoys: ag * .22 * infl * Math.min(1, gross / (4 * infl)), build: sum(n.provs, i => P(i).b.length) * .012 * infl };
+  const exp = { admin: gross * clamp(.2 + over * .3 - m.admin / 600, .08, .7), mil: gross * (.21 * n.mil + .6 * fieldShare(n)), envoys: ag * .22 * infl * Math.min(1, gross / (4 * infl)), build: sum(n.provs, i => P(i).b.length) * .012 * infl };
   for (const x of tOf(n.t)) { if (x.k === 'trade' || x.k === 'customs') { { const o = N(x.a === n.t ? x.b : x.a); if (o) inc.trade += Math.min(gross, o.gross || 0) * (x.k === 'customs' ? .085 : .045) + .05 * infl; } } }
   n.gross = gross; n.inc = inc; n.exp = exp; const net = inc.tax + inc.prod + inc.trade - exp.admin - exp.mil - exp.envoys - exp.build; n.net = net + (n.tribN || 0); n.gold += net; n.tribN = 0;
   if (n.gold < 0) { n.debt = (n.debt || 0) + 1; if (n.debt > 24) { n.gold = 20 * infl; n.debt = 0; n.stab = Math.max(-3, n.stab - 1); n.prestige -= 15; n.legit -= 8; dirty(n); log('bank', `${n.n} объявляет банкротство`, { l: isP(n.t) ? 2 : 0, n: n.t, p: n.cap }); } } else { n.debt = 0; const lim = gross * 36; if (n.gold > lim) n.gold -= (n.gold - lim) * .012; }

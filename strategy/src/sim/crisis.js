@@ -4,6 +4,7 @@ import { mods, has, dirty, nPower, blocPower, vassalsOf, setOwner, newNation, el
 import { opinion, trust, addOp, addTrust, atWar, setVassal, freeVassal, R, drop, breakTreaty, sign, TREATY, convertNation, opFlush, vassalMax } from './diplo.js';
 import { CULTURES } from '../data/cultures.js';
 import { combat, sidePower } from './conflict.js';
+import { helpNote } from './cabinet.js';
 export const GOALS = {
   land: { n: 'Территориальное требование', i: 'treasure-map', sev: 1 }, vassal: { n: 'Требование покорности', i: 'kneeling', sev: 1.6 }, free: { n: 'Борьба за независимость', i: 'manacles', sev: 1 },
   humble: { n: 'Унижение соперника', i: 'broken-shield', sev: .6 }, ban: { n: 'Имперская опала', i: 'gavel', sev: 1.1 }, liberate: { n: 'Освобождение народов', i: 'flying-flag', sev: 1.3 }, throne: { n: 'Спор о престоле', i: 'crown', sev: 1.4 }, faith: { n: 'Спор о вере', i: 'prayer', sev: 1.3 } };
@@ -17,13 +18,13 @@ export function crisisBlock(a, d, k) {   // почему нельзя начат
 export function claimable(a, d) { return N(d).provs.filter(i => P(i).cl[a] || P(i).cores.includes(a)); }
 export const goalCost = (A, k) => Math.round(({ land: 30, vassal: 40, free: 15, humble: 25, ban: 0, liberate: 30, throne: 30, faith: 40 })[k]);
 export function draftCrisis(a, d, g) {   // черновик кризиса: кто втянут с первого дня. Используется и в игре, и для предпросмотра игроку
-  const A = N(a), D = N(d), c = { id: 0, a, d, g: { ...g, dn: D.n, an: A.n }, sa: [a, ...vassalsOf(a).filter(v => v.t !== d).map(v => v.t)], sd: [d, ...vassalsOf(d).filter(v => v.t !== a).map(v => v.t)], und: [], heat: 8, t0: G.t, p: g.ps?.[0] || D.cap, log: [] };
+  const A = N(a), D = N(d), c = { id: 0, a, d, g: { ...g, dn: D.n, an: A.n }, sa: [a, ...vassalsOf(a).filter(v => v.t !== d).map(v => v.t)], sd: [d, ...vassalsOf(d).filter(v => v.t !== a).map(v => v.t)], und: [], heat: 8, t0: G.t, p: g.ps?.[0] || D.cap, log: [] }; if (g.sh) for (const t in g.sh) if (N(t) && !c.sd.includes(t)) c.sa.push(t, ...vassalsOf(t).filter(v => !c.sd.includes(v.t) && !c.sa.includes(v.t)).map(v => v.t));
   const near = new Set([...Object.keys(neigh(a)), ...Object.keys(neigh(d)), ...tOf(a).map(x => x.a === a ? x.b : x.a), ...tOf(d).map(x => x.a === d ? x.b : x.a), ...G.gp.filter(t => N(t) && dist(N(t).cap, c.p) < 700 + G.year * .8)]); if (D.union) near.add(G.unions[D.union].head); if (A.union) near.add(G.unions[A.union].head);
   for (const t of near) if (N(t) && !N(t).liege && !c.sa.includes(t) && !c.sd.includes(t)) c.und.push(t); return c;
 }
 export function startCrisis(a, d, g, free) {
   const A = N(a), D = N(d), e = crisisBlock(a, d, g.k); if (e && !free) return e; const c0 = goalCost(A, g.k); if (!free) { if (A.inf < c0) return 'Не хватает влияния'; A.inf -= c0; }
-  const c = draftCrisis(a, d, g); c.id = G.uid++; G.crises.push(c); G.stat.crises++; addOp(d, a, 'demand', g.k === 'free' ? -15 : -25, 1.1); if (!D.rivals.includes(a) && D.rivals.length < 3 && chance(.4)) D.rivals.push(a);
+  const c = draftCrisis(a, d, g); c.id = G.uid++; if (g.sh) { for (const t in g.sh) { addOp(d, t, 'betrayed', -35, 1); log('part', `Тайный раздел открылся: ${A.n} и ${N(t)?.n} делят державу ${D.n}`, { l: isP(a) || isP(d) || isP(t) ? 2 : 1, n: d, p: D.cap }); } for (const x of [...G.treaties]) if (x.k === 'part' && x.tg === d && (x.a === a || x.b === a)) drop(x); } G.crises.push(c); G.stat.crises++; addOp(d, a, 'demand', g.k === 'free' ? -15 : -25, 1.1); if (!D.rivals.includes(a) && D.rivals.length < 3 && chance(.4)) D.rivals.push(a);
   log('crisis', `Кризис! ${A.n} — ${D.n}. ${goalText(c)}`, { l: isP(a) || isP(d) ? 2 : isGP(a) || c.und.includes(G.player) ? 1 : 0, p: c.p, n: a }); if (isP(d)) G.inbox.push({ id: G.uid++, k: 'ultimatum', cid: c.id, t: G.t, till: G.t + 400 }); else if (c.und.includes(G.player) && (treaty(G.player, a, 'ally') || treaty(G.player, d, 'ally') || treaty(d, G.player, 'guarantee'))) G.inbox.push({ id: G.uid++, k: 'call', cid: c.id, t: G.t, till: G.t + 10 }); bus.emit('crisis', c); return c;
 }
 export function stance(t, c) {   // >0 — за обороняющегося, <0 — за зачинщика; с причинами
@@ -34,7 +35,7 @@ export function stance(t, c) {   // >0 — за обороняющегося, <0
   if (c.g.k === 'free') add('Сочувствие к восставшим', isGP(c.d) && n.per.ag > .4 ? -14 : 6); if (c.prom?.[t]) add('Обещанная награда', c.prom[t]); add('Цена вмешательства', o.reduce((s, x) => s + x[1], 0) > 0 ? -16 : 16); return { v: o.reduce((s, x) => s + x[1], 0), why: o };
 }
 export const ratio = c => sidePower(c.sa, c.a) / Math.max(1, sidePower(c.sd, c.d) * (1.12 + mods(N(c.d)).fort / 160));
-export function joinSide(c, t, s) { if (c.sa.includes(t) || c.sd.includes(t)) return; c.und = c.und.filter(x => x !== t); const L = s === 'a' ? c.sa : c.sd, h = s === 'a' ? c.a : c.d, o = s === 'a' ? c.d : c.a; L.push(t, ...vassalsOf(t).filter(v => !c.sa.includes(v.t) && !c.sd.includes(v.t)).map(v => v.t)); addOp(h, t, 'helped', 18, .8); addTrust(h, t, 8); addOp(o, t, 'against', -18, 1); for (const k of ['nap', 'ally']) { const x = treaty(t, o, k); if (x) breakTreaty(x, t); } log('side', `${N(t).n} поддерживает: ${N(h).n}`, { l: isP(t) || isP(h) || isP(o) ? 2 : 0, n: t, p: c.p }); }
+export function joinSide(c, t, s) { if (c.sa.includes(t) || c.sd.includes(t)) return; c.und = c.und.filter(x => x !== t); const L = s === 'a' ? c.sa : c.sd, h = s === 'a' ? c.a : c.d, o = s === 'a' ? c.d : c.a; L.push(t, ...vassalsOf(t).filter(v => !c.sa.includes(v.t) && !c.sd.includes(v.t)).map(v => v.t)); addOp(h, t, 'helped', 18, .8); addTrust(h, t, 8); helpNote(c, t, h); addOp(o, t, 'against', -18, 1); for (const k of ['nap', 'ally']) { const x = treaty(t, o, k); if (x) breakTreaty(x, t); } log('side', `${N(t).n} поддерживает: ${N(h).n}`, { l: isP(t) || isP(h) || isP(o) ? 2 : 0, n: t, p: c.p }); }
 bus.on('support', (id, t, forT) => { const c = G.crises.find(x => x.id === id); if (c) joinSide(c, t, c.sa.includes(forT) ? 'a' : 'd'); });
 export const swayCost = (n, t) => Math.round(18 + nPower(t) / Math.max(1, nPower(n.t)) * 8);
 export function sway(c, by, t, gold) {   // склонить державу: влияние или золото
@@ -52,7 +53,8 @@ export function resolve(c, res) {   // 'a' — требования принят
 export function enforce(c, part = 1, ae = 1) {
   const A = N(c.a), D = N(c.d), g = c.g; if (!A || !D) return; const inU = A.union && A.union === D.union, u = inU && G.unions[A.union];
   switch (g.k) {
-    case 'land': { let L = g.ps.filter(i => P(i).o === c.d); L.sort((x, y) => (P(y).cores.includes(c.a) - P(x).cores.includes(c.a)) || P(x).pop - P(y).pop); L = L.slice(0, Math.max(1, Math.ceil(L.length * part))); let v = 0; for (const i of L) { v += P(i).cores.includes(c.a) ? .4 : P(i).c === A.cul ? 1.4 : 2.2 + Math.sqrt(P(i).pop / Math.max(1, G.infl)) * .04; setOwner(i, c.a); } A.ae += v * 2.1 * ae; addOp(c.d, c.a, 'took', -12 - L.length * 5, .7, 80); if (u && u.head !== c.a) { u.ia -= 3; } break; }
+    case 'land': { let L = g.ps.filter(i => P(i).o === c.d); L.sort((x, y) => (P(y).cores.includes(c.a) - P(x).cores.includes(c.a)) || P(x).pop - P(y).pop); L = L.slice(0, Math.max(1, Math.ceil(L.length * part))); if (inU && u.reforms.includes('peace') && L.length >= D.provs.length) {   // имперское сословие нельзя стереть с карты: оно теряет не землю, а волю
+      L = L.filter(i => i !== D.cap); addOp(c.d, c.a, 'took', -15, .8, 80); A.ae += 3 * ae; if (part === 1 && !D.liege && !u.electors.includes(c.d) && u.head !== c.d && vassalsOf(c.a).length < vassalMax(A) + 2) { setVassal(c.d, c.a); log('vassal', `${D.n} признаёт покровительство: ${A.n}`, { l: isP(c.a) || isP(c.d) ? 2 : 0, p: D.cap, n: c.a }); } else if (!tOf(c.d).some(x => x.k === 'tribute' && x.a === c.d)) sign('tribute', c.d, c.a, { v: D.gross * .15, end: G.t + 240 }); } let v = 0; for (const i of L) { v += P(i).cores.includes(c.a) ? .4 : P(i).c === A.cul ? 1.4 : 2.2 + Math.sqrt(P(i).pop / Math.max(1, G.infl)) * .04; setOwner(i, c.a); } A.ae += v * 2.1 * ae; addOp(c.d, c.a, 'took', -12 - L.length * 5, .7, 80); if (g.sh && N(c.d)) for (const t in g.sh) if (N(t)) { const M = g.sh[t].filter(i => P(i).o === c.d); for (const i of M.slice(0, Math.max(1, Math.ceil(M.length * part)))) if (N(c.d) && !(inU && u.reforms.includes('peace') && i === D.cap)) { setOwner(i, t); N(t).ae += 3 * ae; } addOp(c.d, t, 'took', -30, .7, 80); } if (u && u.head !== c.a) { u.ia -= 3; } break; }
     case 'vassal': if (part < 1) { sign('tribute', c.d, c.a, { v: D.gross * .12, end: G.t + 240 }); break; } setVassal(c.d, c.a); A.ae += (5 + D.provs.length * 1.1) * ae; addOp(c.d, c.a, 'took', -20, .8, 80); break;
     case 'free': freeVassal(c.a); A.prestige += 10; A.stab = Math.min(3, A.stab + 1); addOp(c.d, c.a, 'against', -25, 1); for (const v of c.sa) if (v !== c.a) { addOp(c.a, v, 'liberated', 30, .5); if (N(v)?.liege === c.d && part === 1) freeVassal(v); } break;
     case 'humble': D.prestige -= 22 * part; A.prestige += 14 * part; { const v = Math.max(0, Math.min(D.gold * .4, D.gross * 18)) * part; D.gold -= v; A.gold += v; } A.rivals = A.rivals.filter(x => x !== c.d); D.rivals = D.rivals.filter(x => x !== c.a); break;
@@ -66,26 +68,27 @@ export function toWar(c) { const i = G.crises.indexOf(c); if (i < 0) return; G.c
 export function crisisTick() {
   for (const c of [...G.crises]) {
     const A = N(c.a), D = N(c.d); if (!A || !D || (c.g.k === 'land' && !c.g.ps.some(i => P(i).o === c.d)) || (c.g.k === 'free' && A.liege !== c.d)) { resolve(c, 'x'); continue; } c.sa = c.sa.filter(N); c.sd = c.sd.filter(N); c.und = c.und.filter(t => N(t) && !N(t).liege);
-    c.heat += 4.2 + A.per.ag * 3 + (c.push || 0); const m = G.t - c.t0;
+    c.heat += 5.4 + A.per.ag * 4 + (c.push || 0); const m = G.t - c.t0;
     for (const t of [...c.und]) { if (isP(t)) continue; if (!chance(.22)) continue; const s = stance(t, c).v; if (s > 32) joinSide(c, t, 'd'); else if (s < -32) joinSide(c, t, 'a'); }
     if (m >= 3 && chance(.16)) for (const [h, o] of [[A, c.d], [D, c.a]]) if (!isP(h.t) && c.und.length && h.inf > 60) { const t = best(c.und, x => nPower(x) - Math.abs(stance(x, c).v) * 5); if (t) sway(c, h.t, t); }
     const r = ratio(c), sev = GOALS[c.g.k].sev;
     if (m >= 4) {
       if (!isP(c.d) && r > 1.35 + D.per.ho * .5 + sev * .25 && chance(.03 + .06 * clamp(r - 1.4, 0, 2))) { if (isP(c.a) || !chance(.35)) { resolve(c, 'a'); continue; } resolve(c, 'c'); continue; }
       if (!isP(c.a) && r < 1.02 + (1 - A.per.ag) * .25 && chance(.14)) { resolve(c, 'd'); continue; }
-      if (!isP(c.a) && !isP(c.d) && r > .95 && r < 1.5 && chance(.03)) { resolve(c, 'c'); continue; }
+      if (!isP(c.a) && !isP(c.d) && r > .95 && r < 1.5 && chance(.02)) { resolve(c, 'c'); continue; }
     }
     if (c.heat >= 100) { c.heat = 100; if (!isP(c.a) && r < 1 && chance(.7)) resolve(c, 'd'); else if (!isP(c.d) && r > 2.4 && chance(.7)) resolve(c, 'a'); else toWar(c); }
   }
   for (const n of nations()) n.wars = 0;
   for (const w of [...G.wars]) { if (!N(w.a) || !N(w.d) || (w.g.k === 'free' && N(w.a).liege !== w.d)) { G.wars.splice(G.wars.indexOf(w), 1); combat.end(w, 'x'); continue; } w.sa = w.sa.filter(N); w.sd = w.sd.filter(N); for (const t of [...w.sa, ...w.sd]) { N(t).wars++; }
     const q = combat.month(w); w.sc = clamp(w.sc + q.d, -100, 100); if (q.note) { w.ev.push([G.t, q.note]); if (w.ev.length > 12) w.ev.shift(); w.p = q.p || w.p; } for (const t of [w.a, w.d]) { const n = N(t); n.coh = clamp(n.coh - .05, 0, 100); }
-    const y = (G.t - w.t0) / 12, A = N(w.a), D = N(w.d); if (w.sc >= 100) endWar(w, 'a'); else if (w.sc <= -100) endWar(w, 'd'); else if (y > 1 && w.sc > 55 && !isP(w.d) && chance(.08)) endWar(w, 'a'); else if (y > 1 && w.sc < -40 && !isP(w.a) && !isP(w.d) && chance(.08)) endWar(w, 'd'); else if (y > 4 && !isP(w.a) && !isP(w.d) && chance(.05)) endWar(w, w.sc > 30 ? 'c' : 'w'); else if (y > 12) endWar(w, w.sc > 35 ? 'c' : 'w'); }
+    const y = (G.t - w.t0) / 12, A = N(w.a), D = N(w.d); if (w.sc >= 100 && !isP(w.a)) endWar(w, 'a'); else if (w.sc <= -100 && !isP(w.d)) endWar(w, 'd'); else if (y > 1 && w.sc > 55 && !isP(w.d) && !isP(w.a) && chance(.08)) endWar(w, 'a'); else if (y > 1 && w.sc < -40 && !isP(w.a) && !isP(w.d) && chance(.08)) endWar(w, 'd'); else if (y > 4 && !isP(w.a) && !isP(w.d) && chance(.05)) endWar(w, w.sc > 30 ? 'c' : 'w'); else if (y > (isP(w.a) || isP(w.d) ? 22 : 12)) endWar(w, w.sc > 35 ? 'c' : 'w'); }
 }
 export function endWar(w, res) {
-  const i = G.wars.indexOf(w); if (i < 0) return; G.wars.splice(i, 1); const A = N(w.a), D = N(w.d), l = w.sa.includes(G.player) || w.sd.includes(G.player) ? 2 : 1; combat.end(w, res); A.cd['tr_' + w.d] = D.cd['tr_' + w.a] = G.t + 144; addOp(w.a, w.d, 'fought', -20, 1); addOp(w.d, w.a, 'fought', -20, 1);
+  const i = G.wars.indexOf(w); if (i < 0) return; G.wars.splice(i, 1); const A = N(w.a), D = N(w.d), l = w.sa.includes(G.player) || w.sd.includes(G.player) ? 2 : 1; combat.end(w, res); if (A) A.cd['tr_' + w.d] = G.t + 144; if (D) D.cd['tr_' + w.a] = G.t + 144; if (!A || !D) { bus.emit('peace', w, res); return; } addOp(w.a, w.d, 'fought', -20, 1); addOp(w.d, w.a, 'fought', -20, 1);
   if (res === 'a') { log('peace', `Мир: победа — ${A.n}. ${goalText(w)}`, { l, p: w.p, n: w.a }); enforce(w, 1, 1.15); A.prestige += 12; D.prestige -= 15; D.coh -= 6; }
   else if (res === 'd') { log('peace', `Мир: ${D.n} отражает требования державы ${A.n}`, { l, p: w.p, n: w.d }); A.prestige -= 18; D.prestige += 14; A.coh -= 6; A.stab = Math.max(-3, A.stab - 1); const v = Math.max(0, Math.min(A.gold * .5, A.gross * 24)); A.gold -= v; D.gold += v; const L = A.provs.filter(p => P(p).cores.includes(w.d) || P(p).cl[w.d]); for (const p of L.slice(0, 3)) if (A.provs.length > 1) setOwner(p, w.d); if (w.g.k === 'free') A.lib = 5; }
+  else if (res === 'pa' || res === 'pd') { const V = res === 'pa' ? A : D, L = res === 'pa' ? D : A; if (V && L) log('peace', `Мир подписан: ${V.n} диктует условия державе ${L.n}`, { l, p: w.p, n: V.t }); if (V) V.prestige += 8; if (L) { L.prestige -= 10; L.coh -= 4; } }
   else if (res === 'c') { log('peace', `Мир: взаимные уступки, ${A.n} и ${D.n}`, { l, p: w.p, n: w.a }); enforce(w, .5, .8); }
   else log('peace', `Белый мир: ${A.n} и ${D.n}`, { l, p: w.p, n: w.a }); dirty(A); if (N(w.d)) dirty(D); opFlush(); G.lastWar = G.t; bus.emit('peace', w, res);
 }

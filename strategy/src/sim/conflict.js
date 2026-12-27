@@ -16,7 +16,8 @@
  * ========================================================================== */
 import { G, N, P, W, rnd, clamp, sum, log, isP, pname, pick, chance } from './core.js';
 import { nPower, mods, circles } from './realm.js';
-export const sidePower = (s, lead) => circles(lead) + sum(s, t => nPower(t) * (t === lead ? 1 : N(t)?.liege === lead ? .75 : .5));
+const rd = t => { const n = N(t); if (!n || n.mp === undefined) return 1; let f = 0; for (const a of G.armies || []) if (a.n === t) f += a.s; return .4 + .6 * clamp((n.mp + f) / Math.max(1, nPower(t)), 0, 1); };
+export const sidePower = (s, lead) => circles(lead) + sum(s, t => nPower(t) * rd(t) * (t === lead ? 1 : N(t)?.liege === lead ? .75 : .5));
 const abstract = {
   start() {}, end() {},
   month(w) {
