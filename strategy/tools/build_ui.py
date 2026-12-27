@@ -12,18 +12,6 @@ def comp(names):
     return b.convert('RGB')
 comp([f'kush1_{i}' for i in range(1, 5)]).save(f'{O}/title.jpg', quality=84, progressive=True)
 comp([f'hellenes1-{i}' for i in range(1, 4)]).crop((420, 0, 1536, 1024)).resize((837, 768), Image.LANCZOS).save(f'{O}/end.jpg', quality=82, progressive=True)
-# портреты: порядок строк совпадает с PORT в src/ui/kit.js
-P = '''rome/hero_marcellus rome/hero_maximus rome/hero_scipio sele/hero_antiochus_the_righteous ptol/hero_ptolemy_IV athen/hero_hippocrates athen/hero_pericles athen/hero_xenophon
-mace/hero_alexander mace/hero_pyrrhus sele/hero_seleucus gaul/hero_vercingetorix gaul/hero_brennus gaul/hero_viridomarus brit/hero_caratacos brit/hero_cunobelin
-brit/hero_boudicca iber/hero_viriato iber/hero_indibil iber/hero_caros cart/hero_hamilcar cart/hero_hannibal cart/hero_maharbal pers/hero_cyrus
-pers/hero_darius pers/hero_xerxes maur/hero_ashoka maur/hero_chanakya kush/hero_arakamani kush/hero_harsiotef kush/hero_nastasen kush/hero_amanirenas
-ptol/hero_cleopatra han/hero_liu_bang han/hero_wei_qing han/hero_han_xin rome/support_female_citizen hele/support_female_citizen celt/support_female_citizen maur/support_female_citizen'''.split()
-S = 144; A = Image.new('RGB', (S * 8, S * 5))
-for k, n in enumerate(P):
-    i = Image.open(f'{R}/session/portraits/units/{n}.png').convert('RGBA'); i = i.crop(i.getbbox())
-    if 'support' in n: w = i.width; i = i.crop((int(w * .2), int(w * .02), int(w * .8), int(w * .62)))
-    A.paste(i.convert('RGB').resize((S, S), Image.LANCZOS), (k % 8 * S, k // 8 * S))
-A.save(f'{O}/portraits.jpg', quality=86)
 # заставки событий
 T = 'civic_centres temples theater embassies persian_architecture triremes palisades shrine storehouses gathering lighthouse syntagma quinquereme city_walls'.split(); W, H = 512, 208; A = Image.new('RGB', (W * 2, H * 7))
 for k, n in enumerate(T):
