@@ -85,10 +85,11 @@ def load(path):
 
 SKIP = re.compile(r'garrison|decal|projectile|destruct|foundation|special/common|dust|smoke|fire|particle|shadow|/units/|rally|flag_', re.I)
 class Art:
-    def __init__(s, art): s.art = art
+    def __init__(s, art): s.roots = art if isinstance(art, list) else [art]
+    def f(s, rel): return next((f'{r}/{rel}' for r in s.roots if os.path.exists(f'{r}/{rel}')), f'{s.roots[0]}/{rel}')
     def variant(s, v, out):
         if v.get('file'):
-            f = f"{s.art}/variants/{v.get('file')}"
+            f = s.f(f"variants/{v.get('file')}")
             if os.path.exists(f): s.variant(ET.parse(f).getroot(), out)
         m = v.find('mesh')
         if m is not None and m.text: out['mesh'] = m.text.strip()
@@ -100,7 +101,7 @@ class Art:
         if c is not None and c.text: out['color'] = [int(q) / 255 for q in c.text.split()]
     def actor(s, path, pick=0, M=np.eye(4), depth=0, props=True):
         """→ список (pos,nrm,uv,uv2,base,ao,material)"""
-        f = f'{s.art}/actors/{path}'
+        f = s.f(f'actors/{path}')
         if not os.path.exists(f): return []
         r = ET.parse(f).getroot()
         if r.tag != 'actor':
@@ -114,8 +115,7 @@ class Art:
         mat = (r.findtext('material') or 'default.xml').strip(); res = []
         pts = {}
         if out['mesh']:
-            mf = f"{s.art}/meshes/{out['mesh']}"
-            if not mf.endswith('.dae'): mf += '.dae'
+            mf = s.f(f"meshes/{out['mesh']}" + ('' if out['mesh'].endswith('.dae') else '.dae'))
             if os.path.exists(mf):
                 tr, pts = load(mf); NM = np.linalg.inv(M[:3, :3]).T
                 for p, n, a, b in tr:

@@ -1,11 +1,11 @@
 // Сварка вершин, упрощение (meshoptimizer) и упаковка моделей в один бинарный файл.
-// node pack_models.mjs <промежуточная папка> <папка вывода>
+// node pack_models.mjs <промежуточная папка> <папка вывода> [приставка набора]
 import { binPng } from './bin_png.mjs';
 import fs from 'node:fs'; import path from 'node:path';
 import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer';
-const [src, out] = process.argv.slice(2); await S.ready; await E.ready; fs.mkdirSync(out, { recursive: true });
+const [src, out, set = ''] = process.argv.slice(2); await S.ready; await E.ready; fs.mkdirSync(out, { recursive: true });
 const list = JSON.parse(fs.readFileSync(src + '/list.json'));
-const budget = n => /_house/.test(n) ? (/modern|medieval/.test(n) ? 900 : 520) : /_center/.test(n) ? 1900 : /_temple/.test(n) ? 1500 : /_fort/.test(n) ? 1500 : /_wonder/.test(n) ? 2400 : /ship/.test(n) ? 1300 : 520;
+const budget = n => /_house/.test(n) ? (/modern|medieval/.test(n) ? 900 : set ? 760 : 520) : /_center/.test(n) ? 2000 : /_temple/.test(n) ? (set ? 2100 : 1500) : /_fort/.test(n) ? (set ? 2200 : 1500) : /_wonder/.test(n) ? (set ? 3600 : 2400) : /ship|trade|war|knarr/.test(n) ? 1300 : 520;
 const chunks = []; let off = 0; const meta = {}; let total = 0;
 const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4, o = off; chunks.push(b, Buffer.alloc(pad)); off += b.length + pad; return o; };
 const half = v => { const f = new Float32Array([v]), i = new Uint32Array(f.buffer)[0]; const s = i >>> 16 & 0x8000; let e = (i >>> 23 & 255) - 112, m = i >>> 13 & 0x3ff; if (e <= 0) return s; if (e > 30) return s | 0x7bff; return s | e << 10 | m; };
@@ -28,6 +28,6 @@ for (const [name, tris] of Object.entries(list.models)) {
   for (let j = 0; j < nv; j++) { const k = rm[j]; if (k === 0xffffffff) continue; const i = vs[j]; for (let c = 0; c < 3; c++) { p[k * 4 + c] = Math.round(pos[j * 3 + c] / sc); nn[k * 4 + c] = Math.round(N[i * 3 + c] * 127); } uv[k * 2] = half(U[i * 2]); uv[k * 2 + 1] = half(U[i * 2 + 1]); ex[k * 4] = L[i]; ex[k * 4 + 1] = F[i]; ex[k * 4 + 2] = O[i]; ymax = Math.max(ymax, pos[j * 3 + 1]); rad = Math.max(rad, Math.hypot(pos[j * 3], pos[j * 3 + 2])); }
   meta[name] = { v: uniq, i: r.length, s: +sc.toPrecision(6), h: +ymax.toFixed(2), r: +rad.toFixed(2), p: push(p), n: push(nn), u: push(uv), e: push(ex), x: push(uniq > 65535 ? new Uint32Array(r) : new Uint16Array(r)) }; total += r.length / 3;
 }
-binPng(Buffer.concat(chunks), out + '/models.png'); fs.writeFileSync(out + '/models.json', JSON.stringify({ layers: list.layers, cols: list.cols, rows: list.rows, models: meta }));
-for (const f of ['bld_c.jpg', 'bld_a.png']) fs.copyFileSync(`${src}/${f}`, `${out}/${f}`);
+binPng(Buffer.concat(chunks), `${out}/${set}models.png`); fs.writeFileSync(`${out}/${set}models.json`, JSON.stringify({ layers: list.layers, cols: list.cols, rows: list.rows, models: meta }));
+for (const f of ['bld_c.jpg', 'bld_a.png']) fs.copyFileSync(`${src}/${f}`, `${out}/${set}${f}`);
 console.log(Object.keys(meta).length, 'моделей', total | 0, 'тр.', (off / 1e6).toFixed(1), 'МБ', Object.entries(meta).map(([k, m]) => k + ':' + (m.i / 3 | 0)).join(' '));

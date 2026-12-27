@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<actor version="1">
+  <!-- сборка из деталей 0 A.D.: кафтан, широкая шляпа, гастрафет вместо мушкета -->
+  <group><variant frequency="1" file="biped/base_archer_gastraphetes_relax.xml"><mesh>skeletal/new/m_pants_tunic_short.dae</mesh>
+    <props><prop actor="props/units/heads/new/head_goatee.xml" attachpoint="head"/><prop actor="props/units/helmets/hele_kausia_cap_player.xml" attachpoint="helmet"/><prop actor="props/units/weapons/gastraphetes.xml" attachpoint="weapon_L"/></props>
+    <textures><texture file="skeletal/scyth/tunic_coat_01_01.png" name="baseTex"/></textures></variant></group>
+  <group><variant frequency="1" name="Idle"/><variant file="biped/death_infantry.xml"/></group>
+  <material>player_trans.xml</material>
+</actor>
