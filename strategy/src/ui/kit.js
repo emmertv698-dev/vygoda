@@ -1,6 +1,7 @@
 // Мелкие кирпичи интерфейса: экранирование, числа, гербы, портреты, обновление DOM без мигания.
 import { G, N, P, W, pname, nations, plural } from '../sim/core.js';
-import { CULTURES } from '../data/cultures.js';
+import { faceRuler } from '../sim/court.js';
+import { HEADS } from '../data/heads.js';
 import { GOV } from '../data/nations.js';
 import { ICONS, arms, SH } from './icons.js';
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,10 +18,11 @@ let spr = null; const have = new Set(); const put = (id, h) => { if (have.has(id
 export const ic = (n, cls = '') => { if (!ICONS[n]) { console.warn('нет значка', n); n = 'edged-shield'; } put('i-' + n, `<symbol id="i-${n}" viewBox="0 0 512 512"><path d="${ICONS[n]}"/></symbol>`); return `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`; };
 const hk = s => { let h = 5; for (const c of s) h = h * 33 + c.charCodeAt(0) | 0; return (h >>> 0).toString(36); };
 export const coat = (n, cls = '') => { if (!n) return ''; const a = arms(n), id = 'c' + hk(a.c + a.p + a.c2 + a.e); if (!have.has(id)) put(id, `<symbol id="${id}" viewBox="-4 -4 108 120"><clipPath id="${id}k"><path d="${SH}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient><g clip-path="url(#${id}k)"><rect width="100" height="112" fill="${a.c}"/>${a.p ? `<path d="${a.p}" fill="${a.c2}"/>` : ''}<path d="${ICONS[a.e]}" fill="${a.f}" transform="translate(21 20) scale(.1133)"/><rect width="100" height="112" fill="url(#${id}g)"/></g><path d="${SH}" fill="none" stroke="#1a130b" stroke-width="8"/><path d="${SH}" fill="none" stroke="#d9b866" stroke-width="3.5"/></symbol>`); return `<svg class="coat ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`; };
-// ---- портреты 0 A.D. ----
-const PORT = { rom: [0, 1, 2, 3, 4, 5], hel: [5, 6, 7, 8, 9, 10, 3], nor: [11, 12, 13], cel: [11, 12, 13, 14, 15], ibe: [17, 18, 19], sem: [20, 21, 22, 24], ira: [23, 24, 25, 10], tur: [33, 34, 35, 23], ind: [26, 27], egy: [4, 3, 28], afr: [28, 29, 30], med: [25, 11, 13, 25, 5, 12, 20] }, FEM = { rom: [36], hel: [37, 32], nor: [16, 38], cel: [16, 38], ibe: [36, 38], sem: [32], ira: [32, 37], tur: [39], ind: [39], egy: [32], afr: [31], med: [16, 38, 36] };
-const PG = { italic: 'rom', romance: 'rom', hellenic: 'hel', anatolian: 'hel', balkan: 'hel', celtic: 'cel', germanic: 'nor', norse: 'nor', slavic: 'nor', baltic: 'nor', uralic: 'nor', iberic: 'ibe', semitic: 'sem', arabic: 'sem', berber: 'sem', iranian: 'ira', caucasian: 'ira', steppe: 'ira', turkic: 'tur', indic: 'ind', dravidian: 'ind', egyptian: 'egy', african: 'afr' };
-export const face = (n, r = n.ruler, cls = '') => { if (!r) return ''; const el = GOV[n.g].term; if (G.year >= 1500 || r.a < 15) return `<span class="face med ${cls}" style="--c:${n.c}">${ic(r.a < 15 ? 'person' : G.year > 1830 && el ? 'top-hat' : r.f ? 'queen-crown' : el ? 'conversation' : n.g === 'theocracy' ? 'monk-face' : 'crown')}</span>`; let g = PG[CULTURES[n.cul].g] || 'rom'; if (G.year > 800 && ['rom', 'nor', 'cel', 'ibe'].includes(g)) g = 'med'; const L = (r.f ? FEM : PORT)[g], k = L[parseInt(hk(r.n + n.t), 36) % L.length]; return `<span class="face ${cls}" style="background-position:${(k % 8) / 7 * 100}% ${(k >> 3) / 4 * 100}%"></span>`; };
+// ---- портреты из Battle for Wesnoth ----
+const HI = Object.fromEntries(HEADS.map((k, i) => [k, i])), HR = Math.ceil(HEADS.length / 10) - 1;
+export const fp = (k, cls = '') => { const i = HI[k] ?? 0; return `<span class="fp ${cls}" style="background-position:${(i % 10 / 9 * 100).toFixed(2)}% ${((i / 10 | 0) / HR * 100).toFixed(2)}%"></span>`; };   // голова
+export const fig = (k, cls = '') => `<img class="fig ${cls}" src="assets/face/${k}.webp" alt="" decoding="async">`;   // по пояс
+export const face = (n, r = n.ruler, cls = '') => { if (!r) return ''; if (r.a < 15) return `<span class="face med ${cls}" style="--c:${n.c}">${ic('person')}</span>`; return fp(faceRuler(n, r), 'face ' + cls); };
 export const title = n => { const r = n.ruler; if (!r) return ''; let t = GOV[n.g].t; if (r.f) t = { Король: 'Королева', Император: 'Императрица', Герцог: 'Герцогиня', Вождь: 'Правительница', Хан: 'Хатун', Монарх: 'Королева', Халиф: 'Правительница', Первосвященник: 'Первосвященница' }[t] || t; return t; };
 // ---- ссылки и полосы ----
 export const nat = (t, x = '') => { const n = N(t); return n ? `<button class="nl" data-a="nation:${t}">${coat(n)}<span>${esc(n.n)}</span>${x}</button>` : '<span class="nl gone">держава исчезла</span>'; };

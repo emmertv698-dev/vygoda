@@ -3,7 +3,7 @@
 import { G, W, N, P, chance, clamp, sum, best, nations, isP, log, bus, pname, dist, tOf, treaty, neigh, pick, rnd, weighted } from './core.js';
 import { mods, has, nPower, blocPower, vassalsOf } from './realm.js';
 import { opinion, trust, addOp, addTrust, evalDeal, applyDeal, dealOk, threat, gold2pt, pt2gold, counter, opFlush, covets, relShare } from './diplo.js';
-import { CULTURES, NAMES } from '../data/cultures.js';
+import { CULTURES, namesFor } from '../data/cultures.js';
 import { RELIGIONS } from '../data/lore.js';
 import { FACES } from '../data/faces.js';
 export const ROLES = { king: { n: 'Государь', f: 'r', i: 'crown' }, chan: { n: 'Канцлер', f: 'c', i: 'quill-ink' }, treas: { n: 'Казначей', f: 't', i: 'coins' }, marsh: { n: 'Маршал', f: 'm', i: 'crossed-swords' }, conf: { n: 'Духовник', f: 'p', i: 'prayer' } };
@@ -29,11 +29,13 @@ const style = n => { const g = CULTURES[n.cul].g; return ['arabic', 'turkic', 'i
 const fpool = {}; const faces = (role, st) => fpool[role + st] ||= (() => { const L = Object.keys(FACES).filter(k => FACES[k][0].includes(role)), A = L.filter(k => FACES[k][1].includes(st)); return A.length ? A : L; })();
 export const faceOf = (n, r, seed) => { const st = style(n), rl = r === 'king' ? (n.ruler.f ? 'q' : 'r') : ROLES[r].f, L = faces(rl, st); return L[hs(n.t + r + seed) % L.length]; };
 const TMAP = { greedy: 'greedy', pious: 'pious', martial: 'martial', just: 'honest', generous: 'merry', ambitious: 'vain', charming: 'merry', schemer: 'sly', scholar: 'wise', admin: 'wise', peaceful: 'wary', sickly: 'wary', stubborn: 'proud', cruel: 'martial', diplomat: 'sly', builder: 'proud' };
-function make(n, r, g) { const h = hs(n.t + r + g), nm = NAMES[CULTURES[n.cul].nm], pr = PREF[r]; return { g, n: nm.m[h % nm.m.length], tm: h % 10 < 6 ? pr[h % pr.length] : TK[(h >>> 5) % TK.length], v: VK[(h >>> 9) % VK.length], sk: 1 + (h >>> 13) % 5, a: 30 + (h >>> 17) % 28, y: G.year }; }
+function make(n, r, g) { const h = hs(n.t + r + g), L = namesFor(CULTURES[n.cul].nm, G.year), taken = [n.ruler?.n?.split(' ')[0], ...Object.values(n.ct || {}).map(c => c.n)], F = L.filter(x => !taken.includes(x)), nm = F.length ? F : L, pr = PREF[r]; return { g, n: nm[h % nm.length], tm: h % 10 < 6 ? pr[h % pr.length] : TK[(h >>> 5) % TK.length], v: VK[(h >>> 9) % VK.length], sk: 1 + (h >>> 13) % 5, a: 30 + (h >>> 17) % 28, y: G.year }; }
 export function court(n) { const c = n.ct ||= {}; for (const r of ROLEK) if (r !== 'king' && !c[r]) c[r] = make(n, r, 0); return c; }
 export function seat(n, r) {   // единый вид советника и государя
   if (r === 'king') { const R0 = n.ruler, t = R0.tr.map(x => TMAP[x]).find(Boolean) || 'proud'; return { r, n: R0.n, tm: t, v: VK[hs(n.t + R0.n) % VK.length], sk: R0.s[1], a: R0.a, face: faceOf(n, r, R0.n + n.reign), king: 1, f: R0.f }; }
-  const c = court(n)[r]; return { r, ...c, face: faceOf(n, r, c.g + '|' + c.y) }; }
+  return { r, ...court(n)[r], face: cface(n, r) }; }
+function cface(n, r) {   // при одном дворе два лица не повторяются
+  const c = court(n), used = []; for (const q of ROLEK) { const L = faces(q === 'king' ? (n.ruler.f ? 'q' : 'r') : ROLES[q].f, style(n)), f0 = q === 'king' ? faceOf(n, q, n.ruler.n + n.reign) : faceOf(n, q, c[q].g + '|' + c[q].y); let i = L.indexOf(f0); for (let k = 0; k < L.length && used.includes(L[i]); k++) i = (i + 1) % L.length; if (q === r) return L[i]; used.push(L[i]); } }
 export const seats = n => ROLEK.map(r => seat(n, r));
 const kk = (t, r) => t + r + (r === 'king' ? N(t).ruler.n : court(N(t))[r].g);
 export const knows = (t, r) => t === G.player || !!(G.know ||= {})[kk(t, r)] || (G.rel[G.player]?.[t]?.net || 0) > 20 || (r === 'king' && opinion(t, G.player) > 30);
@@ -109,3 +111,6 @@ export function finishAudience() {   // удар по рукам или вежл
   const X = G.aud; if (!X || X.done) return; const d = X.d, B = N(d.b), A = N(d.a), s = audScore(X), e = dealOk(d); X.done = e ? 'void' : s >= 0 ? 'yes' : 'no'; if (X.done === 'yes') { applyDeal(d); const g = s - X.base; if (X.base < 0) { A.prestige += clamp(-X.base * .06, 1, 5); A.wins = (A.wins || 0) + 1; } say(X, 'king', g > 30 ? 'Вы опасный человек. Подпишем, пока я не передумал.' : 'Да будет так. Несите печать.'); log('deal', `${B.n} принимает предложение после аудиенции`, { l: 2, n: d.b, p: B.cap }); }
   else { B.cd['no_' + d.a] = G.t + 14; say(X, 'king', e ? 'Обстоятельства изменились. Говорить больше не о чем.' : s > -15 ? 'Почти. Приезжайте через год, с новыми словами.' : 'Аудиенция окончена. Стража проводит.'); log('deal', `${B.n} отклоняет предложение после аудиенции`, { l: 2, n: d.b, p: B.cap }); } opFlush(); bus.emit('aud', X); return X; }
 export const closeAudience = () => { G.aud = null; };
+// лицо для любого человека: наследник, полководец, гонец
+export const faceRole = (n, role, seed) => { const L = faces(role, style(n)); return L[hs(n.t + seed) % L.length]; };
+export const faceRuler = (n, r) => r === n.ruler ? seat(n, 'king').face : faceRole(n, r.f ? 'q' : 'r', r.n);

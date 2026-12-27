@@ -2,7 +2,7 @@
 import { tOf, natChanged, vassalsOf, G, W, N, P, rnd, ri, chance, pick, clamp, sum, best, nations, isP, log, bus, pname, dist, roman, era, weighted } from './core.js';
 import { TECHS, EFFECT_NAMES } from '../data/techs.js';
 import { GOV } from '../data/nations.js';
-import { CULTURES, NAMES } from '../data/cultures.js';
+import { CULTURES, NAMES, namesFor } from '../data/cultures.js';
 import { RELIGIONS, GOODS, BUILDINGS, TRAITS, REFORMS } from '../data/lore.js';
 const KEYS = Object.keys(EFFECT_NAMES);
 export const has = (n, u) => !!n.un[u];                       // открыта ли возможность технологией
@@ -72,7 +72,7 @@ let tagN = 0;
 export const COLORS = ['#a0522d', '#4682b4', '#6b8e23', '#b8860b', '#8b5a8c', '#2e8b7a', '#c1693c', '#7b68b0', '#5f8a5f', '#b04a5a', '#4f7fa8', '#a89a3a', '#8a4b6b', '#3f8f9f', '#b0703f', '#6f7fbf', '#7fa84f', '#c08f8f', '#5a6f8a', '#9f8f5f', '#d08850', '#5fae9f', '#a05fa0', '#6fa0d0', '#c9a050', '#7a9a7a'];
 export const EMBL = { celtic: ['triquetra', 'boar', 'stag-head', 'harp'], germanic: ['wolf-head', 'raven', 'eagle-head', 'bear-head', 'lion'], norse: ['raven', 'drakkar', 'battle-axe'], slavic: ['sun', 'bear-head', 'eagle-head', 'trident', 'mounted-knight'], romance: ['fleur-de-lys', 'lion', 'castle', 'tower-flag', 'eagle-emblem'], italic: ['eagle-emblem', 'laurels', 'wolf-head'], turkic: ['wolf-head', 'falcon-moon', 'bow-arrow', 'horse-head'], steppe: ['horse-head', 'bow-arrow', 'sun'], arabic: ['crescent-blade', 'samara-mosque', 'crossed-sabres', 'star-altar'], iranian: ['lion', 'sun', 'fire-shrine', 'horse-head'], indic: ['chakram', 'elephant', 'lotus-flower', 'tiger-head', 'sun'], dravidian: ['tiger', 'elephant', 'lotus', 'boar'] };
 export function rulerName(n, f) {
-  const C = CULTURES[n.cul], L = NAMES[C.nm]; f = f ?? chance(.08); const nm = pick(f ? L.f : L.m); n.nm[nm] = (n.nm[nm] || 0) + 1; const k = n.nm[nm]; return { n: nm + (k > 1 ? ' ' + roman(k) : ''), f: f ? 1 : 0 };
+  const C = CULTURES[n.cul], L = NAMES[C.nm]; f = f ?? chance(.08); const nm = pick(f ? L.f : namesFor(C.nm, G.year)); n.nm[nm] = (n.nm[nm] || 0) + 1; const k = n.nm[nm]; return { n: nm + (k > 1 ? ' ' + roman(k) : ''), f: f ? 1 : 0 };
 }
 export function newRuler(n, o = {}) {
   const r = rulerName(n, o.n ? (o.f || /^(Динамия|Пифодорида|Кандака|Медб|Дидда)/.test(o.n) ? 1 : 0) : o.f), T = Object.keys(TRAITS), tr = [pick(T)]; if (chance(.45)) { const u = pick(T); if (!tr.includes(u)) tr.push(u); }

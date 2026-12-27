@@ -56,7 +56,6 @@ pri2	data/campaigns/Eastern_Invasion/images/portraits/dacyn.webp
 pri3	data/campaigns/The_Deceivers_Gambit/images/portraits/methor.webp
 pri4	data/core/images/portraits/humans/mage-white.webp
 pri5	data/core/images/portraits/humans/mage-light.webp
-pri6	data/campaigns/The_Rise_Of_Wesnoth/images/portraits/edmond.webp
 pri7	data/core/images/portraits/humans/mage.webp
 pri8	data/core/images/portraits/humans/mage-arch.webp
 env1	data/core/images/portraits/humans/fencer.webp
