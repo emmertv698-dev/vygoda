@@ -3885,6 +3885,17 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   function tickEvery(n){ return n <= 7 ? 1 : n <= 13 ? 2 : n <= 26 ? 3 : 6; }
   var anKind = 'exp';
+  // числа в плитках: если самое длинное не помещается, уменьшаем все плитки ряда одинаково
+  function fitFacts(){
+    Array.prototype.forEach.call(document.querySelectorAll('.facts'), function(f){
+      var bs = Array.prototype.slice.call(f.querySelectorAll('.fact b')); if (!f.offsetWidth || !bs.length) return;
+      bs.forEach(function(b){ b.style.fontSize = ''; });
+      var fs = parseFloat(getComputedStyle(bs[0]).fontSize), k = bs.reduce(function(m, b){ return Math.min(m, b.clientWidth / Math.max(1, b.scrollWidth)); }, 1);
+      if (k < 1) bs.forEach(function(b){ b.style.fontSize = Math.max(11, Math.floor(fs * k * 10) / 10 - .3) + 'px'; });
+    });
+  }
+  addEventListener('resize', fitFacts);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFacts);
   function renderAnalysis(){
     Array.prototype.forEach.call(document.querySelectorAll('#anKind button'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-k') === anKind ? 'true' : 'false'); b.setAttribute('aria-pressed', b.getAttribute('data-k') === anKind ? 'true' : 'false'); });
     Array.prototype.forEach.call(document.querySelectorAll('#viewSpend [data-an]'), function(x){ x.hidden = false; });
@@ -3930,6 +3941,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       facts = [[fmt(round1000(aE2)), 'расход/мес'], [fmt(round1000(median(usedE))), 'медиана/мес'], [fmt(round100(aE2 / 30.4)), 'в день']];
     }
     facts.forEach(function(x){ var c = mk('div', 'fact'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); f.appendChild(c); });
+    fitFacts();
     renderInsights(isM, full, all, R);
 
     // главный график
@@ -6807,7 +6819,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     $('fab').hidden = tab !== 'Family';
     $('top').hidden = tab === 'Home';
     $('hello').textContent = TAB_NAMES[tab];
-    closePop(); window.scrollTo(0, back ? navScroll[tab] || 0 : 0); navSync();
+    fitFacts(); closePop(); window.scrollTo(0, back ? navScroll[tab] || 0 : 0); navSync();
   }
   var popFrom = null;
   function openPop(from){ navSync(); popFrom = from; from.classList.add('open'); buzz(6); $('pop').classList.add('show'); $('popBg').classList.add('show'); from.setAttribute('aria-expanded', 'true'); var c = $('pop').querySelector('[aria-current]') || $('pop').querySelector('button'); setTimeout(function(){ c.focus(); }, 30); }
