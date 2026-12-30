@@ -1231,6 +1231,15 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .bcards.compact .bcard.lift{background:var(--tint)!important;transform:none}
 .bcards.compact .bcard.target{box-shadow:inset 0 0 0 2px var(--gold)!important;border-radius:12px}
 .bcards.compact .bcard.addt{border:0;border-top:1px solid var(--line);min-height:48px;display:flex;color:var(--accent);font-weight:600;justify-content:flex-start;padding-left:54px}
+/* сальдо в «Общих» */
+.saldo{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.saldo > span{font-size:14px;color:var(--muted)}
+.saldo > b{font-size:30px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.saldo > b.neg,.ietab .neg{color:var(--warn)}
+.saldo > small{font-size:13px;color:var(--muted);line-height:1.45}
+.ietab .pos{color:var(--accent)}.ietab tr:last-child td{font-weight:600}
+.ietab td,.ietab th{font-size:13px}
+.chart text.sd{font-weight:600;fill:var(--accent)}.chart text.sd.neg{fill:var(--warn)}
 /* поиск, прогноз, долги, разделение чека */
 .fbtn.ico{padding:6px 9px;margin-left:auto}.fbtn.ico + .fbtn{margin-left:0}
 .lblrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1393,11 +1402,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       <p class="hint pick-hint">Нажмите на столбик — ниже покажу категории за него</p>
     </div>
     <div class="card" id="ieCard" data-an="all">
-      <h2>Доходы и расходы</h2>
-      <ul class="legend"><li><span class="k-a"></span>доход</li><li><span class="k-b"></span>расход</li></ul>
+      <div class="saldo" id="saldo"></div>
+      <ul class="legend" id="ieLegend"><li><span class="k-a"></span>доход</li><li><span class="k-b"></span>расход</li></ul>
       <div class="chart" id="chartIE"></div>
       <p class="hint pick-hint">Нажмите на месяц — ниже покажу, на что ушли деньги</p>
-      <details><summary>Таблица</summary><table id="ieTable"></table></details>
+      <details><summary>Таблица</summary><table id="ieTable" class="ietab"></table></details>
     </div>
     <div class="card" id="incCard" data-an="inc">
       <h2>Доходы по месяцам</h2>
@@ -3756,9 +3765,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var med = v.length ? v[Math.floor(v.length / 2)] : 0;
     return (bigCache = Math.max(300000, 2 * med));
   }
+  function sgn(v){ v = Math.round(v); return (v > 0 ? '+' : '') + fmt(v); }
   function pairBars(host, data, label, onPick, sel){
     host.textContent = '';
-    var W = 360, H = 222, L = 40, R = 6, T = 46, B = 22, base = H - B, plotH = base - T, plotW = W - L - R;
+    // под месяцами — сальдо каждого, если подписи помещаются
+    var sd = data.length <= 6, X = sd ? 17 : 0, W = 360, H = 222 + X, L = 40, R = 6, T = 46, B = 22 + X, base = H - B, plotH = base - T, plotW = W - L - R;
     var top = Math.max.apply(null, data.map(function(d){ return Math.max(d.a, d.b); }).concat([1]));
     var step = niceStep(top), max = Math.ceil(top / step) * step;
     var svg = el('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label});
@@ -3769,9 +3780,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var fade = sel != null && sel >= 0 && sel !== i;
       svg.appendChild(el('path', {d: colPath(x0, base - d.a / max * plotH, bw, base), 'class': 'm-a', opacity: fade ? 0.3 : 1}));
       svg.appendChild(el('path', {d: colPath(x0 + bw + 2, base - d.b / max * plotH, bw, base), 'class': 'm-b' + (d.part ? ' dim' : ''), opacity: fade ? 0.3 : d.part ? 0.55 : 1}));
-      svg.appendChild(el('text', {x: L + slot * i + slot / 2, y: H - 6, 'text-anchor': 'middle'}, d.tick));
+      svg.appendChild(el('text', {x: L + slot * i + slot / 2, y: H - 6 - X, 'text-anchor': 'middle'}, d.tick));
+      if (sd && (d.a || d.b)) svg.appendChild(el('text', {x: L + slot * i + slot / 2, y: H - 5, 'text-anchor': 'middle', 'class': 'sd' + (d.a < d.b ? ' neg' : ''), opacity: fade ? 0.4 : 1}, (d.a > d.b ? '+' : '') + (Math.abs(d.a - d.b) >= 1e6 ? mln(d.a - d.b).replace('млн', 'М') : short(round1000(d.a - d.b)))));
       var hit = el('rect', {x: L + slot * i, y: 0, width: slot, height: H, 'class': 'hit', tabindex: 0, role: 'img', 'aria-label': d.name + ': доход ' + fmt(d.a) + ' ₸, расход ' + fmt(d.b) + ' ₸'});
-      function on(){ tip.show((L + slot * i + slot / 2) / W * 100, (base - Math.max(d.a, d.b) / max * plotH - 5) / H * 100, d.name + ', ' + (d.a - d.b >= 0 ? 'отложено ' : 'минус ') + fmt(Math.abs(d.a - d.b)), '+' + fmt(d.a) + ' / −' + fmt(d.b) + ' ₸'); }
+      function on(){ tip.show((L + slot * i + slot / 2) / W * 100, (base - Math.max(d.a, d.b) / max * plotH - 5) / H * 100, d.name + ', ' + 'сальдо ' + sgn(d.a - d.b), '+' + fmt(d.a) + ' / −' + fmt(d.b) + ' ₸'); }
       hit.addEventListener('mouseenter', on); hit.addEventListener('focus', on); hit.addEventListener('click', function(){ on(); if (onPick) onPick(i); });
       if (sel === i) showSel = on;
       hit.addEventListener('mouseleave', rest); hit.addEventListener('blur', rest);
@@ -3905,13 +3917,27 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         {h: 180, ref: avg, trend: trendSeg(lr, first), label: 'Расходы по месяцам с линией тренда', sel: ysel, onPick: function(i){ pickSel(monthSel(months[i])); }});
     }
     // доходы и расходы
-    $('ieCard').hidden = isM;
+    // сальдо: доходы минус расходы за период или за выбранный месяц
+    (function(){
+      var a = anSel ? anSel.s : from, b = anSel ? anSel.e : END, box = $('saldo'); box.textContent = '';
+      function inP(t){ return t.date >= a && t.date <= b; }
+      function tot(l){ return l.reduce(function(s, t){ return s + t.amt; }, 0); }
+      var i = tot(incs.filter(inP)), e = tot(exps.filter(inP)), o = anNoBig ? tot(bigs.filter(inP)) : 0;
+      box.appendChild(mk('span', null, 'Сальдо · ' + (anSel ? anSel.label : cust ? 'за период' : {m: 'за месяц', '3': 'за 3 месяца', '6': 'за 6 месяцев', y: 'за год'}[anPer] || 'за всё время')));
+      box.appendChild(mk('b', i - e < 0 ? 'neg' : null, sgn(i - e) + ' ₸'));
+      box.appendChild(mk('small', null, 'доходы ' + fmt(i) + ' ₸ − расходы ' + fmt(e) + ' ₸'));
+      if (o) box.appendChild(mk('small', null, 'с разовыми покупками: ' + sgn(i - e - o) + ' ₸'));
+    })();
+    ['ieLegend', 'chartIE'].forEach(function(k){ $(k).hidden = isM; }); $('ieCard').querySelector('.pick-hint').hidden = $('ieCard').querySelector('details').hidden = isM;
     if (!isM){
       var te2 = tickEvery(months.length);
       var isel = anSel ? months.indexOf(anSel.s.slice(0, 7)) : -1; if (anSel && anSel.s.slice(0, 7) !== anSel.e.slice(0, 7)) isel = -1;
       pairBars($('chartIE'), months.map(function(ym, i){ return {ym: ym, a: mInc[i], b: mExp[i], tick: (months.length - 1 - i) % te2 === 0 ? ymName(ym, true) : '', name: ymName(ym), part: prog && i === months.length - 1}; }), 'Доходы и расходы по месяцам', function(i){ pickSel(monthSel(months[i])); }, isel);
       var tb = $('ieTable'); tb.textContent = '';
-      months.slice().reverse().forEach(function(ym, j){ var i = months.length - 1 - j; if (!mInc[i] && !mExp[i]) return; var r = mk('tr'); r.appendChild(mk('td', null, ymName(ym))); r.appendChild(mk('td', 'num', '+' + fmt(mInc[i]))); r.appendChild(mk('td', 'num', '−' + fmt(mExp[i]))); tb.appendChild(r); });
+      function ieRow(n, a, b){ var r = mk('tr'), d = a - b; r.appendChild(mk('td', null, n)); r.appendChild(mk('td', 'num', '+' + fmt(a))); r.appendChild(mk('td', 'num', '−' + fmt(b))); r.appendChild(mk('td', 'num ' + (d < 0 ? 'neg' : 'pos'), sgn(d))); tb.appendChild(r); }
+      var hr = mk('tr'); ['', 'Доход', 'Расход', 'Сальдо'].forEach(function(x, i){ hr.appendChild(mk('th', i ? 'num' : null, x)); }); tb.appendChild(hr);
+      months.slice().reverse().forEach(function(ym, j){ var i = months.length - 1 - j; if (mInc[i] || mExp[i]) ieRow(ymName(ym, true) + ' ' + ym.slice(0, 4), mInc[i], mExp[i]); });
+      ieRow('Итого', mInc.reduce(function(s, v){ return s + v; }, 0), mExp.reduce(function(s, v){ return s + v; }, 0));
     }
     // статистика покупок
     var st = $('stats'); st.textContent = '';
