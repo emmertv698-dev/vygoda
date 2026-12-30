@@ -1849,7 +1849,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (PAY_MODE === 'auto'){ var dd = detectPayday(); if (dd === 'end' || dd === 'end'){ PAYDAY = MONTH_DAYS; PAY_SRC = 'конец месяца, по истории'; } else if (dd){ PAYDAY = +dd; PAY_SRC = dd + '-е, по истории'; } else { PAY_SRC = PAYDAY + '-е'; } return; }
     PAY_SRC = PAYDAY + '-е';
   }
-  function daysToPay(){ return PAYDAY > TODAY ? PAYDAY - TODAY : MONTH_DAYS - TODAY + Math.min(PAYDAY, 28); }
+  // зарплата этого месяца уже пришла (или так отметили) — следующая ждётся в следующем месяце
+  function payGot(){ return allOps().reduce(function(s, t){ return !isExp(t) && t.cat === 'Зарплата' && t.date >= MS && t.date <= TD ? s + t.amt : s; }, 0); }
+  function payDone(){ if (profile && profile.payGot === CUR_YM) return true; var g = payGuess(); return g > 0 && payGot() >= g * .8; }
+  function payDayIn(ym){ var dim = dimUTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1); return /^конец/.test(PAY_SRC) ? dim : Math.min(PAYDAY, dim); }
+  function daysToPay(){ return PAYDAY > TODAY && !payDone() ? PAYDAY - TODAY : MONTH_DAYS - TODAY + payDayIn(ymAdd(CUR_YM, 1)); }
 
   /* ---------- utils ---------- */
   function $(id){ return document.getElementById(id); }
@@ -3144,8 +3148,20 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var ev = billsAhead(n).map(function(x){ return {i: x.i, name: x.b.name, amt: -x.amt, go: function(){ billSheet(x.b); }}; });
     debts().forEach(function(d){ if (d.dir !== 'out' || !d.due || !debtLeft(d)) return; var i = Math.max(0, Math.round((Date.parse(d.due) - TDD) / DAY)); if (i < n) ev.push({i: i, name: 'Долг: ' + d.name, amt: -debtLeft(d), go: function(){ debtSheet(d); }}); });
     var pg = payGuess();
-    if (pg) for (var k = 0; k < 3; k++){ var ym = ymAdd(CUR_YM, k), dim = dimUTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1), day = /^конец/.test(PAY_SRC) ? dim : Math.min(PAYDAY, dim), i = Math.round((Date.parse(ym + '-' + pad(day)) - TDD) / DAY); if (i > 0 && i < n) ev.push({i: i, name: 'Зарплата', amt: pg, inc: true}); }
+    if (pg) for (var k = 0; k < 3; k++){
+      // в этом месяце — только то, что ещё не пришло (например, после аванса)
+      if (k === 0 && payDone()) continue;
+      var ym = ymAdd(CUR_YM, k), i = Math.round((Date.parse(ym + '-' + pad(payDayIn(ym))) - TDD) / DAY), v = k ? pg : pg - payGot();
+      if (i > 0 && i < n) ev.push({i: i, name: 'Зарплата', amt: v, inc: true, go: (function(k){ return function(){ payAsk(k === 0); }; })(k)});
+    }
     return ev.sort(function(a, b){ return a.i - b.i || b.amt - a.amt; });
+  }
+  function payAsk(cur){
+    dialog('Ожидаемая зарплата', function(b, close){
+      b.appendChild(mk('p', 'hint', 'Это предположение: обычная сумма категории «Зарплата» за последние 3 месяца — ' + fmt(payGuess()) + ' ₸' + (cur && payGot() ? ', минус уже полученные в этом месяце ' + fmt(payGot()) + ' ₸' : '') + '. Дата: ' + PAY_SRC + '.'));
+      if (cur){ var g = mk('button', 'btn wide', 'В этом месяце больше не жду'); g.type = 'button'; g.addEventListener('click', function(){ close(); profile.payGot = CUR_YM; renderAll(); toast('Убрал из прогноза', function(){ delete profile.payGot; renderAll(); }); }); b.appendChild(g); }
+      var d = mk('button', 'btn soft wide', 'Изменить дату'); d.type = 'button'; d.addEventListener('click', function(){ close(); paydaySheet(); }); b.appendChild(d);
+    });
   }
   function fcLine(n, pace, ev){ var b0 = spendable(), out = []; for (var j = 0; j <= n; j++) out.push(ev.reduce(function(s, e){ return e.i <= j ? s + e.amt : s; }, b0 - pace * j)); return out; }
   function renderForecast(pace, onceM){
