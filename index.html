@@ -241,7 +241,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nav button[aria-selected="true"]{color:var(--accent);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
 
 /* category colours: palette.md slots 1-8 */
-:root{--c1:#2D5DA1;--c2:#C0622B;--c3:#1F8A5E;--c4:#C7921E;--c5:#A34E8E;--c6:#5E8A1E;--c7:#6A4FB0;--c8:#B83D3D;--c0:#9A9282}
+:root{--c9:#7E9C3B;--c10:#A9714B;--c11:#5C7C99;--c12:#D38BA0;--c13:#A89B45;--c14:#7C6A9E;--c15:#9C5A6B;--c16:#78B7A0;--c1:#2D5DA1;--c2:#C0622B;--c3:#1F8A5E;--c4:#C7921E;--c5:#A34E8E;--c6:#5E8A1E;--c7:#6A4FB0;--c8:#B83D3D;--c0:#9A9282}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c1:#4A7CC4;--c2:#D9773E;--c3:#2FA672;--c4:#B0832A;--c5:#C068AA;--c6:#6E9A2E;--c7:#8A72D0;--c8:#D65A5A;--c0:#5E625A}}
 :root[data-theme="dark"]{--c1:#4A7CC4;--c2:#D9773E;--c3:#2FA672;--c4:#B0832A;--c5:#C068AA;--c6:#6E9A2E;--c7:#8A72D0;--c8:#D65A5A;--c0:#5E625A}
 .ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff}
@@ -1245,6 +1245,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .lblrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lblrow .link{font-size:13px;padding:2px 0}
 .oplinks{display:flex;flex-wrap:wrap;gap:4px 20px}
+.facts.in .fact{background:var(--bg);border:0}
+#famCats .acat-ops{margin-left:0}.fbar2{display:flex;gap:2px}.fbar2 i{height:100%;transition:width .4s}
+.famp{display:flex;flex-direction:column;gap:2px}.famp + .famp{margin-top:6px}
+.famp h3{margin:0;font-size:15px;font-weight:600}
+.legend .k-me,.legend .k-p2,.legend .k-kid{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.k-me{background:var(--accent)}.k-p2{background:var(--c7)}.k-kid{background:var(--c4)}
 .opnote{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);background:var(--tint);border-radius:12px;padding:8px 12px}
 .opnote .link{font-size:13px;padding:0;flex:none}
 .sprow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
@@ -1569,20 +1575,36 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 
   <!-- СЕМЬЯ -->
   <section id="viewFamily" style="display:contents" hidden>
-    <div class="hero plain">
-      <div class="hero-label" id="famLbl">Семья потратила за месяц</div>
-      <div class="hero-num"><span id="famNum"></span> ₸</div>
-      <div class="bar" id="famBar" style="margin-top:4px"><i></i></div>
-      <div class="hero-sub" id="famSub" style="color:var(--muted)"></div>
+    <div class="card" id="famHero">
+      <div class="pnav"><button class="arrow" type="button" id="famPrev" aria-label="Предыдущий месяц">‹</button><b id="famMonth"></b><button class="arrow" type="button" id="famNext" aria-label="Следующий месяц">›</button></div>
+      <div class="saldo" id="famSaldo"></div>
+      <div class="facts" id="famFacts"></div>
+      <div id="famLim"></div>
+    </div>
+    <div class="card">
+      <h2>Вклад каждого</h2>
+      <div class="bars" id="famMembers"></div>
+    </div>
+    <div class="card" id="famIeCard">
+      <h2>Доходы и расходы семьи</h2>
+      <p class="lead" id="famAvg"></p>
+      <ul class="legend"><li><span class="k-a"></span>доход</li><li><span class="k-b"></span>расход</li></ul>
+      <div class="chart" id="famIE"></div>
+      <p class="hint pick-hint">Нажмите на месяц, чтобы открыть его целиком</p>
+    </div>
+    <div class="card">
+      <h2>На что тратит семья</h2>
+      <ul class="legend" id="famLeg"></ul>
+      <div id="famCats"></div>
     </div>
     <div class="card" id="partnerCard"></div>
     <div class="card">
-      <h2>Дети</h2>
-      <div id="kids" style="display:flex;flex-direction:column;gap:10px"></div>
+      <h2>Семейные цели</h2>
+      <div id="famGoal" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
     <div class="card">
-      <h2>Кто сколько</h2>
-      <div class="bars" id="famMembers"></div>
+      <h2>Дети</h2>
+      <div id="kids" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
     <div class="card" id="linkCard" hidden>
       <div class="card-head"><h2>Наши категории</h2><button class="link" type="button" id="linkHelp">Как это?</button></div>
@@ -1590,11 +1612,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       <div class="lnk" id="linkBox"></div>
     </div>
     <div class="card">
-      <h2>Семейные цели</h2>
-      <div id="famGoal" style="display:flex;flex-direction:column;gap:10px"></div>
-    </div>
-    <div class="card">
-      <h2>Траты семьи</h2>
+      <h2>Операции семьи</h2>
+      <div id="famWho"></div>
       <ul class="list" id="famList"></ul>
     </div>
   </section>
@@ -1808,7 +1827,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     {id:'laptop', name:'Ноутбук', target:380000, monthly:30000, history:[150000,180000,200000,230000,260000,290000]}
   ];
   var selGoal = 'cushion', famFilter = 'all';
-  var FAM_LIMIT = 800000, PARTNER_SPENT = 98300;
   var pops = [], ftrIn = []; // траты партнёра и входящие переводы от него (приходят из таблицы)
 
   var assets = [
@@ -1826,7 +1844,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   var NW_MONTHS = ['дек','янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя'];
 
   if (REAL){
-    bills = []; subs = []; kids = []; famTx = []; PARTNER_SPENT = 0; FAM_LIMIT = 0; NW_HIST = [];
+    bills = []; subs = []; kids = []; famTx = []; NW_HIST = [];
     tx = [];
     goals = [{id:'cushion', name:'Подушка безопасности', target:600000, monthly:30000, history:[0,0,0,0,0,0]}];
     selGoal = 'cushion';
@@ -1850,7 +1868,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     PAY_SRC = PAYDAY + '-е';
   }
   // зарплата этого месяца уже пришла (или так отметили) — следующая ждётся в следующем месяце
-  function payGot(){ return allOps().reduce(function(s, t){ return !isExp(t) && t.cat === 'Зарплата' && t.date >= MS && t.date <= TD ? s + t.amt : s; }, 0); }
+  function payGot(){ return allOps().reduce(function(s, t){ return !isExp(t) && t.cat === 'Зарплата' && t.date >= MS && t.date <= TD && !(PAYDAY >= 24 && +t.date.slice(8) <= 7) ? s + t.amt : s; }, 0); } // пришла 1–7-го при выплате в конце месяца — это задержка за прошлый
   function payDone(){ if (profile && profile.payGot === CUR_YM) return true; var g = payGuess(); return g > 0 && payGot() >= g * .8; }
   function payDayIn(ym){ var dim = dimUTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1); return /^конец/.test(PAY_SRC) ? dim : Math.min(PAYDAY, dim); }
   function daysToPay(){ return PAYDAY > TODAY && !payDone() ? PAYDAY - TODAY : MONTH_DAYS - TODAY + payDayIn(ymAdd(CUR_YM, 1)); }
@@ -2386,7 +2404,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   /* ---------- add / edit ---------- */
   function ringIcon(c){
     var w = mk('div', 'ringw'), used = catSpent(c.name), pct = c.limit ? Math.min(1, used / c.limit) : 0;
-    var hot = c.limit && used / TODAY * MONTH_DAYS > c.limit;
+    var hot = c.limit && projM(used, TODAY < 10 ? avgMonthCat(c.name) : 1) > c.limit;
     var svg = el('svg', {'class': 'ring', viewBox: '0 0 62 62', 'aria-hidden': 'true'}), r = 29, C = 2 * Math.PI * r;
     svg.appendChild(el('circle', {'class': 'tr', cx: 31, cy: 31, r: r}));
     if (pct > 0) svg.appendChild(el('circle', {'class': 'pr' + (hot ? ' hot' : ''), cx: 31, cy: 31, r: r, 'stroke-dasharray': (pct * C) + ' ' + C}));
@@ -3487,7 +3505,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var R = 80, C = 2 * Math.PI * R, svg = el('svg', {viewBox: '0 0 210 210', role: 'img', 'aria-label': (kind === 'inc' ? 'Доходы' : 'Расходы') + ' по категориям'});
     if (!total){ svg.appendChild(el('circle', {cx: 105, cy: 105, r: R, fill: 'none', stroke: 'var(--grid)', 'stroke-width': 26})); }
     else {
-      var acc = 0, gap = groups.length > 1 ? 2.5 : 0;
+      var acc = 0, gap = groups.length > 9 ? 1.5 : groups.length > 1 ? 2.5 : 0;
       groups.forEach(function(g){
         var len = g.sum / total * C;
         var c = el('circle', {cx: 105, cy: 105, r: R, 'class': 'seg' + (view.open === g.name ? ' on' : ''), stroke: g.color,
@@ -3657,9 +3675,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     rows.slice(0, 8).forEach(function(r){ var s = r.cat && r.cat.color; if (s && !usedS[s]) usedS[s] = 1; else r.fill = true; });
     var freeS = [1, 2, 3, 4, 5, 6, 7, 8].filter(function(s){ return !usedS[s]; });
     rows.slice(0, 8).forEach(function(r){ if (r.fill && freeS.length){ var s = freeS.shift(); r.color = 'var(--c' + s + ')'; r.slot = s; } });
-    rows.slice(8).forEach(function(r, i){ if (!(r.cat && r.cat.color)){ r.fill = true; r.slot = i % 8 + 1; r.color = 'var(--c' + r.slot + ')'; } });
-    var groups = rows.slice(0, 7);
-    if (rows.length > 7){ var rest = rows.slice(7).reduce(function(s, g){ return s + g.sum; }, 0); groups.push({key: null, name: 'Остальное', sum: rest, color: 'var(--c0)'}); }
+    // после восьмой — дополнительные оттенки, чтобы цвета в кольце не повторялись
+    rows.slice(8).forEach(function(r, i){ r.fill = true; r.slot = i % 8 + 9; r.color = 'var(--c' + r.slot + ')'; });
+    // каждая категория — своим цветом; в серый уходят только доли меньше 1,2%, если их несколько
+    var groups = rows.filter(function(g, i){ return i < 8 || (i < 16 && g.sum >= total * .012); }), small = rows.slice(groups.length);
+    if (small.length === 1 && groups.length < 16){ groups.push(small[0]); small = []; }
+    if (small.length) groups.push({key: '~small', name: 'Мелкие: ' + small.length + ' ' + plural(small.length, 'категория', 'категории', 'категорий'), sum: small.reduce(function(s, g){ return s + g.sum; }, 0), color: 'var(--c0)'});
     donut($('donut'), groups, total, view.kind);
     // свёрнутый вид: полоса долей и итог
     var mb = $('dmBar'); mb.textContent = ''; groups.forEach(function(g){ var i = mk('i'); i.style.flex = String(Math.max(g.sum, total * .012)); i.style.background = g.color; mb.appendChild(i); });
@@ -3669,7 +3690,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     // сравнение с тем же отрезком прошлого периода
     var pr = range(view.per, view.off - 1), pe = pr.e;
     if (view.off === 0 && view.per !== 'custom'){ var span = (Date.parse(TD) + DAY - Date.parse(r.s)); pe = isoOf(Math.min(Date.parse(pr.e), Date.parse(pr.s) + span)); }
-    var prevTotal = allOps().reduce(function(s, t){ return !isInv(t) && (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= pr.s && t.date < pe && hid.indexOf(t.cat) === -1 ? s + t.amt : s; }, 0);
+    var prevTotal = (view.sc === 'fam' ? allOps().concat(popsMine()) : allOps()).reduce(function(s, t){ return !isInv(t) && (isExp(t) ? 'exp' : 'inc') === view.kind && t.date >= pr.s && t.date < pe && hid.indexOf(t.cat) === -1 ? s + t.amt : s; }, 0);
     var cmp = $('cmp'); cmp.textContent = '';
     if (prevTotal && total){
       var d = Math.round((total - prevTotal) / prevTotal * 100);
@@ -3743,16 +3764,17 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     // темп: обычные дни этого месяца и последних 60 дней, без разовых покупок и регулярных платежей
     var monthOps = novExp().filter(function(t){ return paidByMe(t); }), onceM = monthOps.filter(isOnce);
     var normM = monthOps.reduce(function(s, t){ return isOnce(t) || isBillOp(t) ? s : s + t.amt; }, 0) / TODAY;
-    var s60 = isoOf(TDD - 60 * DAY), hasHist = allOps().some(function(t){ return t.date < s60; });
-    var norm60 = allOps().reduce(function(s, t){ return isSpend(t) && paidByMe(t) && t.date >= s60 && t.date < TD && !isOnce(t) && !isBillOp(t) ? s + t.amt : s; }, 0) / 60;
-    var pace = hasHist ? (normM + norm60) / 2 : normM;
+    var s60 = isoOf(TDD - 60 * DAY), fst = allOps().reduce(function(m, t){ return isExp(t) && t.date < m ? t.date : m; }, TD), nD = Math.min(60, Math.round((TDD - Date.parse(fst)) / DAY));
+    var norm60 = nD ? allOps().reduce(function(s, t){ return isSpend(t) && paidByMe(t) && t.date >= s60 && t.date < TD && !isOnce(t) && !isBillOp(t) ? s + t.amt : s; }, 0) / nD : 0;
+    // в начале месяца своих дней мало — опираемся на прошлые; к 15-му числу поровну
+    var wM = nD >= 14 ? Math.min(.5, TODAY / 30) : 1, pace = normM * wM + norm60 * (1 - wM);
     renderForecast(pace, onceM);
 
     var box = $('catBars'), limSum = 0, spSum = 0; box.textContent = '';
     cats.forEach(function(c){ if (!c.limit) return;
       var s = catSpent(c.name); limSum += c.limit; spSum += s;
       var so = novExp().reduce(function(a, t){ return t.cat === c.name && paidByMe(t) && (isOnce(t) || t.bill) ? a + t.amt : a; }, 0);
-      var proj = (s - so) / TODAY * MONTH_DAYS + so, hot = proj > c.limit;
+      var proj = projM(s - so, TODAY < 10 ? avgMonthCat(c.name) : 1) + so, hot = proj > c.limit;
       var b = mk('button', 'ltile' + (s > c.limit ? ' over' : hot ? ' hot' : '')); b.type = 'button'; b.setAttribute('aria-label', c.name + ': ' + fmt(s) + ' из ' + fmt(c.limit) + ' ₸, изменить лимит');
       var ring = mk('div', 'lring'), pc = Math.min(100, s / c.limit * 100); ring.style.setProperty('--p', pc.toFixed(1)); ring.style.setProperty('--rc', s > c.limit ? 'var(--warn)' : colorOf(c));
       ring.appendChild(icon(c, 'sm')); b.appendChild(ring);
@@ -3926,7 +3948,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (isM){
       var sp = exps.reduce(function(s, t){ return s + t.amt; }, 0);
       facts = cust ? [[fmt(sp), 'потрачено'], [fmt(round100(sp / R.days)), 'в день'], [String(exps.length), plural(exps.length, 'покупка', 'покупки', 'покупок')]]
-        : [[fmt(sp), 'потрачено'], [fmt(round100(sp / TODAY)), 'в день'], [fmt(round1000(sp / TODAY * MONTH_DAYS)), 'прогноз']];
+        : [[fmt(sp), 'потрачено'], [fmt(round100(sp / TODAY)), 'в день'], [fmt(round1000(projM(sp, MONTHLY_SPEND))), 'прогноз']];
     } else {
       var used = fExp.map(function(v, i){ return [v, fInc[i]]; }).filter(function(x){ return x[0] || x[1]; });
       var aE = used.reduce(function(s, x){ return s + x[0]; }, 0) / Math.max(1, used.length), aI = used.reduce(function(s, x){ return s + x[1]; }, 0) / Math.max(1, used.length);
@@ -4172,7 +4194,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var ccur = catSums(cs, ce);
     Object.keys(ccur).filter(function(n){ return !mustCat(n); }).forEach(function(n){
       var ms = []; for (var k = 0; k < 6; k++){ var a = new Date(Date.UTC(hist0.getUTCFullYear(), hist0.getUTCMonth() + k, 1)), ym = a.getUTCFullYear() + '-' + pad(a.getUTCMonth() + 1); if (ym + '-01' > he) break; ms.push(E.reduce(function(s, t){ return t.cat === n && t.date.slice(0, 7) === ym && !isBillOp(t) ? s + t.amt : s; }, 0)); }
-      var nz = ms.filter(function(x){ return x > 0; }), usual = nz.length >= 2 ? median(nz) : 0, now = isM ? (R.custom ? ccur[n] / R.days * 30.4 : ccur[n] / TODAY * MONTH_DAYS) : ccur[n] / nM;
+      var nz = ms.filter(function(x){ return x > 0; }), usual = nz.length >= 2 ? median(nz) : 0, now = isM ? (R.custom ? ccur[n] / R.days * 30.4 : projM(ccur[n], usual)) : ccur[n] / nM;
       if (usual && now - usual >= 5000) tips.push({n: n, now: now, usual: usual, gain: now - usual});
     });
     tips.sort(function(a, b){ return b.gain - a.gain; }).slice(0, 2).forEach(function(x){ add('', '✂', [B(x.n), ': ' + (isM ? (R.custom ? '≈ ' : 'идёт к ') : '') + fmt(round1000(x.now)) + ' ₸ в месяц, обычно ' + fmt(round1000(x.usual)) + ' ₸. Вернуться к обычному — ', B('−' + fmt(round1000(x.gain)) + ' ₸'), ' в месяц.']); });
@@ -4401,11 +4423,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
 
   /* ---------- СЕМЬЯ ---------- */
-  function kidSpent(k){
-    var by = {};
-    novExp().forEach(function(t){ if (t.who === k.id){ var c = t.kidCat || 'Другое'; by[c] = (by[c] || 0) + t.amt; } });
-    return by;
-  }
   /* ---------- связь категорий с партнёром ---------- */
   var linkSel = [];
   function catLinks(){ if (!profile.catLinks) profile.catLinks = {}; return profile.catLinks; }
@@ -4543,38 +4560,106 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     requestAnimationFrame(draw);
     if (!renderLinks.rs){ renderLinks.rs = true; addEventListener('resize', function(){ if (!$('linkCard').hidden) renderLinks(); }); }
   }
+  // ---- экономика семьи: один месяц целиком, оба партнёра вместе
+  var famOff = 0, famOpen = null, famAllCats = false, famLim = 15, demoP = null;
+  // в демо партнёра нет — его операции придуманы, чтобы показать раздел
+  function demoPops(){
+    if (REAL || syOn() || pops.length) return [];
+    if (demoP) return demoP;
+    demoP = [];
+    for (var k = 0; k < 6; k++){ var ym = ymAdd(CUR_YM, -k);
+      [[5, 'Зарплата', 'Зарплата', 340000, 'inc'], [3, 'Small', 'Продукты', 12400], [7, 'Magnum', 'Продукты', 21800], [9, 'Коммунальные услуги', 'Дом', 28000], [11, 'Аптека', 'Здоровье', 7900], [13, 'Такси', 'Транспорт', 4200], [18, 'Magnum', 'Продукты', 26300], [22, 'Кофейня', 'Кафе', 9800], [26, 'Одежда', 'Одежда', 34000]].forEach(function(x, i){
+        var d = ym + '-' + pad(x[0]); if (d > TD) return;
+        var t = {id: 'dp' + k + i, date: d, time: '12:00', amt: x[4] ? x[3] : Math.round(x[3] * (1 + ((k * 7 + i * 3) % 5 - 2) / 20) / 100) * 100, cat: x[2], name: x[1], who: 'p2', partner: true}; if (x[4]) t.type = 'inc'; demoP.push(t); }); }
+    return demoP;
+  }
+  function famOps(){ return allOps().concat(pops.length ? popsMine() : demoPops()); }
+  function famHas2(){ return partnerOn() || pops.length > 0 || demoPops().length > 0; }
+  function famSum(l){ return l.reduce(function(s, t){ return s + t.amt; }, 0); }
+  function famMonthOf(all, ym, till){ var a = ym + '-01', b = till || ym + '-31', i = 0, e = 0; all.forEach(function(t){ if (t.date < a || t.date > b) return; if (!isExp(t)) i += t.amt; else if (!isInv(t)) e += t.amt; }); return {ym: ym, i: i, e: e}; }
+  function famLimit(){ return profile.famLimit != null ? profile.famLimit : REAL ? 0 : 800000; }
+  function famLimitAsk(avg){
+    dialog('Лимит семьи на месяц', function(b, close){
+      var a = input('0', 'numeric', famLimit() ? fmt(famLimit()) : ''), save = mk('button', 'btn wide', 'Сохранить'); save.type = 'button';
+      b.appendChild(field('Сумма, ₸', a)); if (avg) b.appendChild(mk('p', 'hint', 'Обычно семья тратит ≈ ' + fmt(round1000(avg)) + ' ₸ в месяц. Пустое поле уберёт лимит.'));
+      save.addEventListener('click', function(){ profile.famLimit = Math.max(0, Math.round(num(a.value || '0') || 0)); close(); renderAll(); }); b.appendChild(save);
+    });
+  }
+  function fbar2(parts, mx){ var b = mk('div', 'bar fbar2'); parts.forEach(function(p){ if (!p[1]) return; var i = mk('i'); i.style.width = p[1] / Math.max(1, mx) * 100 + '%'; i.style.background = 'var(' + {me: '--accent', p2: '--c7', kid: '--c4'}[p[0]] + ')'; b.appendChild(i); }); return b; }
   function renderFamily(){
-    var mine = novExp().filter(function(t){ return t.who === 'me'; }).reduce(function(a, t){ return a + t.amt; }, 0);
-    var kidTotals = kids.map(function(k){ var by = kidSpent(k), s = 0; for (var c in by) s += by[c]; return s; });
-    var kidsSum = kidTotals.reduce(function(a, b){ return a + b; }, 0);
-    var partner = PARTNER_SPENT + pops.filter(function(t){ return isExp(t) && t.date >= MS && t.date <= TD; }).reduce(function(a, t){ return a + t.amt; }, 0);
-    mine = novExp().filter(function(t){ return !kidOf(t.who); }).reduce(function(a, t){ return a + t.amt; }, 0);
-    var total = mine + partner + kidsSum, proj = total / TODAY * MONTH_DAYS;
-    $('famNum').textContent = fmt(total);
-    $('famLbl').textContent = 'Семья потратила в ' + PREP[CM];
-    var fb = $('famBar'); fb.hidden = !FAM_LIMIT;
-    if (FAM_LIMIT){ fb.firstChild.style.width = Math.min(100, total / FAM_LIMIT * 100) + '%'; fb.classList.toggle('hot', proj > FAM_LIMIT); }
-    $('famSub').textContent = (FAM_LIMIT ? 'из ' + fmt(FAM_LIMIT) + ' ₸ · ' : '') + 'к концу месяца ≈ ' + fmt(round1000(proj)) + ' ₸';
+    var all = famOps(), ym = ymAdd(CUR_YM, famOff), cur = famOff === 0, a = ym + '-01', z = cur ? TD : ym + '-31', two = famHas2(), pn = whoName('p2').split(' ')[0];
+    var ops = all.filter(function(t){ return t.date >= a && t.date <= z; }), inc = ops.filter(function(t){ return !isExp(t); }), exp = ops.filter(isSpend), invs = ops.filter(isInv);
+    var I = famSum(inc), E = famSum(exp), first = all.reduce(function(m, t){ return t.date < m ? t.date : m; }, TD).slice(0, 7);
+    $('famMonth').textContent = ymName(ym); $('famNext').disabled = cur; $('famPrev').disabled = ym <= first;
 
-    var kb = $('kids'); kb.textContent = '';
-    kids.forEach(function(k, idx){
+    // итог месяца
+    var box = $('famSaldo'); box.textContent = '';
+    box.appendChild(mk('span', null, I - E >= 0 ? (cur ? 'Остаётся у семьи' : 'Осталось у семьи') : 'Потрачено больше, чем пришло'));
+    box.appendChild(mk('b', I - E < 0 ? 'neg' : null, sgn(I - E) + ' ₸'));
+    var pym = ymAdd(ym, -1), pr = famMonthOf(all, pym, cur ? pym + '-' + pad(TODAY) : null), d = pr.e ? Math.round((E - pr.e) / pr.e * 100) : null;
+    if (d !== null && E) box.appendChild(mk('small', null, d === 0 ? 'Расходы как в прошлом месяце' : 'Расходы на ' + Math.abs(d) + '% ' + (d > 0 ? 'больше' : 'меньше') + ', чем ' + (cur ? 'за те же дни прошлого месяца' : 'месяцем раньше') + ' (' + fmt(pr.e) + ' ₸)'));
+    if (invs.length) box.appendChild(mk('small', null, 'Вложено в имущество: ' + fmt(famSum(invs)) + ' ₸ — не трата'));
+    var ff = $('famFacts'); ff.className = 'facts in'; ff.textContent = '';
+    [[fmt(I), 'доходы'], [fmt(E), 'расходы'], [I > 0 ? Math.round((I - E) / I * 100) + '%' : '—', 'отложено']].forEach(function(x){ var c = mk('div', 'fact'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); ff.appendChild(c); });
+
+    // обычный месяц: до трёх последних полных месяцев с записями
+    var full = []; for (var k = 1; k <= 6 && full.length < 3; k++){ var fm = famMonthOf(all, ymAdd(CUR_YM, -k)); if (fm.i || fm.e) full.push(fm); }
+    var ai = full.length ? full.reduce(function(s, m){ return s + m.i; }, 0) / full.length : 0, ae = full.length ? full.reduce(function(s, m){ return s + m.e; }, 0) / full.length : 0;
+    var lb = $('famLim'), L = famLimit(); lb.textContent = '';
+    if (L) lb.appendChild(meterRow('Лимит семьи', E > L ? 'сверх ' + fmt(E - L) + ' ₸' : 'осталось ' + fmt(L - E) + ' ₸', E / L * 100, {hot: E > L, sub: fmt(E) + ' из ' + fmt(L) + ' ₸'}));
+    var le = mk('button', 'link', L ? 'Изменить лимит' : 'Задать лимит семьи на месяц'); le.type = 'button'; le.style.paddingLeft = 0; le.addEventListener('click', function(){ famLimitAsk(ae); }); lb.appendChild(le);
+
+    // вклад каждого: кто сколько принёс и оплатил
+    var mem = $('famMembers'); mem.textContent = '';
+    function of(l, p2){ return famSum(l.filter(function(t){ return (t.who === 'p2') === p2; })); }
+    var mi = of(inc, false), me = of(exp, false), pi = of(inc, true), pe = of(exp, true), mxp = Math.max(mi, me, pi, pe, 1), pc = function(v, t){ return t ? Math.round(v / t * 100) + '%' : '0%'; };
+    (two ? [['Я', mi, me], [pn, pi, pe]] : [['Я', mi, me]]).forEach(function(p){
+      var w = mk('div', 'famp'); w.appendChild(mk('h3', null, p[0]));
+      w.appendChild(meterRow('Доход', fmt(p[1]) + ' ₸' + (two ? ' · ' + pc(p[1], I) : ''), p[1] / mxp * 100)); w.appendChild(meterRow('Расход', fmt(p[2]) + ' ₸' + (two ? ' · ' + pc(p[2], E) : ''), p[2] / mxp * 100, {hot: p[2] > p[1] && p[1] > 0})); mem.appendChild(w); });
+    if (two && I && E) mem.appendChild(mk('p', 'hint', 'Вы принесли ' + pc(mi, I) + ' дохода семьи и оплатили ' + pc(me, E) + ' расходов.'));
+    var tOut = transfers.reduce(function(s, x){ return x.ftr && x.date >= a && x.date <= z ? s + (x.amtK != null ? x.amtK : x.amt) : s; }, 0), tIn = ftrIn.reduce(function(s, x){ return x.date >= a && x.date <= z ? s + x.amt : s; }, 0);
+    if (tOut || tIn) mem.appendChild(mk('p', 'hint', 'Между собой: ' + [tOut ? 'вы перевели ' + fmt(tOut) + ' ₸' : '', tIn ? 'вам перевели ' + fmt(tIn) + ' ₸' : ''].filter(Boolean).join(', ') + '. Это не доход и не расход семьи.'));
+    var ks = kids.map(function(k){ return [k.name, famSum(exp.filter(function(t){ return t.who === k.id; }))]; }).filter(function(x){ return x[1]; });
+    if (ks.length) mem.appendChild(mk('p', 'hint', 'Из них на детей: ' + ks.map(function(x){ return x[0] + ' — ' + fmt(x[1]) + ' ₸'; }).join(', ') + '.'));
+
+    // шесть месяцев
+    var ms = []; for (var q = 5; q >= 0; q--){ var y = ymAdd(CUR_YM, -q); if (y >= first) ms.push(famMonthOf(all, y)); }
+    $('famIeCard').hidden = ms.length < 2;
+    $('famAvg').textContent = full.length ? 'Обычно приходит ' + fmt(round1000(ai)) + ' ₸, уходит ' + fmt(round1000(ae)) + ' ₸: ' + (ai >= ae ? 'остаётся ≈ ' : 'не хватает ≈ ') + fmt(round1000(Math.abs(ai - ae))) + ' ₸ в месяц' : '';
+    if (ms.length > 1){ var si = ms.map(function(m){ return m.ym; }).indexOf(ym); pairBars($('famIE'), ms.map(function(m){ return {ym: m.ym, a: m.i, b: m.e, tick: ymName(m.ym, true), name: ymName(m.ym), part: m.ym === CUR_YM}; }), 'Доходы и расходы семьи по месяцам', function(i){ famGo(ms.length - 1 - i); }, cur ? -1 : si); }
+
+    // категории: доля каждого внутри полоски
+    var lg = $('famLeg'); lg.textContent = ''; lg.hidden = !two;
+    [['k-me', 'я'], ['k-p2', pn]].concat(kids.length ? [['k-kid', 'на детей']] : []).forEach(function(x){ var li = mk('li'); li.appendChild(mk('span', x[0])); li.appendChild(document.createTextNode(x[1])); lg.appendChild(li); });
+    var by = {}; exp.forEach(function(t){ var g = by[t.cat] || (by[t.cat] = {n: t.cat, s: 0, me: 0, p2: 0, kid: 0}), w = t.who === 'p2' ? 'p2' : kidOf(t.who) ? 'kid' : 'me'; g.s += t.amt; g[w] += t.amt; });
+    var rows = Object.keys(by).map(function(n){ return by[n]; }).sort(function(x, y){ return y.s - x.s; }), cb = $('famCats'); cb.textContent = '';
+    if (!rows.length) cb.appendChild(mk('p', 'hint', 'В этом месяце трат ещё нет'));
+    rows.slice(0, famAllCats ? 999 : 6).forEach(function(g){
+      var open = famOpen === g.n, w = mk('div', 'acat' + (open ? ' open' : '')), b = mk('button', 'acat-h'), m = mk('div', 'acat-m'), h = mk('div', 'acat-t'), sl = mk('div', 'acat-s'); b.type = 'button'; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var known = cats.filter(function(c){ return c.name === g.n; })[0] || partnerCats().filter(function(c){ return c.name === g.n; })[0] || {name: g.n, icon: 'tag', color: 0};
+      b.appendChild(icon(known)); h.appendChild(mk('span', null, g.n)); h.appendChild(mk('b', null, fmt(g.s) + ' ₸')); m.appendChild(h);
+      sl.appendChild(mk('span', null, Math.round(g.s / E * 100) + '%')); sl.appendChild(fbar2([['me', g.me], ['p2', g.p2], ['kid', g.kid]], rows[0].s)); m.appendChild(sl); b.appendChild(m);
+      b.addEventListener('click', function(){ famOpen = open ? null : g.n; buzz(5); renderFamily(); }); w.appendChild(b);
+      if (open){ var ob = mk('div', 'acat-ops'), ul = mk('ul', 'list'), l = exp.filter(function(t){ return t.cat === g.n; }).sort(opDesc);
+        if (two) ob.appendChild(mk('p', 'hint', [g.me ? 'Я ' + fmt(g.me) + ' ₸' : '', g.p2 ? pn + ' ' + fmt(g.p2) + ' ₸' : '', g.kid ? 'на детей ' + fmt(g.kid) + ' ₸' : ''].filter(Boolean).join(' · ')));
+        l.slice(0, 20).forEach(function(t){ ul.appendChild(txRow(t, true)); }); if (l.length > 20) ul.appendChild(mk('li', 'empty', 'и ещё ' + (l.length - 20))); ob.appendChild(ul); w.appendChild(ob); }
+      cb.appendChild(w);
+    });
+    if (rows.length > 6){ var mo = mk('button', 'btn soft small', famAllCats ? 'Свернуть' : 'Все категории · ' + rows.length); mo.type = 'button'; mo.addEventListener('click', function(){ famAllCats = !famAllCats; renderFamily(); }); cb.appendChild(mo); }
+
+    // дети
+    var kb = $('kids'), wk = isoOf(TDD - (new Date(TDD).getUTCDay() + 6) % 7 * DAY); kb.textContent = '';
+    kids.forEach(function(k){
+      var mine = exp.filter(function(t){ return t.who === k.id; }), byK = {}, mx = 1;
+      mine.forEach(function(t){ var c = t.kidCat || t.cat; byK[c] = (byK[c] || 0) + t.amt; mx = Math.max(mx, byK[c]); });
       var card = mk('button', 'kid'), top = mk('div', 'kid-top'); card.type = 'button'; card.setAttribute('aria-label', k.name + ': карманные и траты');
       top.appendChild(mk('div', 'av round kid', k.name.slice(0, 1)));
-      var t = mk('div', 'row-main'); t.appendChild(mk('div', 'row-name', k.name + ', ' + k.age)); t.appendChild(mk('div', 'row-meta', 'в ' + PREP[CM] + ' ' + fmt(kidTotals[idx]) + ' ₸'));
-      top.appendChild(t); card.appendChild(top);
-      var left = k.allowance - k.weekSpent;
-      card.appendChild(meterRow('Карманные на неделю', 'осталось ' + fmt(Math.max(0, left)) + ' ₸', k.weekSpent / k.allowance * 100, {hot: left < 0}));
-      var by = kidSpent(k), list = mk('div', 'bars'), mx = 0, keys = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; });
-      keys.forEach(function(c){ mx = Math.max(mx, by[c]); });
-      keys.forEach(function(c){ list.appendChild(meterRow(c, fmt(by[c]) + ' ₸', by[c] / mx * 100)); });
-      card.appendChild(list);
-      card.addEventListener('click', function(){ kidActions(k); });
-      kb.appendChild(card);
+      var t = mk('div', 'row-main'); t.appendChild(mk('div', 'row-name', k.name + ', ' + k.age)); t.appendChild(mk('div', 'row-meta', 'в ' + PREP[+ym.slice(5) - 1] + ' ' + fmt(famSum(mine)) + ' ₸')); top.appendChild(t); card.appendChild(top);
+      if (k.allowance){ var gv = famSum(allOps().filter(function(t){ return t.who === k.id && t.kidCat === 'Карманные' && t.date >= wk; })); card.appendChild(meterRow('Карманные на этой неделе', gv ? 'выдано ' + fmt(gv) + ' ₸' : 'ещё не выданы', gv / k.allowance * 100, {sub: fmt(k.allowance) + ' ₸ в неделю'})); }
+      var list = mk('div', 'bars'); Object.keys(byK).sort(function(x, y){ return byK[y] - byK[x]; }).forEach(function(c){ list.appendChild(meterRow(c, fmt(byK[c]) + ' ₸', byK[c] / mx * 100)); });
+      card.appendChild(list); card.addEventListener('click', function(){ kidActions(k); }); kb.appendChild(card);
     });
-
-    var mem = $('famMembers'); mem.textContent = '';
-    var people = [['Я', mine], [whoName('p2').split(' ')[0], partner]].concat(kids.map(function(k, i){ return [k.name, kidTotals[i]]; })).sort(function(a, b){ return b[1] - a[1]; });
-    people.forEach(function(p){ mem.appendChild(meterRow(p[0], fmt(p[1]) + ' ₸' + (total ? ' · ' + Math.round(p[1] / total * 100) + '%' : ''), people[0][1] ? p[1] / people[0][1] * 100 : 0)); });
+    var ak = mk('button', 'addrow', '+ Добавить ребёнка'); ak.type = 'button'; ak.addEventListener('click', function(){ kidSheet(); }); kb.appendChild(ak);
 
     var gb = $('famGoal'); gb.textContent = '';
     famGoals().forEach(function(g){ var s = saved(g), row = mk('button', 'fgrow'); row.type = 'button';
@@ -4583,23 +4668,30 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var fa = mk('button', 'addrow', '+ Семейная цель'); fa.type = 'button'; fa.addEventListener('click', function(){ goalEdit(null, true); }); gb.appendChild(fa);
 
     renderLinks();
-    if (!kids.length){ var ak = mk('button', 'addrow', '+ Добавить ребёнка'); ak.type = 'button'; ak.addEventListener('click', kidSheet); kb.appendChild(ak); }
+    // операции выбранного месяца
+    var fw = $('famWho'); fw.textContent = '';
+    if (!two && famFilter === 'p2') famFilter = 'all';
+    if (two || kids.length) fw.appendChild(chips([{value: 'all', label: 'Все'}, {value: 'me', label: 'Я'}].concat(two ? [{value: 'p2', label: pn}] : [], kids.map(function(k){ return {value: k.id, label: k.name}; })), famFilter, function(v){ famFilter = v; famLim = 15; renderFamily(); }));
     var list2 = $('famList'); list2.textContent = '';
-    var all = (syOn() || pops.length ? allOps().filter(function(t){ return isExp(t) && t.date >= isoOf(TDD - 30 * DAY); }).concat(popsMine().filter(function(t){ return t.date >= isoOf(TDD - 30 * DAY); })).sort(function(a, b){ return (b.date + b.time) < (a.date + a.time) ? -1 : 1; }).slice(0, 40) : tx.slice().reverse().concat(famTx));
-    var shown = all.filter(function(t){ return famFilter === 'all' || t.who === famFilter; });
-    if (!shown.length) list2.appendChild(mk('li', 'empty', 'Трат нет'));
-    shown.forEach(function(t){ list2.appendChild(txRow(t, true)); });
+    var shown = ops.filter(function(t){ return famFilter === 'all' || (t.who || 'me') === famFilter; }).sort(opDesc);
+    if (!shown.length) list2.appendChild(mk('li', 'empty', 'Операций нет'));
+    shown.slice(0, famLim).forEach(function(t){ list2.appendChild(txRow(t, true)); });
+    if (shown.length > famLim){ var li = mk('li'), ms2 = mk('button', 'btn soft small', 'Показать ещё'); ms2.type = 'button'; ms2.addEventListener('click', function(){ famLim += 30; renderFamily(); }); li.appendChild(ms2); list2.appendChild(li); }
+    fitFacts();
   }
-  function kidSheet(){
-    openSheet('Добавить ребёнка', function(body){
-      var n = input('Имя'), a = input('Возраст', 'numeric'), al = input('₸ в неделю', 'numeric');
+  function opDesc(a, b){ return (b.date + b.time) < (a.date + a.time) ? -1 : 1; }
+  function famGo(off){ famOff = off ? -off : 0; famOpen = null; famLim = 15; buzz(5); renderFamily(); }
+  function kidSheet(k){
+    openSheet(k ? 'Изменить: ' + k.name : 'Добавить ребёнка', function(body){
+      var n = input('Имя', null, k ? k.name : ''), a = input('Возраст', 'numeric', k ? k.age : ''), al = input('₸ в неделю', 'numeric', k ? fmt(k.allowance) : '');
       var err = mk('p', 'err'); err.setAttribute('role', 'alert');
       var two = mk('div', 'two'); two.appendChild(field('Возраст', a)); two.appendChild(field('Карманные, ₸/нед', al));
-      var save = mk('button', 'btn wide', 'Добавить'); save.type = 'button';
+      var save = mk('button', 'btn wide', k ? 'Сохранить' : 'Добавить'); save.type = 'button';
       save.addEventListener('click', function(){
-        var name = n.value.trim(), age = num(a.value), allow = num(al.value);
+        var name = n.value.trim(), age = num(a.value), allow = num(al.value || '0');
         if (!name){ err.textContent = 'Введите имя'; return; }
         if (!(age > 0) || !(allow >= 0)){ err.textContent = 'Проверьте возраст и сумму'; return; }
+        if (k){ k.name = name; k.age = Math.round(age); k.allowance = Math.round(allow); closeSheet(); renderAll(); return; }
         kids.push({id: 'kid' + Date.now(), name: name.charAt(0).toUpperCase() + name.slice(1), age: Math.round(age), allowance: Math.round(allow), weekSpent: 0, base: {}});
         closeSheet(); renderAll(); toast(name + ' в семье');
       });
@@ -4720,6 +4812,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     });
   }
   function fmtList(ops){ return ops.map(function(t){ return t.name + ' ' + short(t.amt); }).slice(0, 3).join(', ') + (ops.length > 3 ? ' и ещё ' + (ops.length - 3) : ''); }
+  // прогноз на месяц: первые 10 дней темп этого месяца постепенно сменяет обычный — иначе одна покупка 1-го числа умножается на 30
+  function projM(v, usual){ var w = usual ? Math.min(1, TODAY / 10) : TODAY >= 7 ? 1 : 0; return v + (v / TODAY * w + (usual || 0) / 30.4 * (1 - w)) * (MONTH_DAYS - TODAY); }
   function avgMonthCat(name){ var s = 0; [3, 2, 1].map(function(k){ var d = new Date(Date.UTC(CY, CM - k, 1)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); }).forEach(function(ym){ allOps().forEach(function(t){ if (isExp(t) && paidByMe(t) && t.cat === name && t.date.slice(0, 7) === ym) s += t.amt; }); }); return s / 3; }
   function catSheet(){
     openSheet('Новая категория', function(body){
@@ -5563,14 +5657,15 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   function kidActions(k){
     openSheet(k.name, function(body){
-      var give = mk('button', 'btn wide', 'Выдать карманные · ' + fmt(k.allowance) + ' ₸'); give.type = 'button';
+      var give = mk('button', 'btn wide', 'Выдать карманные · ' + fmt(k.allowance) + ' ₸'); give.type = 'button'; give.hidden = !k.allowance;
       give.addEventListener('click', function(){
         tx.push({name: 'Карманные: ' + k.name, cat: 'Дети', amt: k.allowance, time: now(), who: k.id, kidCat: 'Карманные', fresh: true, date: TD});
         k.weekSpent = 0; closeSheet(); renderAll(); toast(k.name + ': +' + fmt(k.allowance) + ' ₸');
       });
       var spend = mk('button', 'btn soft wide', 'Трата на ребёнка'); spend.type = 'button';
       spend.addEventListener('click', function(){ addSheet(k.id, 'exp'); });
-      body.appendChild(give); body.appendChild(spend);
+      var ed = mk('button', 'btn soft wide', 'Изменить'); ed.type = 'button'; ed.addEventListener('click', function(){ kidSheet(k); });
+      body.appendChild(give); body.appendChild(spend); body.appendChild(ed);
     });
   }
   function renderAccounts(){
@@ -6844,6 +6939,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   $('notifBtn').addEventListener('click', notifAsk);
   $('accConv').addEventListener('click', convSheet);
   $('goalAdd').addEventListener('click', function(){ goalEdit(null, false); });
+  $('famPrev').addEventListener('click', function(){ famGo(1 - famOff); }); $('famNext').addEventListener('click', function(){ famGo(-famOff - 1); });
   $('famGoalAdd').addEventListener('click', function(){ goalEdit(null, true); });
   $('menuBtn').addEventListener('click', function(){ openPop($('menuBtn')); });
   $('menuBtn2').addEventListener('click', function(){ openPop($('menuBtn2')); });
