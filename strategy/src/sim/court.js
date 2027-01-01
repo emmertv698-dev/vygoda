@@ -22,6 +22,7 @@ export const TEMPERS = {
   wise: { n: 'Учёный', i: 'open-book', d: 'Верит расчёту и примерам из прошлого', m: { logic: 1.7, honor: 1.1, force: .5, gold: .8, flat: .7 } },
   proud: { n: 'Родовитый', i: 'laurel-crown', d: 'Кровь и честь дома превыше всего', m: { kin: 1.7, honor: 1.4, force: -.4, gold: .4, flat: 1.2 } },
   merry: { n: 'Жизнелюб', i: 'wine-glass', d: 'Любой договор лучше обсуждать за столом', m: { feast: 2, flat: 1.3, kin: 1.2, fear: .4, logic: .8 } } };
+export const tname = (k, f) => f ? TEMPERS[k].n.replace(/ый$/, 'ая') : TEMPERS[k].n;
 export const VICES = { dice: ['Игрок', 'проигрывает казённые деньги в кости'], love: ['Тайная страсть', 'пишет чужой жене неосторожные письма'], heresy: ['Вольнодумец', 'хранит запрещённые книги'], thief: ['Казнокрад', 'ведёт две счётные книги'], plot: ['Заговорщик', 'переписывается с недовольными князьями'], drink: ['Пьяница', 'не помнит, что подписал вчера'], bastard: ['Незаконный сын', 'содержит вторую семью в дальнем монастыре'], fraud: ['Подделыватель', 'подчищает старые грамоты'] };
 const TK = Object.keys(TEMPERS), VK = Object.keys(VICES), PREF = { chan: ['sly', 'wise', 'honest', 'vain'], treas: ['greedy', 'wary', 'wise', 'honest'], marsh: ['martial', 'proud', 'wary', 'merry'], conf: ['pious', 'pious', 'wise', 'honest', 'vain'] };
 const hs = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ h >>> 15) >>> 0; };
@@ -112,5 +113,6 @@ export function finishAudience() {   // удар по рукам или вежл
   else { B.cd['no_' + d.a] = G.t + 14; say(X, 'king', e ? 'Обстоятельства изменились. Говорить больше не о чем.' : s > -15 ? 'Почти. Приезжайте через год, с новыми словами.' : 'Аудиенция окончена. Стража проводит.'); log('deal', `${B.n} отклоняет предложение после аудиенции`, { l: 2, n: d.b, p: B.cap }); } opFlush(); bus.emit('aud', X); return X; }
 export const closeAudience = () => { G.aud = null; };
 // лицо для любого человека: наследник, полководец, гонец
+export const faceNew = (n, role, seed, used) => { const rl = role === 'king' ? (n.ruler.f ? 'q' : 'r') : ROLES[role].f, L = faces(rl, style(n)), h = hs(n.t + role + seed); for (let i = 0; i < L.length; i++) { const k = L[(h + i) % L.length]; if (!used.includes(k)) return k; } return L[h % L.length]; };   // за одним столом двух одинаковых лиц не бывает
 export const faceRole = (n, role, seed) => { const L = faces(role, style(n)); return L[hs(n.t + seed) % L.length]; };
 export const faceRuler = (n, r) => r === n.ruler ? seat(n, 'king').face : faceRole(n, r.f ? 'q' : 'r', r.n);

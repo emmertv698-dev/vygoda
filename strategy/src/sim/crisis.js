@@ -1,5 +1,6 @@
 // Дипломатические кризисы — главный способ менять карту: требования, поддержка держав, уступки, посредники.
 import { G, W, N, P, rnd, chance, clamp, sum, best, nations, isP, log, bus, pname, dist, tOf, treaty, neigh, top, known, isGP, pick } from './core.js';
+import { patrons, sOf, bound } from './sphere.js';
 import { mods, has, dirty, nPower, blocPower, vassalsOf, setOwner, newNation, elective, rebelName, govFor } from './realm.js';
 import { opinion, trust, addOp, addTrust, atWar, setVassal, freeVassal, R, drop, breakTreaty, sign, TREATY, convertNation, opFlush, vassalMax } from './diplo.js';
 import { CULTURES } from '../data/cultures.js';
@@ -32,6 +33,7 @@ export function stance(t, c) {   // >0 — за обороняющегося, <0
   if (treaty(t, c.d, 'ally')) add(`Союз: ${N(c.d).n}`, 60); if (treaty(t, c.a, 'ally')) add(`Союз: ${N(c.a).n}`, -45); for (const x of tOf(c.d)) if (x.k === 'guarantee' && x.a === t && x.b === c.d) add('Гарантия неприкосновенности', 60);
   const A = N(c.a), D = N(c.d); if (n.rivals.includes(c.a)) add('Соперник в беде', 24); if (n.rivals.includes(c.d)) add('Соперник в беде', -24); if (c.g.k !== 'free') add('Страх перед захватчиком', Math.min(34, A.ae * .5)); if (G.coal[c.a]?.includes(t)) add('Коалиция', 40);
   const u = D.union && G.unions[D.union]; if (u) { const h = u.head === t; if (A.union !== D.union && n.union === D.union && c.g.k !== 'ban') add(u.n, h ? 45 + u.ia * .3 : 12 + u.ia * .25); if (h && A.union === D.union && c.g.k !== 'ban' && c.g.k !== 'free') add('Нарушен мир союза', 25 + u.ia * .2); if (c.g.k === 'ban' && n.union === D.union) add('Приговор сейма', -30 - u.ia * .3); }
+  const ps = G.sph ? patrons(c.d) : []; if (ps.includes(t) && !ps.includes(c.a)) add('Край под нашей рукой', 46); else if (G.sph && sOf(c.d)?.k === 'none' && bound(sOf(c.d), t) > 0 && c.g.k !== 'free') add('Ничья земля по уговору держав', 22); if (ps.includes(c.a) && G.sph && bound(sOf(c.d), t) > 0) add('Это их край по уговору', -14);
   if (c.g.k === 'free') add('Сочувствие к восставшим', isGP(c.d) && n.per.ag > .4 ? -14 : 6); if (c.prom?.[t]) add('Обещанная награда', c.prom[t]); add('Цена вмешательства', o.reduce((s, x) => s + x[1], 0) > 0 ? -16 : 16); return { v: o.reduce((s, x) => s + x[1], 0), why: o };
 }
 export const ratio = c => sidePower(c.sa, c.a) / Math.max(1, sidePower(c.sd, c.d) * (1.12 + mods(N(c.d)).fort / 160));

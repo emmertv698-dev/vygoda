@@ -11,6 +11,8 @@ import * as CT from './court.js';
 import * as CB from './cabinet.js';
 import * as WR from './war.js';
 import * as PC from './peace.js';
+import * as CC from './concert.js';
+import { bindLands } from './sphere.js';
 import { NATIONS, SCENARIOS } from '../data/nations.js';
 import { CULTURES } from '../data/cultures.js';
 import { RELIGIONS } from '../data/lore.js';
@@ -18,12 +20,12 @@ import { TECH_LIST, TECHS } from '../data/techs.js';
 import { EVENTS, GOAL_DEFS } from '../data/events.js';
 const { mods, boost, dirty } = RL;
 const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
-export const setup = j => loadWorld(j);
+export const setup = j => { loadWorld(j); bindLands(); };
 // номер растёт, когда старая партия перестаёт подходить к карте: 2 — 807 провинций вместо 666
 export const SAVE_V = 2;
 export function newGame({ scen = 0, player = null, seed = 1, auto = {} } = {}) {
   const S = SCENARIOS[scen], L = NATIONS[scen]; resetIndex();
-  setG({ v: SAVE_V, s: seed | 0, t: 0, year: S.year, month: 0, y0: S.year, scen, player, infl: 1, uid: 1, prov: [null], nations: {}, rel: {}, treaties: [], tv: 0, mapV: 1, agents: [], unions: {}, crises: [], wars: [], inbox: [], log: [], grave: [], gp: [], rank: [], coal: {}, formed: {}, cong: null, stat: { treaties: 0, wars: 0, crises: 0, deals: 0 }, goals: [], done: [], notes: [], letters: [], armies: [], battles: [], know: {}, aud: null, auto: { events: false, build: true, tech: false, revolt: false, ...auto }, over: null, sch: scen ? 1 : 0 });
+  setG({ v: SAVE_V, s: seed | 0, t: 0, year: S.year, month: 0, y0: S.year, scen, player, infl: 1, uid: 1, prov: [null], nations: {}, rel: {}, treaties: [], tv: 0, mapV: 1, agents: [], unions: {}, crises: [], wars: [], inbox: [], log: [], grave: [], gp: [], rank: [], coal: {}, formed: {}, sph: {}, conv: null, tbl: null, acts: [], stat: { treaties: 0, wars: 0, crises: 0, deals: 0 }, goals: [], done: [], notes: [], letters: [], armies: [], battles: [], know: {}, aud: null, auto: { events: false, build: true, tech: false, revolt: false, ...auto }, over: null, sch: scen ? 1 : 0 });
     for (let i = 1; i <= W.N; i++) { const s = W.prov[i]; G.prov.push({ o: null, pop: 1, c: CULTURES[s.c[scen]] ? s.c[scen] : 'latin', r: RELIGIONS[s.r[scen]] ? RELIGIONS[s.r[scen]].k : 'hellenic', good: goodFor(i), b: [], bq: null, ctl: 60, aut: 20, unr: 1, rev: 0, cores: [], cl: {} }); }
   if (!scen) for (let i = 1; i <= W.N; i++) { const p = P(i), k = PAGAN[CULTURES[p.c].g]; if (k && p.r === 'hellenic' && (W.prov[i].o[0] !== 'ROM' || rnd() < .6)) p.r = k; }
   const known = TECH_LIST.filter(t => t.year < S.year - 8).map(t => t.id); const by = {}, ow = W.prov.map(p => p ? p.o[scen] : '-'); for (let k = 0; k < 3; k++) for (let i = 1; i <= W.N; i++) { const p = W.prov[i]; if (ow[i] !== '-' || p.n[0] !== p.n[2] || p.n[0] !== p.n[1]) continue; const c = {}; let m = 0; for (const j of W.near[i]) { m++; if (ow[j] !== '-') c[ow[j]] = (c[ow[j]] || 0) + 1; } const t = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (t && c[t] >= m * .34) ow[i] = t; } for (let i = 1; i <= W.N; i++) { const t = ow[i]; if (t && t !== '-') (by[t] ||= []).push(i); }
@@ -50,7 +52,7 @@ export function tick() {
   if (G.over && !G.over.cont) return; G.t++; G.month++; if (G.month > 11) { G.month = 0; G.year++; }
   G.infl = Math.exp((G.year - 1) / 780); const Y = G.month === 0, L = nations();
   for (const n of L) RL.realmTick(n); WD.vassalTick(); DP.treatyTick(); for (const n of L) if (N(n.t)) WD.techTick(n);
-  AG.agentsTick(); WR.warTick(); CR.crisisTick(); PC.peaceTick(); UN.unionTick(); WD.faithTick(); WD.congressTick(); CB.cabinetTick();
+  AG.agentsTick(); WR.warTick(); CR.crisisTick(); PC.peaceTick(); UN.unionTick(); WD.faithTick(); CC.concertTick(); CB.cabinetTick();
   if (G.t % 4 === 1) for (let i = 1; i <= W.N; i++) { const p = P(i); if (p.bq && p.bq.t <= G.t) { p.b.push(p.bq.b); if (isP(p.o) && !G.auto.build) log('build', `Построено: ${pname(i)}`, { l: 1, p: i }); p.bq = null; G.bv = (G.bv || 0) + 1; } }
   L.forEach((n, k) => { if (!N(n.t)) return; const h = (n.t.charCodeAt(0) * 7 + n.t.charCodeAt(n.t.length - 1) * 13 + n.provs[0]) % 24, me = isP(n.t);
     if ((G.t + h) % 12 === 0) { WD.rulerYear(n); if (!N(n.t)) return; WD.realmYear(n); if (!N(n.t)) return; CT.courtYear(n); if (!me) { AI.aiYear(n); minor(n); } }
@@ -73,7 +75,7 @@ function raise() { const n = N(G.player); if (G.inbox.some(q => q.k === 'event')
 // ---------- окна решений ----------
 export function inboxTick() { for (const q of [...G.inbox]) { if (G.auto.events && q.k === 'event' || G.auto.revolt && q.k === 'revolt') { answer(q, 0); continue; } if (q.till <= G.t) answer(q, -1); } }
 export function choices(q) {   // {t: заголовок, d: текст, i: значок, o: [[надпись, пояснение, запрет?]]}
-  const n = N(G.player); switch (q.k) {
+  const n = N(G.player); if (CC.LETTERS.includes(q.k)) return CC.letter(q); switch (q.k) {
     case 'event': { const e = EV[q.e]; return { t: e.t, d: e.d, i: e.i, o: e.o.map(x => [x[0], fxText(n, x[1]), x[1].gold < 0 && n.gold < -x[1].gold * n.gross ? 'Не хватает золота' : '']) }; }
     case 'revolt': { const ps = q.ps.filter(i => P(i).o === n.t); return { t: 'Мятеж', i: 'fist', p: ps[0], d: `${ps.map(pname).join(', ')} — народ берётся за оружие. Наместник прислал гонца и на всякий случай собрал вещи.`, o: [['Даровать автономию', '+25 автономии, волнения утихнут'], ['Подавить силой', 'Исход зависит от мощи, сплочённости и стабильности'], ['Сделать вассалом', 'Земли отделятся, но сохранят присягу'], ['Отпустить', 'Провинции уйдут']] }; }
     case 'wave': { const w = WD.wavePay(q); return { t: 'Великое переселение', i: 'horse-head', p: q.ps[0], d: `Целый народ стоит у границы и просит земли или золота, причём не слишком вежливо. Под угрозой: ${q.ps.map(pname).join(', ')}.`, o: [['Откупиться', `−${w} золота, −5 престижа`, n.gold < w ? 'Не хватает золота' : ''], ['Поселить как федератов', 'Часть земель станет вассальным владением пришельцев'], ['Держать рубежи', 'Возможна потеря провинций — или слава']] }; }
@@ -85,7 +87,7 @@ export function choices(q) {   // {t: заголовок, d: текст, i: зн
   return null; }
 export function answer(q, i) {
   G.inbox = G.inbox.filter(x => x.id !== q.id); const n = N(G.player); if (!n) return; const C = choices(q); if (i >= 0 && C?.o[i]?.[2]) i = C.o.length - 1; let r = '';
-  switch (q.k) {
+  if (CC.LETTERS.includes(q.k)) r = C || q.k === 'table' ? CC.letterAct(q, i) : ''; else switch (q.k) {
     case 'event': { const e = EV[q.e]; apply(n, e.o[i < 0 ? e.o.length - 1 : i][1]); break; } case 'revolt': r = WD.revoltOutcome(n, q.ps, ['grant', 'fight', 'vassal', 'go'][i < 0 ? 1 : i]); break; case 'wave': r = WD.waveOutcome(q, ['pay', 'settle', 'hold'][i < 0 ? 2 : i]); log('wave', r, { l: 2, p: q.ps[0] }); break;
     case 'fall': if (i === 0) { n.adm -= 160; n.gold -= Math.max(0, n.gold) * .8; n.coh = clamp(n.coh + 35, 0, 100); n.born2 = G.year - 60; } else RL.fragment(n, i === 1 ? .45 : .8); break;
     case 'throne': if (i === 0) { const c = CR.startCrisis(n.t, q.to, { k: 'throne' }); if (typeof c === 'string') r = c; } else DP.addOp(q.to, n.t, 'event', 10); break;
@@ -95,7 +97,7 @@ export function answer(q, i) {
     case 'black': { const L = G.letters.find(x => x.id === q.lid); if (!L) break; const h = N(L.h), drop = y => { G.letters = G.letters.filter(z => z !== y); }; if (i === 0) { const v = CB.hushCost(L); n.gold -= v; h.gold += v; drop(L); } else if (i === 1) { drop(L); CB.mkNote(n.t, L.h, 1, `цена молчания, ${G.year} год`); } else if (i === 2) { const m = CB.lettersOf(n.t).find(x => x.ab === L.h); drop(m); drop(L); DP.addOp(L.h, n.t, 'insult', -6, 1); } else CB.publish(L); break; }
     case 'peace': { const w = G.wars.find(w => w.id === q.w); if (w && i === 0) PC.settle(w, q.by, q.it, {}); break; }
     case 'audience': if (i < 0) DP.addOp(q.d.b, n.t, 'insult', -4, 1); break;
-    case 'ultimatum': case 'diet': case 'elect': case 'cong': case 'agenda': break; }
+    case 'ultimatum': case 'diet': case 'elect': case 'agenda': break; }
   bus.emit('inbox'); return r; }
 // ---------- честолюбивые замыслы ----------
 const GP = { allies: n => [DP.allies(n.t).length, 2], marry: n => [tOf(n.t).filter(x => x.k === 'marriage').length, 3], trade: n => [tOf(n.t).filter(x => x.k === 'trade' || x.k === 'customs').length, 5], prest: n => [Math.round(n.prestige), 60], vassal: n => [RL.vassalsOf(n.t).length, 3], gp: n => [isGP(n.t) ? 1 : 0, 1], crown: n => [n.union && G.unions[n.union]?.head === n.t ? 1 : 0, 1], elector: n => [n.union && G.unions[n.union]?.electors.includes(n.t) ? 1 : 0, 1], reform: (n, g) => [n.union && G.unions[n.union]?.head === n.t && G.unions[n.union].reforms.length > g.b ? 1 : 0, 1], found: (n, g) => [Object.values(G.unions).some(u => u.f >= g.y && u.hist[0][1] === n.n) ? 1 : 0, 1], mediator: (n, g) => [(n.medi || 0) > g.b ? 1 : 0, 1], prov: (n, g) => [Math.max(0, n.provs.length - g.b), 5], tech: (n, g) => [(n.ahead || 0) > g.b ? 1 : 0, 1], uni: n => [sum(n.provs, i => (P(i).b.includes('library') ? 1 : 0) + (P(i).b.includes('university') ? 1 : 0)), 3], form: (n, g) => [Object.values(G.formed).length && G.formed[n.n] ? 1 : 0, 1], faith: n => [Math.round(DP.relShare(n, n.rel) * 100), 90], rich: n => [Math.round(n.gold / Math.max(.5, n.gross)), 60], calm: n => [Math.max(0, 1 - n.provs.filter(i => P(i).unr > 5).length), 1] };

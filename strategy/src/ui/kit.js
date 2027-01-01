@@ -4,6 +4,7 @@ import { faceRuler } from '../sim/court.js';
 import { HEADS } from '../data/heads.js';
 import { GOV } from '../data/nations.js';
 import { ICONS, arms, SH } from './icons.js';
+import { SET } from './state.js';
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // ---- числа ----
 const nf = (v, d) => v.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: 0 });
@@ -28,7 +29,15 @@ export const title = n => { const r = n.ruler; if (!r) return ''; let t = GOV[n.
 export const nat = (t, x = '') => { const n = N(t); return n ? `<button class="nl" data-a="nation:${t}">${coat(n)}<span>${esc(n.n)}</span>${x}</button>` : '<span class="nl gone">держава исчезла</span>'; };
 export const prv = i => `<button class="pl" data-a="goto:${i}">${esc(pname(i))}</button>`;
 export const bar = (v, o = {}) => `<span class="bar ${o.cls || ''}" ${o.tip ? `data-tip="${esc(o.tip)}"` : ''}><i style="width:${Math.max(0, Math.min(100, v))}%${o.c ? `;background:${o.c}` : ''}"></i>${o.mark !== undefined ? `<u style="left:${Math.max(0, Math.min(100, o.mark))}%"></u>` : ''}</span>`;
-export const why = (L, n = 9) => `<ul class="why">${L.slice(0, n).map(([t, v]) => `<li><span>${esc(t)}</span>${sgn(v)}</li>`).join('')}${L.length > n ? `<li class="more"><span>и ещё ${L.length - n}</span></li>` : ''}</ul>`;
+// «Числа в переговорах» выключены по умолчанию: люди говорят словами
+const SW = v => { const a = Math.abs(v); return v === 0 ? 'всё равно' : (a >= 30 ? 'очень ' : a >= 12 ? '' : 'немного ') + (v > 0 ? 'за' : 'против'); };
+export const swayT = v => SET.num ? sgn(v) : `<b class="${v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'}">${SW(v)}</b>`;
+export const relWord = v => v > 60 ? 'братская дружба' : v > 25 ? 'дружба' : v > 5 ? 'приязнь' : v > -10 ? 'равнодушие' : v > -35 ? 'холод' : v > -65 ? 'вражда' : 'ненависть';
+export const relT = v => SET.num ? `${v > 0 ? '+' : ''}${Math.round(v)}` : relWord(v);
+export const trustT = v => SET.num ? Math.round(v) : v > 75 ? 'верят на слово' : v > 55 ? 'верят' : v > 35 ? 'верят с оглядкой' : v > 15 ? 'не верят' : 'считают лжецами';
+export const gapT = (v, n = '') => SET.num ? `Не хватает ${Math.round(-v)}.` : v > -9 ? 'Ещё немного, и они согласятся.' : v > -28 ? 'Они колеблются: чего-то в этом договоре им не хватает.' : v > -65 ? 'Им это не по душе. Одними словами тут не обойтись.' : 'Об этом не хотят и слышать.';
+const row = f => (L, n = 9) => `<ul class="why">${L.slice(0, n).map(([t, v]) => `<li><span>${esc(t)}</span>${f(v)}</li>`).join('')}${L.length > n ? `<li class="more"><span>и ещё ${L.length - n}</span></li>` : ''}</ul>`;
+export const why = row(v => swayT(v)), ledger = row(v => sgn(v));
 export const btn = (a, label, o = {}) => `<button class="btn ${o.cls || ''} ${o.no ? 'off' : ''}" data-a="${a}" ${o.no ? `data-no="${esc(o.no)}"` : ''} ${o.tip || o.no ? `data-tip="${esc((o.tip || '') + (o.no ? (o.tip ? '<br>' : '') + '<em class="neg">' + esc(o.no) + '</em>' : ''))}"` : ''}>${o.i ? ic(o.i) : ''}<span>${label}</span>${o.r ? `<small>${o.r}</small>` : ''}</button>`;
 export const kv = (k, v, tip) => `<div class="kv" ${tip ? `data-tip="${esc(tip)}"` : ''}><span>${k}</span><b>${v}</b></div>`;
 export const tabs = (w, cur, L) => `<nav class="tabs" role="tablist">${L.filter(Boolean).map(([k, t, n]) => `<button role="tab" aria-selected="${k === cur}" data-a="tab:${w}:${k}">${t}${n ? `<sup>${n}</sup>` : ''}</button>`).join('')}</nav>`;

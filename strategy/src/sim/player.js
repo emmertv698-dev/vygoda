@@ -4,7 +4,6 @@ import { mods, has, dirty, nPower, vassalsOf, elective } from './realm.js';
 import { opinion, addOp, addTrust, opFlush, relShare, convertNation, breakTreaty, freeVassal } from './diplo.js';
 import { GOALS, crisisBlock, claimable, goalCost, draftCrisis, stance, ratio, resolve } from './crisis.js';
 import { RELIGIONS } from '../data/lore.js';
-import { callCongress, CG } from './world.js';
 import { uOf, join } from './union.js';
 export const me = () => N(G.player);
 // ---- какие требования можно предъявить и почему нельзя ----
@@ -33,8 +32,5 @@ export const faithOptions = () => { const n = me(), s = {}; let t = 0; for (cons
 export function adopt(r) { const n = me(), sh = relShare(n, r); if (sh < .3) return 'Нужно не меньше 30% единоверцев'; if (n.adm < 100) return 'Нужно 100 адм. власти'; if ((n.cd.faith || 0) > G.t) return 'Вера недавно менялась'; n.adm -= 100; n.legit = clamp(n.legit - 10, 0, 100); n.cd.faith = G.t + 360; convertNation(n, r); return ''; }
 // ---- союз и конгресс ----
 export function askJoin(u) { const n = me(), op = opinion(u.head, n.t); const no = n.union ? 'Вы уже в союзе' : n.liege ? 'Вассал не решает сам' : !u.members.some(m => neigh(n.t)[m] >= 1) ? 'Нет общей границы' : n.rel !== u.faith && !u.reforms.includes('relpeace') ? `Нужна вера: ${RELIGIONS[u.faith].n}` : op < 20 ? `Глава расположен к вам на ${op}, нужно 20` : isGP(n.t) && u.ia < 40 ? 'Члены боятся великой державы' : n.inf < 40 ? 'Нужно 40 влияния' : ''; return { no, go() { if (no) return no; n.inf -= 40; join(u, n.t); return ''; } }; }
-export const congressOpts = () => { const n = me(), no = !has(n, 'congress') ? 'Нужна технология «Концерт держав»' : G.cong ? 'Конгресс уже заседает' : !isGP(n.t) ? 'Созвать может только великая держава' : (n.cd.cong || 0) > G.t ? 'Недавно созывали' : n.inf < 80 ? 'Нужно 80 влияния' : ''; const L = [{ k: 'free' }, { k: 'peace' }]; for (const t of G.gp) if (t !== n.t && N(t) && N(t).ae > 8) L.push({ k: 'contain', tg: t }); if (G.year > 1800) for (const t of G.gp) if (t !== n.t && N(t)) L.push({ k: 'recog', tg: t }); return { no, L }; };
-export function doCongress(x) { const o = congressOpts(); if (o.no) return o.no; const n = me(); n.inf -= 80; n.cd.cong = G.t + 240; callCongress(n.t, x); return ''; }
-export function lobbyCong(t, dir) { const c = G.cong, n = me(); if (!c) return 'Конгресс окончен'; const v = 8 + c.w[t] * 5; if (n.inf < v) return `Нужно ${v} влияния`; n.inf -= v; c.lob[t] = (c.lob[t] || 0) + dir * (16 + n.ruler.s[1] * 2 + mods(n).dipRep * 1.5); return ''; }
 // ---- союзники-просьбы и подсказки ----
 export const alerts = () => { const n = me(), o = []; return o; };

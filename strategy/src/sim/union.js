@@ -1,4 +1,5 @@
 // Священные союзы — механика по образцу Священной Римской империи: глава, курфюрсты, сейм, авторитет, реформы, опала.
+import { patrons } from './sphere.js';
 import { G, W, N, P, rnd, chance, clamp, sum, best, nations, isP, log, bus, pname, dist, neigh, treaty, tOf, isGP, pick } from './core.js';
 import { mods, has, dirty, nPower, blocPower, vassalsOf, setOwner, elective, newRuler } from './realm.js';
 import { opinion, trust, addOp, addTrust, evalDeal, opFlush, sign, setVassal, freeVassal } from './diplo.js';
@@ -17,7 +18,7 @@ export function voteWhy(u, e, c) {
   const E = N(e), C = N(c), o = [], add = (t, v) => { v = Math.round(v); if (v) o.push([t, v]); }; if (e === c) add('Собственные притязания', 38 + E.prestige * .25 + E.per.ag * 24); else { add('Отношения', opinion(e, c) * .5); add('Доверие', (trust(e, c) - 30) * .25); }
   if (E.liege === c) add('Сюзерен', 60); if (u.head === c) add('Правящий дом', 18 + u.ia * .15); add('Престиж', C.prestige * .3); add('Мощь дома', clamp(Math.log2(nPower(c) / Math.max(1, uPower(u) / u.members.length)), -2, 2.5) * 6);
   const sh = blocPower(c) / Math.max(1, uPower(u)); if (sh > .4 && e !== c) add('Боязнь сильной короны', -(sh - .4) * 90); if (C.rel !== u.faith && !u.reforms.includes('relpeace')) add('Иная вера', -40); if (treaty(e, c, 'ally')) add('Союз', 16); if (C.ruler.f && G.year < 1700) add('Обычай против королевы', -14); if (C.ruler.a < 16) add('Кандидат — ребёнок', -20);
-  if (C.legit < 35) add('Шаткий трон', -12); const b = u.br?.[e]?.[c]; if (b) add('Подарки двору', b); if (u.pr?.[e] === c) add('Данное слово', 45); if (u.ban?.[c]) add('Под опалой', -100); return o;
+  if (C.legit < 35) add('Шаткий трон', -12); const b = u.br?.[e]?.[c]; if (b) add('Подарки двору', b); if (G.sph && patrons(e).includes(c)) add('Покровитель нашего края', 14); if (u.pr?.[e] === c) add('Данное слово', 45); if (u.ban?.[c]) add('Под опалой', -100); return o;
 }
 export const voteOf = (u, e) => { let r = null; const all = []; for (const c of candidates(u)) { const w = voteWhy(u, e, c), v = w.reduce((s, x) => s + x[1], 0); all.push({ c, v, why: w }); if (!r || v > r.v) r = { c, v, why: w }; } all.sort((a, b) => b.v - a.v); return { ...r, all }; };
 bus.on('fresh', () => { for (const c of [upc, cdc]) for (const k in c) delete c[k]; pc.clear(); }); const pc = new Map(); export function poll(u) { const key = u.id + '|' + G.t + '|' + (u.pv || '') + JSON.stringify(u.pr || 0).length; let x = pc.get(u.id); if (!x || x.key !== key) pc.set(u.id, x = { key, q: poll0(u) }); return x.q; }

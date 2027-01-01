@@ -74,7 +74,7 @@ sovereignty|Суверенитет|shield-echoes|trust+10 imperial-5 counterspy+
 commercial_treaty|Торговые трактаты|contract|trade+10 opinion+5 !customs|Пошлины снижают, портвейн дешевеет, дружба крепнет.
 family_pact|Семейные пакты|family-tree|dipCap+1 marriage+20|Все эти короли — кузены.
 foreign_office|Министерство иностранных дел|capitol|envoys+1 dipRep+1 dipCap+1|У внешней политики появились отделы, архив и лестница в три пролёта.
-concert|Концерт держав|round-table|prestige+10 aeDecay+15 !congress|Пять держав решают за всех; остальным сообщат.
+concert|Концерт держав|round-table|prestige+10 aeDecay+15 !congress|Пять держав решают за всех; остальным сообщат. Съезды длятся на день дольше.
 telegraph_dip|Телеграфная дипломатия|radio-tower|envoySpeed+60 bribe+5|Ультиматум доходит за час. Обдумать его столько же.
 spheres|Сферы влияния|world|vassalCap+2 trade+6 !influence|Карту делят цветными карандашами.
 hague|Международный арбитраж|gavel|dipRep+2 trust+10 aeDecay+10|В Гааге построили дворец для мира.

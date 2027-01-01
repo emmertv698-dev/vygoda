@@ -1,6 +1,7 @@
 // Дипломатия: отношения с объяснимыми причинами, договоры, стол переговоров и оценка предложений ИИ.
 import { natChanged, G, W, N, P, rnd, chance, clamp, sum, best, nations, isP, log, pname, dist, tOf, treaty, neigh, top, known, bus, isGP } from './core.js';
 import { mods, has, dirty, nPower, blocPower, vassalsOf, elective, setOwner, boost } from './realm.js';
+import { major, patrons, sOf, taboo } from './sphere.js';
 import { CULTURES } from '../data/cultures.js';
 import { RELIGIONS } from '../data/lore.js';
 
@@ -15,7 +16,7 @@ export const TREATY = {   // срок в годах (0 — бессрочно), 
   part: { n: 'Тайный раздел', s: 'Раздел', i: 'divided-square', y: 15, u: null, d: 'Двое договариваются разделить третьего. Начнёт один — второй встанет рядом в тот же день.' } };
 export const CLAUSE = {
   gold: { n: 'Золото', i: 'coins' }, tribute: { n: 'Ежегодные выплаты', i: 'receive-money' }, prov: { n: 'Провинция', i: 'treasure-map' }, vassal: { n: 'Вассальная присяга', i: 'kneeling' }, vote: { n: 'Голос на выборах главы союза', i: 'vote' }, leave: { n: 'Разорвать союз', i: 'broken-heart-zone' }, embargo: { n: 'Торговый разрыв', i: 'cancel' }, faith: { n: 'Принять веру', i: 'prayer' }, claim: { n: 'Отказ от притязаний', i: 'scroll-quill' }, support: { n: 'Поддержка в кризисе', i: 'tribal-shield' }, favor: { n: 'Долговая грамота', i: 'wax-seal' }, join: { n: 'Вступить в священный союз', i: 'temple-gate' }, spyout: { n: 'Высылка соглядатаев', i: 'spy' }, note: { n: 'Чужая долговая грамота', i: 'wax-seal' }, letter: { n: 'Перехваченное письмо', i: 'envelope' } };
-export const OPM = { improve: 'Труды послов', gift: 'Щедрые дары', broke: 'Нарушенное слово', took: 'Захват земель', helped: 'Встали на нашу сторону', against: 'Выступили против нас', betrayed: 'Бросили в беде', refused: 'Отвергнутая просьба', insult: 'Оскорбление', bribe: 'Щедрый подарок двору', liberated: 'Подарили свободу', demand: 'Угрозы и ультиматумы', heretic: 'Преследуют единоверцев', kept: 'Держат слово', spy: 'Пойманный шпион', ceded: 'Уступка земель', diet: 'Голос на сейме', fought: 'Память о войне', mediated: 'Мудрое посредничество', ban: 'Имперская опала', elected: 'Поддержали на выборах', event: 'Недавние события', trespass: 'Чужие солдаты на нашей земле' };
+export const OPM = { table: 'Разговоры за столом держав', tablex: 'Обида со съезда', reach: 'Хозяйничают в чужом крае', improve: 'Труды послов', gift: 'Щедрые дары', broke: 'Нарушенное слово', took: 'Захват земель', helped: 'Встали на нашу сторону', against: 'Выступили против нас', betrayed: 'Бросили в беде', refused: 'Отвергнутая просьба', insult: 'Оскорбление', bribe: 'Щедрый подарок двору', liberated: 'Подарили свободу', demand: 'Угрозы и ультиматумы', heretic: 'Преследуют единоверцев', kept: 'Держат слово', spy: 'Пойманный шпион', ceded: 'Уступка земель', diet: 'Голос на сейме', fought: 'Память о войне', mediated: 'Мудрое посредничество', ban: 'Имперская опала', elected: 'Поддержали на выборах', event: 'Недавние события', trespass: 'Чужие солдаты на нашей земле' };
 export const R = (a, b) => { const r = G.rel[a] ||= {}; return r[b] ||= { tr: 30, m: {} }; };
 export function addOp(a, b, k, v, dec = 1.2, max = 60) { if (!N(a) || !N(b) || a === b) return; const m = R(a, b).m, o = m[k]; const nv = clamp((o ? o[0] : 0) + v, -max, max); m[k] = [nv, dec]; if (oc[a]) oc[a][b] = undefined; }
 export function addTrust(a, b, v) { if (!N(a) || !N(b)) return; const r = R(a, b); if (v > 0) v *= 1 + mods(N(b)).trust / 100; r.tr = clamp(r.tr + v, 0, 100); }
@@ -36,6 +37,7 @@ function opEach(a, b, add) {
   if (A.union && A.union === B.union) { const u = G.unions[A.union]; add(u.n, u.reforms.includes('peace') ? 12 : 5); if (u.head === b) add('Глава союза', u.ia * .12); }
   if (B.ae > 1) { const d = dist(A.cap, B.cap), pr = neigh(a)[b] ? 1 : clamp(1.15 - d / 900, .1, .8); add('Боязнь их расширения', -Math.min(75, B.ae * pr)); }
   add('Престиж', B.prestige * .09); const mb = mods(B); add('Обходительность послов', Math.min(18, mb.opinion * .5)); add('Репутация', mb.dipRep * 1.5);
+  if (G.sph && !A.liege && patrons(a).includes(b)) add('Покровитель нашего края', 9);
   let cr = 0; for (const r of A.rivals) if (B.rivals.includes(r)) cr++; if (cr) add('Общий враг', 14 * cr);
   const r = G.rel[a]?.[b]; if (r) for (const k in r.m) add(OPM[k] || k, r.m[k][0]);
 }
@@ -104,11 +106,13 @@ export function clauseValue(n, o, c, side) {
 }
 export const relShare = (n, r) => { let s = 0, t = 0; for (const i of n.provs) { const p = P(i); t += p.pop; if (p.r === r) s += p.pop; } return t ? s / t : 0; };
 export const vassalMax = n => 2 + mods(n).vassalCap;
+export const REACH = ['ally', 'guarantee', 'vassal', 'join'];   // такие договоры заметит покровитель края
 // сделка: { a: предлагает, b: отвечает, m: [взаимные], ga: [даёт a], gb: [даёт b] }
 export function evalDeal(d, who = d.b) {
   const n = N(who), o = N(who === d.b ? d.a : d.b); const out = []; if (!n || !o) return { v: -999, why: [['Державы больше нет', -999]] }; const mine = who === d.b ? d.gb : d.ga, their = who === d.b ? d.ga : d.gb;
   for (const c of d.m) out.push(...clauseValue(n, o, c, 'm')); for (const c of their) out.push(...clauseValue(n, o, c, 'get')); for (const c of mine) out.push(...clauseValue(n, o, c, 'give'));
   if (d.m.length + mine.length) { const rep = mods(o).dipRep * 2 + o.ruler.s[1] * 1.5 - 3; out.push(['Искусство посла', Math.round(rep)]); let w = 0; for (const x of G.notes || []) if (x.d === n.t && x.h === o.t) w += x.v; if (w) out.push(['Мы у них в долгу', Math.min(14, w * 5)]); let ow = 0; if (n.ct) for (const r in n.ct) if (n.ct[r].pay === o.t) ow += 5 + n.ct[r].sk; if (ow) out.push(['Шёпот при дворе', Math.min(26, ow)]); }
+  if (G.sph && [...d.m, ...d.ga, ...d.gb].some(c => REACH.includes(c.k))) { const mine = patrons(who); if (mine.includes(o.t)) out.push(['Их рука над нашим краем', 12]); else if (mine.length && major(o.t)) out.push(['Что скажет покровитель', -14]); else if (sOf(who)?.k === 'none' && major(o.t) && taboo(o.t, who)) out.push(['Мы ничья земля', -10]); if (major(who)) { const z = taboo(who, o.t); if (z) out.push(['Слово, данное за столом держав', -Math.round(z * (14 + n.per.ho * 22))]); } }
   if (d.thr) { const t = threat(who, o.t); out.push(['Угроза', Math.round(clamp(t * 24 - 14 - n.per.ho * 12, -25, 60))]); }
   if (who === d.b && (n.cd['no_' + o.t] || 0) > G.t && d.m.length) out.push(['Недавний отказ', -8]);
   const g = {}; for (const [t, v] of out) g[t] = (g[t] || 0) + v; const why = Object.entries(g).filter(x => x[1]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])); return { v: Math.round(sum(why, x => x[1])), why };
@@ -136,7 +140,7 @@ export function applyDeal(d) {
     case 'faith': convertNation(from, to.rel); addOp(to.t, from.t, 'event', 20, .6); break; case 'claim': for (const i of to.provs) { delete P(i).cl[from.t]; const k = P(i).cores.indexOf(from.t); if (k >= 0) P(i).cores.splice(k, 1); } break;
     case 'support': bus.emit('support', c.id, from.t, to.t); break; case 'favor': bus.emit('favor', from.t, to.t); break; case 'note': { const x = G.notes.find(x => x.id === c.id); if (x) { if (x.d === to.t) G.notes = G.notes.filter(y => y !== x); else { x.h = to.t; if (isP(x.d)) log('note', `Ваша долговая грамота сменила хозяина. Теперь она у державы ${to.n}`, { l: 2, n: to.t, p: to.cap }); } } break; } case 'letter': { const x = G.letters.find(x => x.id === c.id); if (x) { if (x.ab === to.t) G.letters = G.letters.filter(y => y !== x); else x.h = to.t; } break; } case 'join': bus.emit('join', c.u, from.t); break; case 'spyout': R(from.t, to.t).net = 0; break; } };
   for (const c of d.m) if (c.k === 'part') sign('part', d.a, d.b, { secret: 1, tg: c.tg, pa: c.a === d.a ? c.pa : c.pb, pb: c.a === d.a ? c.pb : c.pa }); else sign(c.k, d.a, d.b, c.secret ? { secret: 1 } : {}); for (const c of d.ga) g(A, B, c); for (const c of d.gb) g(B, A, c);
-  addTrust(d.a, d.b, 3); addTrust(d.b, d.a, 3); if (d.thr) { addOp(d.b, d.a, 'demand', -22, 1); A.ae += 3; } opFlush(); G.stat.deals++;
+  addTrust(d.a, d.b, 3); addTrust(d.b, d.a, 3); if (d.thr) { addOp(d.b, d.a, 'demand', -22, 1); A.ae += 3; } opFlush(); G.stat.deals++; if (G.sph && [...d.m, ...d.ga, ...d.gb].some(c => REACH.includes(c.k))) { if (major(d.a) && !major(d.b)) bus.emit('reach', d.a, d.b, 'deal'); else if (major(d.b) && !major(d.a)) bus.emit('reach', d.b, d.a, 'deal'); }
 }
 export function convertNation(n, r) { const old = n.rel; if (old === r) return; n.rel = r; n.stab = Math.max(-3, n.stab - 1); dirty(n); for (const i of n.provs) if (P(i).r === old && (i === n.cap || chance(.25))) P(i).r = r; log('faith', `${n.n} принимает новую веру: ${RELIGIONS[r].n}`, { l: isP(n.t) ? 2 : G.gp.includes(n.t) ? 1 : 0, n: n.t, p: n.cap }); opFlush(); G.mapV++; }
 // встречное предложение: ИИ добирает недостающие очки золотом, выплатами, землёй или убирает лишнее
