@@ -1259,11 +1259,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .lnring{--p:0;flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--icc) calc(var(--p)*1%),color-mix(in srgb,var(--icc) 20%,transparent) 0)}
 .lnring .ic{width:48px;height:48px;box-shadow:0 0 0 3px var(--surface)}.lnring .ic svg{width:24px;height:24px}
 .lnring.xl{width:104px;height:104px}.lnring.xl .ic{width:86px;height:86px;box-shadow:0 0 0 4px var(--surface)}.lnring.xl .ic svg{width:42px;height:42px}
-.lnhero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:20px 16px 18px;border-radius:24px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--icc) 20%,var(--surface)),color-mix(in srgb,var(--icc) 7%,var(--surface)));transition:background .3s}
-.lnhero > b{font-family:var(--display);font-size:32px;line-height:1.15;font-weight:600;font-variant-numeric:lining-nums tabular-nums;margin-top:6px}
-.lnhero > span{font-size:14px;color:var(--muted);line-height:1.4}.lnhero > span.hi{color:var(--ink);font-weight:600;font-size:15px}
-.lnhero .lnname{width:100%;border:0;background:none;text-align:center;font:inherit;font-size:22px;font-weight:600;color:var(--ink);padding:4px;outline:0;border-radius:12px}
-.lnhero .lnname:focus{background:color-mix(in srgb,var(--icc) 12%,transparent)}
 .lngrp{border-radius:20px;background:var(--bg);padding:2px 16px}
 .lnrow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);text-align:left;padding:6px 0;cursor:pointer}
 .lngrp > .lnrow:first-child{border-top:0}
@@ -1289,13 +1284,39 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .lnsoft h3{margin:0;font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:10px}.lnsoft h3 span{color:var(--accent);white-space:nowrap}
 .lnsoft p{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.lnsoft p b{color:var(--ink)}
 .lnmore summary{list-style:none;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0;text-align:center}.lnmore summary::-webkit-details-marker{display:none}
-.lnitem{display:flex;align-items:center;gap:14px;width:100%;font:inherit;color:inherit;text-align:left;background:var(--bg);border:0;border-radius:20px;padding:12px 14px;cursor:pointer;transition:transform .14s}.lnitem:active{transform:scale(.98)}
-.lnitem .lnring .ic{box-shadow:0 0 0 3px var(--bg)}
-.lnitem > div:not(.lnring){flex:1;min-width:0}.lnitem b{display:block;font-size:16px}.lnitem strong{display:block;white-space:nowrap;font-size:19px;font-weight:600;font-family:var(--display);font-variant-numeric:lining-nums tabular-nums;margin:1px 0}.lnitem small{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+.lnitem{display:flex;align-items:center;gap:14px;width:100%;font:inherit;color:inherit;text-align:left;background:var(--bg);border:0;border-radius:20px;padding:12px 14px;cursor:pointer}.lnitem .lnring .ic{box-shadow:0 0 0 3px var(--bg)}.lnitem b{display:block;font-size:16px}.lnitem small{display:block;font-size:13px;color:var(--muted)}
 .lnsum{text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center;padding:2px 0 6px}.lnsum > b{font-family:var(--display);font-size:34px;line-height:1.15;font-weight:600;font-variant-numeric:lining-nums}.lnsum > span{font-size:14px;color:var(--muted)}
 .lnpill{font-size:13px!important;font-weight:600;border-radius:99px;padding:5px 12px;margin-top:5px;color:var(--ink)!important;background:color-mix(in srgb,var(--c3) 24%,transparent)}.lnpill.mid{background:color-mix(in srgb,var(--c4) 28%,transparent)}.lnpill.hi{background:color-mix(in srgb,var(--c8) 28%,transparent)}
 .lndue{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;padding:9px 0}button.lndue{cursor:pointer}.lndue > div:nth-child(2){flex:1;min-width:0}.lndue b{font-weight:600;white-space:nowrap}.lndue small{display:block;font-size:12.5px;color:var(--muted)}.lndue.done{opacity:.6}
-.lnkinds .cbig .ic{width:56px;height:56px}.lnkinds .cbig .ic svg{width:27px;height:27px}
+/* карточка кредита: в стиле карточек счетов */
+.sheet.page{--lnb:var(--surface)}
+.lngrp,.lnsoft,.lnp,.lnwho > div{background:var(--lnb,var(--bg))}
+.lncard{min-height:0;width:100%;font:inherit;text-align:left;border:0;gap:0;padding:16px 18px;animation:none}
+.lncard .bc-top .lnav{background:rgba(255,255,255,.24);box-shadow:none;width:32px;height:32px;font-size:13px}.lncard .lnavs .lnav + .lnav{margin-left:-8px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.lncard .bc-bal{margin-top:14px;position:relative;z-index:1;white-space:nowrap}
+.lncard .lnbar{position:relative;z-index:1;height:8px;border-radius:4px;background:rgba(255,255,255,.24);margin:12px 0 9px;overflow:hidden}.lncard .lnbar i{display:block;height:100%;min-width:8px;border-radius:4px;background:#fff;transition:width .7s var(--ease)}
+.lncard .bc-foot{font-size:13px;opacity:1}.lncard .bc-foot span:last-child{max-width:none}
+.lncard.big{padding:20px;min-height:190px}.lncard.big .bc-bal{font-size:38px;margin-top:22px}.lncard.big .lnbar{margin-top:auto}
+.lncard .lnname{flex:1;min-width:0;border:0;border-bottom:1.5px dashed rgba(255,255,255,.5);background:none;color:#fff;font:inherit;font-size:18px;font-weight:600;outline:0;padding:4px 0;border-radius:0}.lncard .lnname::placeholder{color:#fff;opacity:.85}.lncard .lnname:focus{border-bottom-style:solid}
+/* добавление кредита по шагам */
+.lwdots{display:flex;gap:6px;padding:0 2px 4px}.lwdots i{flex:1;height:5px;border-radius:3px;background:var(--line);transition:background .3s}.lwdots i.on{background:var(--accent)}
+.lw{display:flex;flex-direction:column;gap:14px;flex:1 0 auto;animation:lwIn .28s var(--ease) both}.lw.rev{animation-name:lwRev}
+@keyframes lwIn{from{opacity:0;transform:translateX(28px)}}@keyframes lwRev{from{opacity:0;transform:translateX(-28px)}}
+@media (prefers-reduced-motion:reduce){.lw{animation:none}}
+.lw h3{margin:6px 0 0;font-size:24px;line-height:1.2;font-weight:600;text-align:center}.lw > .hint{text-align:center;font-size:14px;line-height:1.45}
+.lwk{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lwk .bcard{min-height:132px;align-items:flex-start;justify-content:space-between;border:0;font:inherit;text-align:left;padding:14px 16px;animation-duration:.4s}.lwk .ic{width:48px;height:48px;background:rgba(255,255,255,.22)!important;color:#fff;position:relative;z-index:1}.lwk .ic svg{width:27px;height:27px}
+.lwk b{display:block;font-size:17px}.lwk small{font-size:12.5px;opacity:.9}.lwk div{position:relative;z-index:1}
+.lwhave{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:var(--ink);text-align:left;background:var(--surface);border:0;border-radius:18px;padding:11px 14px;cursor:pointer}.lwhave > span:nth-child(2){flex:1;min-width:0;font-weight:600}.lwhave small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.lwhave::after{content:'›';font-size:22px;color:var(--muted)}
+.lwamt{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:auto 0 0;min-height:70px;font-family:var(--display);font-weight:600;font-size:54px;line-height:1.2;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}.lwamt.zero b{color:var(--deemph)}.lwamt b{font-weight:600}.lwamt span{font-size:26px;color:var(--mark)}
+.lwmsg{text-align:center;font-size:14px;color:var(--muted);min-height:40px;margin:0 0 auto;line-height:1.4}.lwmsg.bad{color:var(--warn)}
+.lwq{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.lwq .ch{background:var(--surface);border-color:var(--line)}.lwq .ch[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.lwpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lwpad .key{height:58px;font-size:25px;background:var(--surface);border-radius:18px}
+.lw .btn.wide,.lwend .btn{border-radius:999px;padding:16px;font-size:17px}.lw .btn:disabled{opacity:.4}
+.lw .lnp{padding:20px 6px 16px;font-size:15px}.lw .lnp .lnav{width:54px;height:54px;font-size:21px}.lw .lnavs .lnav + .lnav{margin-left:-18px;box-shadow:0 0 0 3px var(--surface)}
+.lw .lnrow .lnv{text-align:right}
+.sheet.page .lwend{bottom:-4px;margin-bottom:-4px;padding-bottom:6px;background:linear-gradient(transparent,var(--bg) 14px)}
+@media (max-height:740px){.lwpad .key{height:48px}.lwpad{gap:6px}.lw{gap:10px}.lwamt{font-size:46px;min-height:56px}.lw h3{font-size:22px;margin-top:2px}.lwmsg{min-height:20px}.lw .btn.wide{padding:14px}}
 .oblh{margin:8px 0 0;font-size:16px;font-weight:600}
 .opnote .link{font-size:13px;padding:0;flex:none}
 .sprow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
@@ -2396,9 +2417,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var body = $('sheetBody'); body.textContent = '';
     body.classList.remove('swap'); if (was){ void body.offsetWidth; body.classList.add('swap'); } sh.scrollTop = 0; body.scrollTop = 0;
     $('backdrop').classList.add('show'); $('sheet').classList.add('show'); document.body.classList.add('locked');
-    navSync(); padKeys = null; srch.draw = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
+    navSync(); padKeys = null; srch.draw = null; sheetStep = null; build(body); setTimeout(function(){ try { $('sheet').focus({preventScroll: true}); } catch (e) {} }, 60);
   }
+  var sheetStep = null;
   function closeSheet(){
+    sheetStep = null;
     // правка открыта из поиска: возвращаемся к найденному, а не на главную
     if (srch.ret){ srch.ret = false; navSwap = true; padKeys = null; searchSheet(true); return; }
     srch.draw = null; padKeys = null; addSess = {n: 0, sum: 0, date: null};
@@ -2418,7 +2441,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     [sh.querySelector('.grab'), sh.querySelector('.sheet-head')].forEach(function(el){ el.addEventListener('pointerdown', start); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
   })();
   $('sheetClose').addEventListener('click', function(){ srch.ret = false; closeSheet(); });
-  $('sheetBack').addEventListener('click', closeSheet);
+  $('sheetBack').addEventListener('click', function(){ if (!sheetStep || !sheetStep()) closeSheet(); });
   document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; var d = document.querySelectorAll('.dlg-bg:not(.closing) .dlg-x'); if (d.length){ d[d.length - 1].click(); return; } if ($('sheet').classList.contains('show')) closeSheet(); });
   function chips(options, current, onPick){
     var maxL = options.reduce(function(m, o){ return Math.max(m, String(o.label).length); }, 0);
@@ -3323,17 +3346,19 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   function loanRing(kind, p, xl){ var i = LOAN_I[kind] || LOAN_I.loan, r = mk('div', 'lnring' + (xl ? ' xl' : '')); r.style.setProperty('--icc', colorOf(i)); r.style.setProperty('--p', Math.max(0, Math.min(100, p || 0)).toFixed(1)); r.appendChild(icon(i)); return r; }
   function pAv(w, ok, s){ return mk('span', 'lnav' + (w === 'p2' ? ' p2' : '') + (ok ? ' ok' : '') + (s ? ' s' : ''), w === 'p2' ? pName().slice(0, 1).toUpperCase() : 'Я'); }
   function inYm(ym){ return 'в ' + PREP[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4); }
+  // карточка кредита: цвет по виду, остаток и белая полоса выплаченного
+  function loanCard(l, c, bigC){
+    var i = LOAN_I[l.kind] || LOAN_I.loan, b = mk(bigC ? 'div' : 'button', 'bcard lncard' + (bigC ? ' big' : '')); if (!bigC) b.type = 'button'; else b.style.cursor = 'default'; b.style.setProperty('--g', colorOf(i));
+    var t = mk('div', 'bc-top'), nm = mk('div', 'bc-name'), av = mk('span', 'lnavs'); t.appendChild(icon(i, 'sm')); nm.appendChild(mk('b', null, l.name)); nm.appendChild(mk('small', null, c.closed ? 'выплачен' : fmt(l.pay) + ' ₸ в месяц')); t.appendChild(nm); if (l.mine > 0) av.appendChild(pAv('me', false, true)); if (l.mine < l.pay) av.appendChild(pAv('p2', false, true)); t.appendChild(av); b.appendChild(t);
+    b.appendChild(mk('div', 'bc-bal', c.closed ? 'Выплачен!' : fmt(c.left) + ' ₸')); var p = (c.total - c.left) / c.total * 100, br = mk('div', 'lnbar'), bi = mk('i'); bi.style.width = p + '%'; br.appendChild(bi); b.appendChild(br);
+    var f = mk('div', 'bc-foot'); f.appendChild(mk('span', null, c.closed ? 'Все ' + fmt(c.total) + ' ₸ позади' : p >= 1 ? 'выплачено ' + Math.round(p) + '%' : 'начало положено')); if (!c.closed) f.appendChild(mk('span', null, c.end ? 'до ' + untilName(c.end) : 'платёж меньше процентов')); b.appendChild(f);
+    b.setAttribute('aria-label', l.name + ', осталось ' + fmt(c.left) + ' ₸, ' + loanPayer(l)); return b;
+  }
   function loanSheet(l){
     openSheet(l.name, function(body){
       var c = loanCalc(l), his = l.pay - l.mine, pn = pName(), gone = c.total - c.left, b = loanBill(l);
-      var h = mk('div', 'lnhero'); h.style.setProperty('--icc', colorOf(LOAN_I[l.kind] || LOAN_I.loan)); h.appendChild(loanRing(l.kind, gone / c.total * 100, true));
-      if (c.closed){ h.appendChild(mk('b', null, 'Выплачен!')); h.appendChild(mk('span', null, 'Все ' + fmt(c.total) + ' ₸ позади')); }
-      else {
-        h.appendChild(mk('span', null, 'Осталось')); h.appendChild(mk('b', null, fmt(c.left) + ' ₸'));
-        h.appendChild(mk('span', 'hi', c.end ? 'Закроете ' + inYm(c.end) : 'Платёж меньше процентов: долг не уменьшается'));
-        h.appendChild(mk('span', null, [gone > 0 ? 'выплачено ' + Math.round(gone / c.total * 100) + '%' : '', c.end ? 'ещё ' + termName(c.plan.n) : 'проверьте платёж и ставку'].filter(Boolean).join(' · ')));
-      }
-      body.appendChild(h);
+      body.appendChild(loanCard(l, c, true));
+      if (!c.closed && !c.end) body.appendChild(mk('p', 'err', 'Платёж меньше процентов: долг не уменьшается. Проверьте сумму и ставку.'));
       if (!c.closed){
         var wh = mk('div', 'lnwho'), who = function(w, v, ok){ var d = mk('div'), t = mk('div'); d.appendChild(pAv(w, ok)); t.appendChild(mk('b', null, fmt(v) + ' ₸')); t.appendChild(mk('small', null, ok ? 'оплачено' : 'до ' + (+dueIso(l, CUR_YM).slice(8)) + ' ' + GEN[CM])); d.appendChild(t); wh.appendChild(d); };
         if (l.mine > 0) who('me', l.mine, c.meDone); if (his > 0) who('p2', his, c.p2Done); body.appendChild(wh);
@@ -3367,7 +3392,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       del.addEventListener('click', function(){ dialog('Удалить «' + l.name + '»?', function(bx, close){ bx.appendChild(mk('p', 'hint', 'Исчезнет остаток и расчёт' + (partnerOn() && !l.priv ? ', у партнёра тоже' : '') + '. Внесённые платежи останутся в расходах.')); var y = mk('button', 'btn danger', 'Удалить'); y.type = 'button'; bx.appendChild(y);
         y.addEventListener('click', function(){ close(); var i = loans().indexOf(l), bs = JSON.stringify(bills); loans().splice(i, 1); closeSheet(); renderAll(); toast('Удалено', function(){ loans().splice(i, 0, l); bills = JSON.parse(bs); renderAll(); }); }); }); });
       two.appendChild(ed); two.appendChild(del); body.appendChild(two);
-    });
+    }, {page: true});
   }
   function loanEarly(l){
     dialog('Погасить досрочно', function(b, close){
@@ -3386,77 +3411,85 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       });
     });
   }
+  // добавление по шагам: один вопрос на экране; правка открывается сразу на итоге, где любая строка нажимается
   function loanEdit(l, pre){
-    var isNew = !l;
-    openSheet(isNew ? 'Новый кредит' : 'Изменить', function(body){
-      var c = l ? loanCalc(l) : null, pn = pName(), st = {kind: l ? l.kind : 'home', day: l ? l.day : TODAY, mode: 'left', cat: l && l.cat, pay: !l ? 'me' : l.mine >= l.pay ? 'me' : l.mine > 0 ? 'both' : 'p2', part: l && l.pay ? l.mine / l.pay : .5, mine: l ? l.mine : null, bill: null, asset: null};
-      if (!cats.some(function(x){ return x.name === st.cat; })) st.cat = (cats.filter(function(x){ return /кредит|ипотек|долг/i.test(x.name); })[0] || orderedCats('exp')[0] || {}).name;
-      function nin(ph, mode, val, f){ var i = input(ph, mode, val); i.className = ''; i.dataset.f = f; return i; }
-      function money(i){ i.addEventListener('input', function(){ var end = i.selectionStart === i.value.length, d = i.value.replace(/\D/g, '').slice(0, 12); if (/[a-zа-я]/i.test(i.value)) return; var v = d ? fmt(+d) : ''; if (v !== i.value){ i.value = v; if (end) i.setSelectionRange(v.length, v.length); } }); return i; }
-      function row(label, sub, el, u){ var r = mk('label', 'lnrow'), s = mk('span', null, label); if (sub) s.appendChild(mk('small', null, sub)); r.appendChild(s); r.appendChild(el); r.appendChild(mk('i', 'u', u || '')); return r; }
-      function pick(label, go){ var r = mk('button', 'lnrow'), v = mk('span', 'lnv'); r.type = 'button'; r.appendChild(mk('span', null, label)); r.appendChild(v); r.addEventListener('click', go); r.v = v; return r; }
-      function set(i, v){ i.value = v ? fmt(v) : ''; }
-      var n = nin(LOAN_K[st.kind], null, l ? l.name : '', 'name'), pay = money(nin('0', 'numeric', l ? fmt(l.pay) : '', 'pay')), left = money(nin('0', 'numeric', l ? fmt(c.left) : '', 'left')), mon = nin('0', 'numeric', '', 'mon'), rate = nin('0', 'decimal', l && l.rate ? String(l.rate).replace('.', ',') : '', 'rate'), total = money(nin('можно пропустить', 'numeric', l && l.total ? fmt(l.total) : '', 'total'));
-      n.className = 'lnname'; n.setAttribute('aria-label', 'Название'); var err = mk('p', 'err'); err.setAttribute('role', 'alert');
-
-      // живая карточка: сразу видно, когда всё закончится
-      var hero = mk('div', 'lnhero'), rb = mk('div'), h1 = mk('span', 'hi'), h2 = mk('span'); hero.appendChild(rb); hero.appendChild(n); hero.appendChild(h1); hero.appendChild(h2); body.appendChild(hero);
-      var kinds = mk('div', 'cgrid4 lnkinds'); body.appendChild(kinds);
-      function drawK(){ kinds.textContent = ''; ['home', 'loan', 'inst', 'card'].forEach(function(k){ var b = mk('button', 'cbig'); b.type = 'button'; b.setAttribute('aria-pressed', st.kind === k ? 'true' : 'false'); b.appendChild(icon(LOAN_I[k])); b.appendChild(mk('span', null, k === 'card' ? 'Карта' : LOAN_K[k])); b.addEventListener('click', function(){ st.kind = k; buzz(5); drawK(); sync(); }); kinds.appendChild(b); }); }
-      drawK();
-      var take = null, have = [];
-      if (isNew){
-        have = bills.filter(function(b){ return !b.loan && !billRare(b) && !billEnded(b) && (LOAN_RE.test(b.name + ' ' + (b.cat || '')) || (pre && pre.bill === b)); }).map(function(b){ return {k: 'bill', o: b, t: b.name + ' · ' + short(b.amt) + ' в месяц'}; }).concat(assets.filter(function(a){ return a.group === 'Долги' && !a.live; }).map(function(a){ return {k: 'asset', o: a, t: a.name + ' · долг ' + big(a.value)}; }));
-        if (have.length){
-          var hw = mk('div'); hw.appendChild(mk('p', 'lbl', 'Уже есть у вас — нажмите, и я заполню')); var hb = mk('div', 'chips scr'); hw.appendChild(hb); body.appendChild(hw);
-          var dh = function(){ hb.textContent = ''; have.forEach(function(h){ var x = mk('button', 'ch', h.t); x.type = 'button'; x.setAttribute('aria-pressed', st[h.k] === h.o ? 'true' : 'false'); x.addEventListener('click', function(){ take(h, st[h.k] !== h.o); }); hb.appendChild(x); }); };
-          take = function(h, on){ st[h.k] = on ? h.o : null; if (on){ if (!n.value) n.value = h.o.name; if (h.k === 'bill'){ set(pay, h.o.amt); st.day = h.o.day; if (h.o.cat) st.cat = h.o.cat; if (h.o.paid) pd.input.checked = true; if (h.o.until && !left.value){ st.mode = 'mon'; mon.value = Math.max(1, ymDiff(h.o.until, CUR_YM) + (h.o.paid ? 0 : 1)); } } else { st.mode = 'left'; set(left, h.o.value); }
-            var g = /ипотек/i.test(h.o.name) ? 'home' : /рассроч/i.test(h.o.name) ? 'inst' : /карт/i.test(h.o.name) ? 'card' : 'loan'; st.kind = g; drawK(); } dh(); sync(); };
-          dh();
-        }
+    var isNew = !l, c = l ? loanCalc(l) : null, pn = pName(), ALL = ['kind', 'pay', 'left', 'rate', 'who', 'done'];
+    var st = {kind: l ? l.kind : 'home', day: l ? l.day : TODAY, mode: 'left', cat: l && l.cat, pay: !l ? 'me' : l.mine >= l.pay ? 'me' : l.mine > 0 ? 'both' : 'p2', part: l && l.pay ? l.mine / l.pay : .5, mine: l && l.mine < l.pay ? l.mine : null, bill: null, asset: null,
+      P: l ? String(l.pay) : '', B: l ? String(Math.round(c.left)) : '', N: '', R: l && l.rate ? String(l.rate).replace('.', ',') : '', T: l && l.total ? String(l.total) : '', name: l ? l.name : '', paid: l ? c.done : false, hide: !!(l && l.priv)}, step = isNew ? 'kind' : 'done', back = false, edit = !isNew;
+    function steps(){ return ALL.filter(function(s){ return s !== 'rate' || st.kind !== 'inst'; }); }
+    function guessCat(){ if (cats.some(function(x){ return x.name === st.cat; })) return; var re = [/ипотек/i, /кредит|рассроч|долг/i].concat(st.kind === 'home' ? [/дом|жиль|квартир/i] : []), f = null; re.forEach(function(r){ f = f || cats.filter(function(x){ return r.test(x.name); })[0]; }); st.cat = (f || cats.filter(function(x){ return x.name === 'Прочее'; })[0] || cats[0]).name; }
+    function val(){ var P = Math.round(pf(st.P)), R = st.kind === 'inst' ? 0 : pf(st.R), r = R / 1200, N = Math.round(pf(st.N)), B = st.mode === 'left' ? Math.round(pf(st.B)) : Math.round(r ? P * (1 - Math.pow(1 + r, -N)) / r : P * N); return {P: P, R: R, B: B, M: st.pay === 'me' ? P : st.pay === 'p2' ? 0 : st.mine != null && st.mine < P ? st.mine : Math.round(P * st.part)}; }
+    function endOf(v){ var pl = loanPlan(v.B, v.R, v.P); return pl.n && pl.n < 1200 ? {pl: pl, ym: ymAdd(st.paid ? ymAdd(CUR_YM, 1) : CUR_YM, pl.n - 1)} : null; }
+    openSheet(isNew ? 'Новый кредит' : 'Кредит', function(body){
+      function go(s, rev){ back = !!rev; step = s; buzz(5); draw(); }
+      function next(){ var a = steps(); go(edit && step !== 'kind' ? 'done' : a[a.indexOf(step) + 1]); }
+      // «Назад» на телефоне и в шапке: на шаг назад, а не сразу из окна
+      sheetStep = function(){ var a = steps(), i = a.indexOf(step); if (!isNew && step === 'done' || !i) return false; go(!isNew || (edit && step !== 'done') ? 'done' : a[i - 1], true); if (!isNew || step !== 'done') edit = !isNew; return true; };
+      function kindOf(n){ return /ипотек/i.test(n) ? 'home' : /рассроч/i.test(n) ? 'inst' : /карт/i.test(n) ? 'card' : 'loan'; }
+      function have(){ return bills.filter(function(b){ return !b.loan && !billRare(b) && !billEnded(b) && (LOAN_RE.test(b.name + ' ' + (b.cat || '')) || (pre && pre.bill === b)); }).map(function(b){ return {k: 'bill', o: b, t: fmt(b.amt) + ' ₸ в месяц, из платежей'}; }).concat(assets.filter(function(a){ return a.group === 'Долги' && !a.live; }).map(function(a){ return {k: 'asset', o: a, t: 'долг ' + fmt(a.value) + ' ₸, из активов'}; })); }
+      function use(h){
+        st[h.k] = h.o; if (!st.name) st.name = h.o.name; st.kind = kindOf(h.o.name);
+        if (h.k === 'bill'){ st.P = String(h.o.amt); st.day = h.o.day; if (h.o.cat) st.cat = h.o.cat; st.paid = !!h.o.paid; if (h.o.until && !st.B){ st.mode = 'mon'; st.N = String(Math.max(1, ymDiff(h.o.until, CUR_YM) + (h.o.paid ? 0 : 1))); } } else { st.B = String(h.o.value); st.mode = 'left'; }
       }
-      var g1 = mk('div', 'lngrp'), rL = row('Осталось долга', null, left, '₸'), rM = row('Сколько месяцев ещё', null, mon, ''), rR = row('Ставка', 'есть в договоре', rate, '%'); g1.appendChild(row('Платёж в месяц', null, pay, '₸')); g1.appendChild(rL); g1.appendChild(rM); g1.appendChild(rR); body.appendChild(g1);
-      var sw = mk('button', 'link'); sw.type = 'button'; sw.style.cssText = 'align-self:center;margin-top:-4px'; sw.addEventListener('click', function(){ st.mode = st.mode === 'left' ? 'mon' : 'left'; sync(); (st.mode === 'left' ? left : mon).focus(); }); body.appendChild(sw);
+      // тот же кредит записан и платежом, и долгом — берём обе записи сразу
+      function take(h){ use(h); var nm = h.o.name.toLowerCase(), q = have().filter(function(x){ return x.k !== h.k && x.o.name.toLowerCase() === nm; })[0]; if (q) use(q); go(!st.P ? 'pay' : 'left'); }
+      function head(t, h){ var a = [mk('h3', null, t)]; if (h) a.push(mk('p', 'hint', h)); return a; }
+      function add(w, l2){ l2.forEach(function(x){ w.appendChild(x); }); }
 
-      body.appendChild(mk('p', 'lbl', 'Кто платит')); var pp = mk('div', 'lnppl'); body.appendChild(pp);
-      function drawP(){ pp.textContent = ''; [['me', 'Я'], ['p2', pn], ['both', 'Вместе']].forEach(function(x){ var b = mk('button', 'lnp'), a = mk('span', 'lnavs'); b.type = 'button'; b.setAttribute('aria-pressed', st.pay === x[0] ? 'true' : 'false'); if (x[0] !== 'p2') a.appendChild(pAv('me')); if (x[0] !== 'me') a.appendChild(pAv('p2')); b.appendChild(a); b.appendChild(mk('span', null, x[1])); b.addEventListener('click', function(){ st.pay = x[0]; if (x[0] === 'both' && !(st.part > 0 && st.part < 1)){ st.part = .5; st.mine = null; } buzz(5); drawP(); sync(); }); pp.appendChild(b); }); }
-      drawP();
-      var sp = mk('div', 'lnsoft'), sl = mk('div', 'lnsplit'), s1 = mk('span'), s2 = mk('span'), rg = mk('input', 'lim'); sl.appendChild(s1); sl.appendChild(s2); rg.type = 'range'; rg.min = 5; rg.max = 95; rg.step = 5; rg.value = Math.round(st.part * 100) || 50; rg.setAttribute('aria-label', 'Моя часть, проценты'); rg.addEventListener('input', function(){ st.part = rg.value / 100; st.mine = null; sync(); });
-      var ex = mk('button', 'link', 'Указать точную сумму'); ex.type = 'button'; ex.style.alignSelf = 'flex-start'; ex.addEventListener('click', function(){ dialog('Моя часть в месяц', function(bx, close){ var a = amtBox(val().M); bx.appendChild(a); var e = mk('p', 'err'); bx.appendChild(e); var ok = mk('button', 'btn wide', 'Готово'); ok.type = 'button'; bx.appendChild(ok); ok.addEventListener('click', function(){ var v = Math.round(a.value()), P = val().P; if (!(v > 0 && v < P)){ e.textContent = 'Больше нуля и меньше ' + fmt(P) + ' ₸'; return; } st.mine = v; st.part = v / P; rg.value = Math.round(st.part * 100); close(); sync(); }); }); });
-      sp.appendChild(sl); sp.appendChild(rg); sp.appendChild(ex); body.appendChild(sp);
-
-      var g2 = mk('div', 'lngrp'), rD = pick('День платежа', function(){ dayDialog(st.day, function(d){ st.day = d; if (isNew && !st.pdT) pd.input.checked = d < TODAY; sync(); }); }), rC = pick('Категория', function(){ catDialog(st.cat, function(v){ st.cat = v && v.name ? v.name : v; sync(); }); });
-      g2.appendChild(rD); g2.appendChild(rC);
-      var pd = toggle(NOM[CM] + ' уже оплачен', false); pd.input.addEventListener('change', function(){ st.pdT = true; sync(); }); pd.hidden = !isNew; g2.appendChild(pd);
-      g2.appendChild(row('Брали всего', null, total, '₸'));
-      var pv = toggle('Показывать партнёру', !(l && l.priv)); pv.hidden = !(partnerOn() && (!l || !l.by || l.by === SY.mid)); g2.appendChild(pv); body.appendChild(g2); body.appendChild(err);
-
-      function val(){ var P = Math.round(pf(pay.value)), R = st.kind === 'inst' ? 0 : pf(rate.value), r = R / 1200, N = Math.round(pf(mon.value)), B = st.mode === 'left' ? Math.round(pf(left.value)) : Math.round(r ? P * (1 - Math.pow(1 + r, -N)) / r : P * N); return {P: P, R: R, B: B, M: st.pay === 'me' ? P : st.pay === 'p2' ? 0 : st.mine != null && st.mine < P ? st.mine : Math.round(P * st.part)}; }
-      function sync(){
-        rL.hidden = st.mode !== 'left'; rM.hidden = st.mode !== 'mon'; rR.hidden = st.kind === 'inst'; sw.textContent = st.mode === 'left' ? 'Не знаю остаток, знаю срок' : 'Знаю остаток долга'; sp.hidden = st.pay !== 'both'; rC.hidden = st.pay === 'p2'; n.placeholder = LOAN_K[st.kind]; err.textContent = '';
-        rD.v.textContent = st.day + '-го'; rC.v.textContent = ''; var co = cats.filter(function(x){ return x.name === st.cat; })[0]; if (co) rC.v.appendChild(icon(co)); rC.v.appendChild(mk('span', null, st.cat || 'выбрать'));
-        var v = val(), T = Math.max(Math.round(pf(total.value)), v.B), ok = v.P > 0 && v.B > 0; hero.style.setProperty('--icc', colorOf(LOAN_I[st.kind])); rb.textContent = ''; rb.appendChild(loanRing(st.kind, ok && T ? (T - v.B) / T * 100 : 0, true)); s1.textContent = 'Я · ' + fmt(v.M) + ' ₸'; s2.textContent = pn + ' · ' + fmt(v.P - v.M) + ' ₸';
-        if (!ok){ h1.textContent = ''; h2.textContent = 'Впишите платёж и остаток — покажу, когда всё закончится'; return; }
-        var pl = loanPlan(v.B, v.R, v.P), nx = (isNew ? pd.input.checked : c.done) ? ymAdd(CUR_YM, 1) : CUR_YM;
-        if (pl.n >= 1200){ h1.textContent = 'Платёж не покрывает проценты'; h2.textContent = 'Их ≈ ' + fmt(v.B * v.R / 1200) + ' ₸ в месяц. Проверьте суммы'; return; }
-        h1.textContent = 'Закроете ' + inYm(ymAdd(nx, pl.n - 1)); h2.textContent = 'ещё ' + termName(pl.n) + (st.mode === 'mon' ? ' · остаток ≈ ' + fmt(v.B) + ' ₸' : v.R ? ' · проценты ≈ ' + big(pl.int) + ' ₸' : st.kind !== 'inst' ? ' · без учёта процентов' : '');
+      // экран с крупным числом и своей клавиатурой
+      function numStep(w, key, unit, msg, opt){
+        opt = opt || {}; var amt = mk('div', 'lwamt'), b = mk('b'), u = mk('span', null, unit()), m = mk('p', 'lwmsg'), nx = mk('button', 'btn wide', edit ? 'Готово' : 'Дальше'); nx.type = 'button'; amt.setAttribute('aria-live', 'polite'); amt.appendChild(b); amt.appendChild(u); w.appendChild(amt); w.appendChild(m);
+        var fresh = true;
+        function show(){ var k = key(), s = st[k]; u.textContent = unit(); b.textContent = !s ? '0' : k === 'R' ? s : fmt(pf(s)); amt.classList.toggle('zero', !s); amt.style.fontSize = b.textContent.length > 10 ? '42px' : ''; var r = msg() || {}; m.textContent = r.t || ''; m.classList.toggle('bad', !!r.bad); nx.disabled = !!r.bad || (!s && !opt.skip); if (opt.onShow) opt.onShow(); }
+        function press(k){ var q = key(), s = fresh && k !== '⌫' ? '' : st[q]; fresh = false; if (k === '⌫') s = s.slice(0, -1); else if (k === ','){ if (q !== 'R') return; if (s.indexOf(',') === -1) s = (s || '0') + ','; } else if (q === 'R' ? s.replace(/\D/g, '').length + k.length > 4 : s.length + k.length > (q === 'N' ? 3 : 11)){ buzz([8, 30, 8]); return; } else s = q === 'R' ? s + k : String(+(s + k) || ''); if (q === 'R' && s === '0' && k === '0') s = '0'; st[q] = s; show(); }
+        var pad2 = mk('div', 'lwpad'); ['1', '2', '3', '4', '5', '6', '7', '8', '9', opt.comma ? ',' : '000', '0', '⌫'].forEach(function(k){ var x = mk('button', 'key', k); x.type = 'button'; if (k === '⌫') x.setAttribute('aria-label', 'Стереть'); x.addEventListener('click', function(){ buzz(4); press(k); }); pad2.appendChild(x); });
+        if (opt.extra) w.appendChild(opt.extra(show, function(){ fresh = true; })); w.appendChild(pad2); w.appendChild(nx); nx.addEventListener('click', function(){ next(); }); padKeys = {press: press, ok: function(){ if (!nx.disabled) next(); }}; show();
       }
-      [pay, left, mon, rate, total].forEach(function(i){ i.addEventListener('input', sync); });
-      sync(); if (pre && take) have.forEach(function(h){ if (h.o === pre.bill || h.o === pre.asset) take(h, true); });
-      var save = mk('button', 'btn wide', isNew ? 'Добавить' : 'Сохранить'); save.type = 'button'; var bf = mk('div', 'addfoot'); bf.appendChild(save); body.appendChild(bf);
-      save.addEventListener('click', function(){
-        var v = val(), nm = n.value.trim() || LOAN_K[st.kind], T = Math.round(pf(total.value));
-        if (!(v.P > 0)){ err.textContent = 'Введите платёж в месяц'; return; } if (!(v.B > 0) && (isNew || !c.closed)){ err.textContent = st.mode === 'left' ? 'Впишите, сколько осталось, или нажмите «Не знаю остаток»' : 'Введите, сколько месяцев осталось'; return; }
+      var SC = {
+        kind: function(w){
+          var hv = isNew && !st.bill && !st.asset ? have() : []; add(w, head('Что выплачиваете?')); var g = mk('div', 'lwk');
+          [['home', 'за жильё'], ['loan', 'деньги или машина'], ['inst', 'без процентов'], ['card', 'лимит банка']].forEach(function(k, i){ var b = mk('button', 'bcard'), t = mk('div'); b.type = 'button'; b.style.setProperty('--g', colorOf(LOAN_I[k[0]])); b.style.setProperty('--d', i * 50 + 'ms'); b.appendChild(icon(LOAN_I[k[0]])); t.appendChild(mk('b', null, k[0] === 'card' ? 'Карта' : LOAN_K[k[0]])); t.appendChild(mk('small', null, k[1])); b.appendChild(t); b.addEventListener('click', function(){ st.kind = k[0]; if (edit) go('done'); else next(); }); g.appendChild(b); }); w.appendChild(g);
+          if (hv.length){ w.appendChild(mk('p', 'hint', 'Или возьмите то, что уже записано')); hv.slice(0, 6).forEach(function(h){ var b = mk('button', 'lwhave'), t = mk('span', null, h.o.name); b.type = 'button'; b.appendChild(icon(LOAN_I[kindOf(h.o.name)], 'sm')); t.appendChild(mk('small', null, h.t)); b.appendChild(t); b.addEventListener('click', function(){ take(h); }); w.appendChild(b); }); }
+        },
+        pay: function(w){ add(w, head('Сколько платите в месяц?', 'Весь платёж банку, даже если платите вдвоём')); numStep(w, function(){ return 'P'; }, function(){ return '₸'; }, function(){ return {}; }, {extra: function(){ var q = mk('div', 'lwq'), b = mk('button', 'ch', 'Платим ' + st.day + '-го числа ›'); b.type = 'button'; b.addEventListener('click', function(){ dayDialog(st.day, function(d){ st.day = d; if (isNew && !st.pdT) st.paid = d < TODAY; b.textContent = 'Платим ' + d + '-го числа ›'; }); }); q.appendChild(b); return q; }}); },
+        left: function(w){ add(w, head(st.mode === 'left' ? 'Сколько осталось выплатить?' : 'Сколько ещё месяцев платить?', st.mode === 'left' ? 'В банке это «Остаток основного долга»' : 'Остаток долга я посчитаю'));
+          numStep(w, function(){ return st.mode === 'left' ? 'B' : 'N'; }, function(){ return st.mode === 'left' ? '₸' : 'мес'; }, function(){ var v = val(), n = Math.round(pf(st.N)); return st.mode === 'mon' ? {t: n ? termName(n) : ''} : v.B && v.P ? {t: v.B < v.P ? 'Это меньше одного платежа' : ''} : {}; }, {extra: function(){ return lq(['Знаю сумму', 'left'], ['Знаю срок', 'mon'], st.mode, function(m){ st.mode = m; back = false; draw(true); }); }}); },
+        rate: function(w){ add(w, head('Какая ставка?', 'Годовая, написана в договоре')); numStep(w, function(){ return 'R'; }, function(){ return '%'; }, function(){ var v = val(), e = endOf(v), i = v.B * v.R / 1200; if (v.R > 100) return {bad: 1, t: 'Слишком много, проверьте ставку'}; if (v.R && v.B && !(v.P > i)) return {bad: 1, t: 'Платёж ' + fmt(v.P) + ' ₸ не покрывает проценты (≈ ' + fmt(i) + ' ₸ в месяц). Проверьте цифры'}; return {t: v.R && e ? 'Закроете ' + inYm(e.ym) : !v.R ? 'Не помните — пропустите, добавите потом' : ''}; }, {comma: true, skip: true}); },
+        who: function(w){ add(w, head('Кто платит?')); var pp = mk('div', 'lnppl'); w.appendChild(pp); [['me', 'Я'], ['p2', pn], ['both', 'Вместе']].forEach(function(x){ var b = mk('button', 'lnp'), a = mk('span', 'lnavs'); b.type = 'button'; b.setAttribute('aria-pressed', st.pay === x[0] ? 'true' : 'false'); if (x[0] !== 'p2') a.appendChild(pAv('me')); if (x[0] !== 'me') a.appendChild(pAv('p2')); b.appendChild(a); b.appendChild(mk('span', null, x[1])); b.addEventListener('click', function(){ st.pay = x[0]; if (x[0] === 'both'){ if (!(st.part > 0 && st.part < 1)){ st.part = .5; st.mine = null; } buzz(5); draw(true); } else next(); }); pp.appendChild(b); });
+          if (st.pay === 'both'){ var sp = mk('div', 'lnsoft'), sl = mk('div', 'lnsplit'), s1 = mk('span'), s2 = mk('span'), rg = mk('input', 'lim'), sy2 = function(){ var v = val(); s1.textContent = 'Я · ' + fmt(v.M) + ' ₸'; s2.textContent = pn + ' · ' + fmt(v.P - v.M) + ' ₸'; }; sl.appendChild(s1); sl.appendChild(s2); rg.type = 'range'; rg.min = 5; rg.max = 95; rg.step = 5; rg.value = Math.round(st.part * 100); rg.setAttribute('aria-label', 'Моя часть, проценты'); rg.addEventListener('input', function(){ st.part = rg.value / 100; st.mine = null; sy2(); });
+            var ex = mk('button', 'link', 'Указать точную сумму'); ex.type = 'button'; ex.style.alignSelf = 'center'; ex.addEventListener('click', function(){ dialog('Моя часть в месяц', function(bx, close){ var a = amtBox(val().M); bx.appendChild(a); var e = mk('p', 'err'); bx.appendChild(e); var ok = mk('button', 'btn wide', 'Готово'); ok.type = 'button'; bx.appendChild(ok); ok.addEventListener('click', function(){ var v = Math.round(a.value()), P = val().P; if (!(v > 0 && v < P)){ e.textContent = 'Больше нуля и меньше ' + fmt(P) + ' ₸'; return; } st.mine = v; st.part = v / P; rg.value = Math.round(st.part * 100); close(); sy2(); }); }); }); sy2(); sp.appendChild(sl); sp.appendChild(rg); sp.appendChild(ex); w.appendChild(sp);
+            var nx = mk('button', 'btn wide', edit ? 'Готово' : 'Дальше'); nx.type = 'button'; nx.style.marginTop = 'auto'; nx.addEventListener('click', next); w.appendChild(nx); } },
+        done: function(w){
+          guessCat(); var v = val(), e = endOf(v), T = Math.max(Math.round(pf(st.T)), v.B, 1), i = LOAN_I[st.kind], cd = mk('div', 'bcard lncard big'), tp = mk('div', 'bc-top'), n = input(LOAN_K[st.kind], null, st.name); cd.style.cursor = 'default'; cd.style.setProperty('--g', colorOf(i)); n.className = 'lnname'; n.maxLength = 40; n.setAttribute('aria-label', 'Название кредита'); n.addEventListener('input', function(){ st.name = n.value; err.textContent = ''; }); tp.appendChild(icon(i, 'sm')); tp.appendChild(n); cd.appendChild(tp);
+          cd.appendChild(mk('div', 'bc-bal', e ? 'до ' + untilName(e.ym) : !v.B && !isNew ? 'Выплачен!' : 'Проверьте цифры')); var br = mk('div', 'lnbar'), bi = mk('i'); bi.style.width = (T - v.B) / T * 100 + '%'; br.appendChild(bi); cd.appendChild(br); var ft = mk('div', 'bc-foot'); ft.appendChild(mk('span', null, e ? 'ещё ' + termName(e.pl.n) : '')); ft.appendChild(mk('span', null, v.R && e ? 'проценты ≈ ' + big(e.pl.int) + ' ₸' : '')); cd.appendChild(ft); w.appendChild(cd);
+          function row(g, label, v2, fn, ic){ var r = mk('button', 'lnrow'), x = mk('span', 'lnv'); r.type = 'button'; r.appendChild(mk('span', null, label)); if (ic) x.appendChild(ic); x.appendChild(mk('span', null, v2)); r.appendChild(x); r.addEventListener('click', fn); g.appendChild(r); }
+          function to(s){ return function(){ edit = true; go(s); }; }
+          var g1 = mk('div', 'lngrp'); row(g1, 'Платёж', fmt(v.P) + ' ₸', to('pay')); row(g1, 'Осталось', (st.mode === 'mon' ? '≈ ' : '') + fmt(v.B) + ' ₸', to('left')); if (st.kind !== 'inst') row(g1, 'Ставка', v.R ? st.R + '%' : 'не указана', to('rate')); row(g1, 'Платит', st.pay === 'me' ? 'я' : st.pay === 'p2' ? pn : 'я ' + fmt(v.M) + ', ' + pn + ' ' + fmt(v.P - v.M), to('who')); w.appendChild(g1);
+          var g2 = mk('div', 'lngrp'); row(g2, 'Вид', LOAN_K[st.kind], to('kind')); row(g2, 'День платежа', st.day + '-е', function(){ dayDialog(st.day, function(d){ st.day = d; if (isNew && !st.pdT) st.paid = d < TODAY; draw(true); }); }); if (st.pay !== 'p2') row(g2, 'Категория', st.cat, function(){ catDialog(st.cat, function(x){ st.cat = x && x.name ? x.name : x; draw(true); }); }, icon(cats.filter(function(x){ return x.name === st.cat; })[0], 'sm'));
+          row(g2, 'Брали всего', pf(st.T) ? fmt(pf(st.T)) + ' ₸' : 'добавить', function(){ dialog('Сколько брали всего', function(bx, close){ var a = amtBox(Math.round(pf(st.T))); bx.appendChild(a); bx.appendChild(mk('p', 'hint', 'Нужно только для полосы «выплачено»')); var ok = mk('button', 'btn wide', 'Готово'); ok.type = 'button'; bx.appendChild(ok); ok.addEventListener('click', function(){ st.T = String(Math.round(a.value()) || ''); close(); draw(true); }); }); });
+          if (isNew){ var pd = toggle(NOM[CM] + ' уже оплачен', st.paid); pd.input.addEventListener('change', function(){ st.pdT = true; st.paid = pd.input.checked; draw(true); }); g2.appendChild(pd); }
+          if (partnerOn() && (!l || !l.by || l.by === SY.mid)){ var pv = toggle(pn + ' тоже видит', !st.hide); pv.input.addEventListener('change', function(){ st.hide = !pv.input.checked; }); g2.appendChild(pv); } w.appendChild(g2);
+          var err = mk('p', 'err'); err.setAttribute('role', 'alert'); err.style.textAlign = 'center'; w.appendChild(err); var bf = mk('div', 'addfoot lwend'), ok = mk('button', 'btn wide', isNew ? 'Добавить' : 'Сохранить'); ok.type = 'button'; bf.appendChild(ok); w.appendChild(bf); ok.addEventListener('click', function(){ saveL(err); });
+        }};
+      function lq(a, b, cur, on){ var q = mk('div', 'lwq'); [a, b].forEach(function(x){ var k = mk('button', 'ch', x[0]); k.type = 'button'; k.setAttribute('aria-pressed', x[1] === cur ? 'true' : 'false'); k.addEventListener('click', function(){ if (x[1] !== cur) on(x[1]); }); q.appendChild(k); }); return q; }
+      function draw(still){
+        var top = still ? body.scrollTop : 0; padKeys = null; body.textContent = ''; var a = steps(), i = a.indexOf(step);
+        if (isNew && !edit){ var d = mk('div', 'lwdots'); d.setAttribute('aria-hidden', 'true'); a.forEach(function(s, k){ d.appendChild(mk('i', k <= i ? 'on' : null)); }); body.appendChild(d); }
+        var w = mk('div', 'lw' + (back ? ' rev' : '')); if (still) w.style.animation = 'none'; if (step === 'done' && isNew) edit = false; SC[step](w); body.appendChild(w); body.scrollTop = top;
+      }
+      function saveL(err){
+        var v = val(), nm = st.name.trim() || LOAN_K[st.kind], T = Math.round(pf(st.T));
+        if (!(v.P > 0)){ err.textContent = 'Укажите платёж в месяц'; return; } if (!(v.B > 0) && (isNew || !c.closed)){ err.textContent = 'Укажите, сколько осталось выплатить'; return; }
         if (v.R > 100){ err.textContent = 'Проверьте ставку'; return; } if (v.B && !(v.P > v.B * v.R / 1200)){ err.textContent = 'Платёж не покрывает проценты (≈ ' + fmt(v.B * v.R / 1200) + ' ₸ в месяц)'; return; }
-        if (st.pay === 'both' && !(v.M > 0 && v.M < v.P)){ err.textContent = 'Ваша часть должна быть больше нуля и меньше всего платежа'; return; }
-        if (isNew && loans().some(function(x){ return x.name.toLowerCase() === nm.toLowerCase() && !loanCalc(x).closed; })){ err.textContent = 'Кредит «' + nm + '» уже есть. Дайте этому другое название'; return; }
+        if (isNew && loans().some(function(x){ return x.name.toLowerCase() === nm.toLowerCase() && !loanCalc(x).closed; })){ err.textContent = '«' + nm + '» уже есть. Нажмите на название вверху и поменяйте его'; return; }
         var was = JSON.stringify({b: bills, l: loans(), a: assets}), x = l || {id: uid('ln_'), by: SY.mid || '', marks: []};
-        if (isNew || Math.abs(v.B - c.left) >= 1 || (v.R !== (l.rate || 0) && (c.done || !(c.me + c.p2)))){ x.left = v.B; loanBase(x); x.marks = []; delete x.paidYM; if (isNew ? pd.input.checked : c.done) x.paidYM = CUR_YM; }
-        x.kind = st.kind; x.name = nm; x.pay = v.P; x.mine = v.M; x.rate = v.R; x.day = st.day; x.cat = st.cat; x.total = Math.max(T, isNew || T ? x.left : 0); if (pv.input.checked) delete x.priv; else x.priv = true;
-        if (isNew){ loans().push(x); if (st.bill && x.mine > 0){ st.bill.loan = x.id; if (!pd.input.checked && !st.bill.opId){ st.bill.paid = false; } } if (st.asset) assets.splice(assets.indexOf(st.asset), 1); }
+        if (isNew || Math.abs(v.B - c.left) >= 1 || (v.R !== (l.rate || 0) && (c.done || !(c.me + c.p2)))){ x.left = v.B; loanBase(x); x.marks = []; delete x.paidYM; if (st.paid) x.paidYM = CUR_YM; }
+        x.kind = st.kind; x.name = nm; x.pay = v.P; x.mine = v.M; x.rate = v.R; x.day = st.day; x.cat = st.cat; x.total = Math.max(T, isNew || T ? x.left : 0); if (st.hide) x.priv = true; else delete x.priv;
+        if (isNew){ loans().push(x); if (st.bill && x.mine > 0){ st.bill.loan = x.id; if (!st.paid && !st.bill.opId) st.bill.paid = false; } if (st.asset) assets.splice(assets.indexOf(st.asset), 1); }
         closeSheet(); renderAll(); toast(isNew ? 'Кредит добавлен' : 'Сохранено', function(){ var o = JSON.parse(was); bills = o.b; profile.loans = o.l; assets = o.a; renderAll(); });
-      });
-    });
+      }
+      var p0 = pre && have().filter(function(h){ return h.o === pre.bill || h.o === pre.asset; })[0]; if (p0) take(p0); else draw();
+    }, {page: true});
   }
 
   /* карточка «Кредиты и обязательства» в разделе «Семья»: всегда про текущий месяц */
@@ -3473,7 +3506,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (open.length){
       var far = open.reduce(function(m, x){ return !x.c.end || !m ? null : x.c.end > m ? x.c.end : m; }, '0'), sm = mk('div', 'lnsum'); sm.appendChild(mk('span', null, 'Осталось выплатить')); sm.appendChild(mk('b', null, (debt >= 1e6 ? mln(debt) : fmt(debt)) + ' ₸')); sm.appendChild(mk('span', null, fmt(pay) + ' ₸ в месяц' + (far && far !== '0' ? ' · без кредитов ' + inYm(ymAdd(far, 1)) : '')));
       if (pc != null) sm.appendChild(mk('span', 'lnpill' + (pc > 50 ? ' hi' : pc > 30 ? ' mid' : ''), pc + '% дохода — ' + (pc > 50 ? 'тяжело, новые кредиты лучше не брать' : pc > 30 ? 'ощутимо' : 'спокойно'))); box.appendChild(sm);
-      open.forEach(function(x){ var l = x.l, c = x.c, r = mk('button', 'lnitem'), t = mk('div'); r.type = 'button'; r.appendChild(loanRing(l.kind, (c.total - c.left) / c.total * 100)); t.appendChild(mk('b', null, l.name)); t.appendChild(mk('strong', null, fmt(c.left) + ' ₸')); t.appendChild(mk('small', null, fmt(l.pay) + ' ₸ в месяц')); t.appendChild(mk('small', null, c.end ? 'до ' + untilName(c.end) : 'платёж меньше процентов')); r.appendChild(t); var av = mk('span', 'lnavs'); if (l.mine > 0) av.appendChild(pAv('me', false, true)); if (l.mine < l.pay) av.appendChild(pAv('p2', false, true)); r.appendChild(av); r.setAttribute('aria-label', l.name + ', осталось ' + fmt(c.left) + ' ₸, ' + loanPayer(l)); r.addEventListener('click', function(){ loanSheet(l); }); box.appendChild(r); });
+      open.forEach(function(x){ var r = loanCard(x.l, x.c); r.addEventListener('click', function(){ loanSheet(x.l); }); box.appendChild(r); });
       // что гасить первым: самая высокая ставка
       var rated = open.filter(function(x){ return x.l.rate > 0 && x.c.end && x.c.plan.n > 2; }).sort(function(a, b){ return b.l.rate - a.l.rate; }), best = rated[0];
       if (best){ var add = Math.max(5000, Math.ceil(best.l.pay * .1 / 5000) * 5000), p2 = loanPlan(best.c.left, best.l.rate, best.l.pay + add), dn = best.c.plan.n - p2.n; if (dn > 0){ var nt = mk('div', 'lnsoft'); nt.appendChild(mk('h3', null, rated.length > 1 ? 'Первым лучше гасить «' + best.l.name + '»' : 'Можно быстрее')); var np = mk('p', null, '+' + fmt(add) + ' ₸ в месяц — и закроете на '); np.appendChild(mk('b', null, termName(dn) + ' раньше')); np.appendChild(document.createTextNode(', сэкономив ')); np.appendChild(mk('b', null, fmt(round1000(best.c.plan.int - p2.int)) + ' ₸')); nt.appendChild(np); box.appendChild(nt); } }
@@ -4041,7 +4074,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       cmp.appendChild(mk('b', null, d === 0 ? '= ' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%'));
       cmp.appendChild(document.createTextNode(' ' + PREV_NAME[view.per] + (view.off === 0 && view.per !== 'day' && view.per !== 'custom' ? ', за те же дни' : '')));
     }
-    Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-lv') === view.lv ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.ltabs button[data-lv]'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-lv') === view.lv ? 'true' : 'false'); });
     $('fltN').hidden = !hid.length; $('fltN').textContent = hid.length; $('fltBtn').classList.toggle('on', !!hid.length);
     var fc = $('fltChips'); fc.textContent = ''; fc.hidden = !hid.length;
     if (hid.length) fc.appendChild(mk('span', 'fsum', 'Скрыто:'));
@@ -5861,7 +5894,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   $('catReset').addEventListener('click', function(){ anSel = null; anOpen = null; buzz(5); renderAnalysis(); });
   Array.prototype.forEach.call(document.querySelectorAll('#merchTabs button'), function(b){ b.addEventListener('click', function(){ anMerch = b.getAttribute('data-m'); renderAnalysis(); }); });
   $('balBtn').addEventListener('click', function(){ show('Accounts'); });
-  Array.prototype.forEach.call(document.querySelectorAll('.ltabs button'), function(b){ b.addEventListener('click', function(){ view.lv = b.getAttribute('data-lv'); view.more = 0; renderHome(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('.ltabs button[data-lv]'), function(b){ b.addEventListener('click', function(){ view.lv = b.getAttribute('data-lv'); view.more = 0; renderHome(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('#scopeSw button'), function(b){ b.addEventListener('click', function(){ view.sc = b.getAttribute('data-sc'); buzz(6); renderHome(); }); });
   $('fltBtn').addEventListener('click', function(){
     var r = range(view.per, view.off), sums = {};
@@ -7251,7 +7284,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   function navStep(){
     var d = navDlgs();
     if (d.length) d[d.length - 1].click();
-    else if ($('sheet').classList.contains('show')) closeSheet();
+    else if ($('sheet').classList.contains('show')){ if (sheetStep && sheetStep()) navSwap = true; else closeSheet(); }
     else if ($('pop').classList.contains('show')) closePop();
     else if (navStack.length) show(navStack.length > 1 ? navStack[navStack.length - 2] : 'Home', true);
     else return false;
