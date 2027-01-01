@@ -1252,6 +1252,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 .legend .k-me,.legend .k-p2,.legend .k-kid{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .k-me{background:var(--accent)}.k-p2{background:var(--c7)}.k-kid{background:var(--c4)}
 .opnote{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);background:var(--tint);border-radius:12px;padding:8px 12px}
+#sheetBody .two > div > .lbl{margin-bottom:6px}
+.oblh{margin:8px 0 0;font-size:15px;font-weight:600}
 .opnote .link{font-size:13px;padding:0;flex:none}
 .sprow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .sprow:first-child{border-top:0}
@@ -1504,7 +1506,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     <div class="card">
       <div class="card-head"><h2>Платежи</h2><span class="hint" id="billsTotal"></span></div>
       <div id="billList"></div>
-      <button class="addrow" type="button" id="billAdd">+ Платёж или подписка</button>
+      <button class="addrow" type="button" id="billAdd">+ Платёж, подписка или кредит</button>
     </div>
     <div class="card">
       <div class="card-head"><h2>Подписки</h2><span class="hint" id="subsTotal"></span></div>
@@ -1584,6 +1586,10 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     <div class="card">
       <h2>Вклад каждого</h2>
       <div class="bars" id="famMembers"></div>
+    </div>
+    <div class="card">
+      <h2>Кредиты и обязательства</h2>
+      <div id="famObl" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
     <div class="card" id="famIeCard">
       <h2>Доходы и расходы семьи</h2>
@@ -2026,7 +2032,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   // операции, которые и есть оплата регулярного платежа: в темп трат не входят, чтобы не считать дважды
   function untilName(ym, nom){ var m = +ym.slice(5) - 1, y = ym.slice(0, 4); return (nom ? NOM[m].toLowerCase() : GEN[m]) + (+y !== CY || nom ? ' ' + y : ''); }
-  function isBillOp(t){ if (t.bill) return true; var n = (t.name || '').toLowerCase(); return !!n && bills.some(function(b){ return b.name && b.name.toLowerCase() === n; }); }
+  function isBillOp(t){ if (t.bill) return true; var n = (t.name || '').toLowerCase(); return bills.some(function(b){ return (b.opId && b.opId === t.id) || (!!n && b.name && b.name.toLowerCase() === n); }); }
   /* ---------- валюты ---------- */
   var CURS = {KZT: '₸', USD: '$', EUR: '€', RUB: '₽', CNY: '¥'};
   var rates = {KZT: 1}, ratesDate = '', ratesAt = '';
@@ -3154,6 +3160,278 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     if (done.length){ var b = mk('button', 'link', debtOld ? 'Скрыть закрытые' : 'Закрытые · ' + done.length); b.type = 'button'; b.addEventListener('click', function(){ debtOld = !debtOld; renderDebts(); }); l.appendChild(b); }
   }
 
+  /* ---------- кредиты и обязательства семьи ---------- */
+  // кредит: {id, kind, name, left — остаток на момент at ('ГГГГ-ММ-ДД ЧЧ:ММ'), total — сколько брали, rate — % годовых, pay — платёж в месяц, mine — моя часть платежа,
+  //   day, cat, by — кто завёл, paidYM — платёж этого месяца уже учтён в остатке, marks — отметки об оплате партнёром, priv — не показывать партнёру}
+  // остаток не хранится отдельно: он всегда считается из операций обоих, поэтому удаление или правка траты сразу его меняет
+  var LOAN_K = {home: 'Ипотека', loan: 'Кредит', inst: 'Рассрочка', card: 'Кредитная карта'};
+  var LOAN_RE = /ипотек|кредит|рассроч|займ|заём|лизинг|автокред/i;
+  var loanCache = null, loanOld = false, oblAll = false;
+  function loans(){
+    if (!profile.loans){ profile.loans = [];
+      if (!REAL){ profile.loans = [{id: 'ln_demo1', kind: 'home', name: 'Ипотека', left: 14200000, total: 18000000, rate: 5, pay: 120000, mine: 60000, day: 20, cat: 'Дом', by: '', at: MS + ' 00:00', marks: []}, {id: 'ln_demo2', kind: 'inst', name: 'Рассрочка за телефон', left: 180000, total: 360000, rate: 0, pay: 15000, mine: 15000, day: 22, cat: 'Покупки', by: '', at: MS + ' 00:00', marks: []}]; assets = assets.filter(function(a){ return a.id !== 'd1' && a.id !== 'd2'; }); } }
+    return profile.loans;
+  }
+  function loanById(id){ return loans().filter(function(l){ return l.id === id; })[0] || null; }
+  function loanBill(l){ return bills.filter(function(b){ return b.loan === l.id; })[0] || null; }
+  function opStamp(t){ var h = /^\d{1,2}:\d\d/.test(t.time || '') ? t.time : '00:00'; return t.date + ' ' + (h.length < 5 || h.charAt(1) === ':' ? '0' + h : h).slice(0, 5); }
+  function big(n){ return Math.abs(n) >= 1e6 ? mln(n) : short(n); }
+  // остаток указан «на сейчас»: записи, которые уже есть в эту же минуту, в нём учтены (ex), более поздние — вычитаются
+  function loanBase(l){ l.at = TD + ' ' + now(); l.ex = allOps().concat(pops).filter(function(t){ return isExp(t) && t.id && t.date === TD && opStamp(t) === l.at; }).map(function(t){ return t.id; }); if (!l.ex.length) delete l.ex; }
+  function loanSees(l, t, st){ return st >= l.at && !(l.ex && l.ex.indexOf(t.id) !== -1); }
+  function rateOf(l){ return (l.rate || 0) / 1200; }
+  // похожа ли обычная трата на платёж по кредиту: 1 — по названию, 2 — по категории и сумме
+  function loanFit(l, t){
+    var n = (t.name || '').toLowerCase().trim(), bn = (l.name || '').toLowerCase(), c = (t.cat || '').toLowerCase();
+    if (bn && (n === bn || c === bn)) return 1;
+    if (bn.length >= 4 && n.length >= 4 && (n.indexOf(bn) !== -1 || bn.indexOf(n) !== -1)) return 1;
+    return l.cat && l.cat === t.cat && [l.pay, l.mine, l.pay - l.mine].some(function(x){ return x > 0 && Math.abs(t.amt - x) <= Math.max(500, x * .15); }) ? 2 : 0;
+  }
+  // все платежи по кредитам: отмеченные в приложении, внесённые обычной тратой и траты партнёра
+  function loanPays(){
+    if (loanCache) return loanCache;
+    var L = loans(), m = {}, used = {}; L.forEach(function(l){ m[l.id] = (l.marks || []).map(function(x){ return {date: x.date, time: x.time || '', amt: x.amt, who: 'p2', mark: x}; }); });
+    if (L.length){
+      var from = L.reduce(function(a, l){ return l.at < a ? l.at : a; }, '9');
+      allOps().concat(pops).filter(function(t){ return isExp(t) && !t.noLoan && t.amt > 0 && t.date && opStamp(t) >= from; }).sort(function(a, b){ return opStamp(a) < opStamp(b) ? -1 : 1; }).forEach(function(t){
+        var st = opStamp(t), best = null, bs = 9, bd = 0;
+        if (t.loan){ var x = loanById(t.loan); if (x && loanSees(x, t, st)) m[x.id].push(t); return; }
+        L.forEach(function(l){
+          if (!loanSees(l, t, st)) return; var f = loanFit(l, t), k = l.id + t.date.slice(0, 7) + (t.who === 'p2'), d = Math.min(Math.abs(t.amt - l.pay), Math.abs(t.amt - l.mine)); if (!f || (f === 2 && used[k])) return;
+          if (!best || f < bs || (f === bs && d < bd)){ best = l; bs = f; bd = d; }
+        });
+        if (best){ m[best.id].push(t); used[best.id + t.date.slice(0, 7) + (t.who === 'p2')] = 1; }
+      });
+    }
+    return (loanCache = m);
+  }
+  function loanPlan(left, rate, pay){
+    var r = rate / 1200, b = left, n = 0, I = 0, last = 0; if (b < 1) return {n: 0, int: 0, last: 0}; if (!(pay > b * r)) return {n: Infinity, int: Infinity, last: 0};
+    while (b > .5 && n < 1200){ var i = b * r; I += i; last = Math.min(pay, b + i); b = b + i - last; n++; } return {n: n, int: I, last: last};
+  }
+  function loanCalc(l){
+    var left = l.left, mi = {}, rows = [], me = 0, p2 = 0, paid = 0; if (l.paidYM) mi[l.paidYM] = 0;
+    loanPays()[l.id].slice().sort(function(a, b){ return opStamp(a) < opStamp(b) ? -1 : 1; }).forEach(function(t){
+      var ym = t.date.slice(0, 7), int = 0; if (!t.early){ if (mi[ym] == null) mi[ym] = left * rateOf(l); int = Math.min(mi[ym], t.amt); mi[ym] -= int; if (ym === CUR_YM){ if (t.who === 'p2') p2 += t.amt; else me += t.amt; } }
+      var pr = Math.min(left, t.amt - int); left -= pr; paid += pr; rows.push({t: t, int: int, prin: pr});
+    });
+    if (left < 100) left = 0;
+    var inBase = l.paidYM === CUR_YM, his = l.pay - l.mine, done = inBase || me + p2 >= l.pay * .9, pl = loanPlan(left, l.rate || 0, l.pay), nx = done ? ymAdd(CUR_YM, 1) : CUR_YM;
+    return {left: left, rows: rows.reverse(), me: me, p2: p2, done: done, meDone: inBase || l.mine <= 0 || me >= l.mine * .9 || done, p2Done: inBase || his <= 0 || p2 >= his * .9 || done, plan: pl, next: nx, end: pl.n && pl.n < 1200 ? ymAdd(nx, pl.n - 1) : null,
+      closed: !left, total: Math.max(l.total || 0, l.left), ni: left * rateOf(l)};
+  }
+  // кредит держит в порядке свой регулярный платёж: сумму, день, последний месяц и отметку об оплате
+  function loanSync(){
+    loanCache = null;
+    bills = bills.filter(function(b){ if (!b.loan) return true; var l = loanById(b.loan); if (l && l.mine > 0) return true; if (b.made) return false; if (b.was){ b.amt = b.was.amt; if (b.was.until) b.until = b.was.until; else delete b.until; delete b.was; } delete b.loan; return true; });
+    loans().forEach(function(l){
+      if (!(l.mine > 0)) return;
+      var c = loanCalc(l), b = loanBill(l), nm = (l.name || '').toLowerCase();
+      if (!b){
+        if (c.closed) return;
+        var free = bills.filter(function(x){ return !x.loan && !billRare(x) && !billEnded(x); });
+        b = free.filter(function(x){ return (x.name || '').toLowerCase() === nm; })[0] || free.filter(function(x){ return x.cat && x.cat === l.cat && Math.abs(x.amt - l.mine) <= l.mine * .05; })[0];
+        if (!b){ b = {id: 'b' + l.id, paid: false, made: 1}; bills.push(b); } b.loan = l.id;
+      }
+      if (!b.made && !b.was){ b.was = {amt: b.amt}; if (b.until) b.was.until = b.until;
+      }
+      b.name = l.name; b.amt = l.mine; b.day = l.day;
+      if (cats.some(function(x){ return x.name === l.cat; })) b.cat = l.cat; else if (!b.cat) b.cat = classify(l.name).cat;
+      if (c.meDone && !b.paid){ b.paid = true; b.paidYM = CUR_YM; b.auto = 1; var o = c.rows.filter(function(r){ return r.t.who !== 'p2' && !r.t.early && r.t.date >= MS; })[0]; b.opId = o ? o.t.id || null : null; }
+      else if (!c.meDone && b.paid && (b.auto || (b.opId && !findOp(b.opId)))){ b.paid = false; b.paidYM = null; b.opId = null; delete b.auto; }
+      if (c.closed) b.until = b.paid ? CUR_YM : ymAdd(CUR_YM, -1); else if (c.end) b.until = c.end; else delete b.until;
+    });
+    billAuto();
+  }
+  // обязательный платёж, внесённый обычной тратой, тоже закрывает свой платёж этого месяца — иначе прогноз ждёт его второй раз
+  function billAuto(){
+    var taken = {}, lp = loanPays(); Object.keys(lp).forEach(function(k){ lp[k].forEach(function(t){ if (t.id) taken[t.id] = 1; }); }); bills.forEach(function(b){ if (b.paid && b.opId && !b.auto) taken[b.opId] = 1; });
+    var ops = null;
+    bills.forEach(function(b){
+      if (b.loan || billRare(b) || !billOn(b) || (b.paid && !b.auto)) return;
+      ops = ops || allOps().filter(function(t){ return isExp(t) && !t.bill && paidByMe(t) && t.id && t.date >= MS && t.date <= TD; });
+      var t = b.noAuto === CUR_YM ? null : ops.filter(function(t){ return !taken[t.id] && t.amt >= b.amt * .5 && billMatch(b, t); }).sort(function(x, y){ return Math.abs(x.amt - b.amt) - Math.abs(y.amt - b.amt); })[0];
+      if (t){ taken[t.id] = 1; b.paid = true; b.paidYM = CUR_YM; b.opId = t.id; b.auto = 1; } else if (b.auto){ b.paid = false; b.paidYM = null; b.opId = null; delete b.auto; }
+    });
+  }
+  function endName(ym){ return ym ? NOM[+ym.slice(5) - 1].toLowerCase() + ' ' + ym.slice(0, 4) : '—'; }
+  function termName(n){ var y = Math.floor(n / 12), m = n % 12; return [y ? y + ' ' + plural(y, 'год', 'года', 'лет') : '', m ? months(m) : ''].filter(Boolean).join(' ') || 'меньше месяца'; }
+  function pName(){ return whoName('p2').split(' ')[0]; }
+  function loanPayer(l){ return l.mine >= l.pay ? 'платите вы' : l.mine > 0 ? 'платите вместе' : 'платит ' + pName(); }
+
+  /* обмен с партнёром: сам кредит и список обязательных платежей */
+  function loanWire(l){
+    var pm = partnerMid(), p = [[SY.mid, l.mine]]; if (pm) p.push([pm, l.pay - l.mine]); p.sort(function(a, b){ return a[0] < b[0] ? -1 : 1; }); if (!l.by) l.by = SY.mid;
+    return JSON.stringify({ln: 1, id: l.id, amt: 0, date: l.at.slice(0, 10), name: l.name, cat: l.cat || '', k: l.kind, left: l.left, total: l.total || 0, rate: l.rate || 0, pay: l.pay, day: l.day, at: l.at, by: l.by, pym: l.paidYM || '', p: p, marks: l.marks || [], ex: l.ex || []});
+  }
+  function billsWire(){ return JSON.stringify({blist: 1, id: 'bl_' + SY.mid, amt: 0, date: MS, name: '', cat: '', list: profile.billsPriv ? [] : bills.filter(function(b){ return !billEnded(b) && !(b.loan && (loanById(b.loan) || {}).priv); }).map(function(b){ var o = {n: b.name, a: b.amt, d: b.day || 1}; if (b.loan) o.l = b.loan; if (b.until) o.u = b.until; if (billRare(b)){ o.e = b.every; o.f = billNext(b); } if (b.paid) o.p = CUR_YM; return o; })}); }
+  function loanOp(o, d, H){
+    if (d.blist){ if (o.m === SY.mid) H[o.id] = hsh(o.d || ''); else SY.pbills = d.list || []; return; }
+    var old = loanById(d.id), me = null, his = null; (d.p || []).forEach(function(x){ if (x[0] === SY.mid) me = +x[1]; else his = +x[1]; });
+    var l = {id: d.id, kind: d.k, name: d.name, cat: d.cat, left: +d.left || 0, total: +d.total || 0, rate: +d.rate || 0, pay: +d.pay || 0, day: +d.day || 1, at: d.at, by: d.by, marks: d.marks || []}; if (d.pym) l.paidYM = d.pym; if (d.ex && d.ex.length) l.ex = d.ex;
+    l.mine = me != null ? me : Math.max(0, l.pay - (his || 0));
+    if (old) loans()[loans().indexOf(old)] = l; else { loans().push(l); if (d.by !== SY.mid && l.mine > 0) setTimeout(function(){ toast('Общий кредит «' + l.name + '»: ваша часть ' + fmt(l.mine) + ' ₸ добавлена в платежи'); }, 500); }
+    H[d.id] = hsh(loanWire(l));
+  }
+
+  /* окно кредита */
+  function pf(s){ var v = num(String(s || '').replace('%', '')); return isNaN(v) ? 0 : v; }
+  function factRow(l){ var f = mk('div', 'facts in'); l.forEach(function(x){ var c = mk('div', 'fact'); c.appendChild(mk('b', null, x[0])); c.appendChild(mk('span', null, x[1])); f.appendChild(c); }); return f; }
+  function loanSheet(l){
+    openSheet(l.name, function(body){
+      var c = loanCalc(l), his = l.pay - l.mine, pn = pName(), sb = mk('div', 'saldo'), gone = c.total - c.left;
+      sb.appendChild(mk('span', null, c.closed ? 'Кредит выплачен' : 'Осталось выплатить')); sb.appendChild(mk('b', null, fmt(c.left) + ' ₸'));
+      if (gone > 0) sb.appendChild(mk('small', null, 'Выплачено ' + fmt(gone) + ' из ' + fmt(c.total) + ' ₸ · ' + Math.round(gone / c.total * 100) + '%')); body.appendChild(sb);
+      var bar = mk('div', 'bar'), bi = mk('i'); bi.style.width = gone / c.total * 100 + '%'; bar.appendChild(bi); body.appendChild(bar);
+      if (!c.closed){
+        body.appendChild(factRow([[fmt(l.pay), '₸ в месяц'], [c.end ? MSH[+c.end.slice(5) - 1] + ' ' + c.end.slice(0, 4) : '—', 'закроется'], [!l.rate ? '0' : isFinite(c.plan.int) ? big(c.plan.int) : '—', 'переплата']]));
+        if (!c.end) body.appendChild(mk('p', 'err', 'Платёж меньше начисляемых процентов (≈ ' + fmt(c.ni) + ' ₸ в месяц): долг не уменьшается. Проверьте сумму и ставку.'));
+        else body.appendChild(mk('p', 'hint', 'Ближайший платёж ' + (+dueIso(l, c.next).slice(8)) + ' ' + GEN[+c.next.slice(5) - 1] + (l.rate ? ': из ' + fmt(Math.min(l.pay, c.left + c.ni)) + ' ₸ проценты ≈ ' + fmt(c.ni) + ', в долг ≈ ' + fmt(Math.min(c.left, l.pay - c.ni)) : ': ' + fmt(Math.min(l.pay, c.left)) + ' ₸') + '. Осталось ' + termName(c.plan.n) + '.'));
+        if (his > 0) body.appendChild(mk('p', 'hint', (l.mine > 0 ? 'Ваша часть ' + fmt(l.mine) + ' ₸ — ' + (c.meDone ? 'внесена' : 'ещё не внесена') + '. ' : '') + pn + ': ' + fmt(his) + ' ₸ — ' + (c.p2Done ? 'внесено' : 'ещё не внесено') + '.'));
+        var b = loanBill(l);
+        if (b && !b.paid){ var go = mk('button', 'btn wide', 'Внести платёж · ' + fmt(l.mine) + ' ₸'); go.type = 'button'; go.addEventListener('click', function(){ billSheet(b); }); body.appendChild(go); }
+        if (!c.p2Done && !partnerOn()){ var pm = mk('button', 'btn soft wide', pn + ': внесено ' + fmt(his) + ' ₸'); pm.type = 'button'; pm.addEventListener('click', function(){ var x = {date: TD, time: now(), amt: his}; (l.marks = l.marks || []).push(x); renderAll(); loanSheet(l); toast('Отмечено', function(){ l.marks.splice(l.marks.indexOf(x), 1); renderAll(); closeSheet(); }); }); body.appendChild(pm); }
+        var er = mk('button', 'btn soft wide', 'Погасить досрочно'); er.type = 'button'; er.addEventListener('click', function(){ loanEarly(l); }); body.appendChild(er);
+        if (c.end && c.plan.n > 1){
+          var w = mk('div'), rg = mk('input', 'lim'), out = mk('p', 'hint'), hd = mk('div', 'bar-head'), hv = mk('b'); hd.appendChild(mk('span', null, 'Если платить больше')); hd.appendChild(hv); rg.type = 'range'; rg.min = 0; rg.max = Math.max(5000, Math.ceil(l.pay / 5000) * 5000); rg.step = l.pay > 50000 ? 5000 : 1000; rg.value = Math.min(rg.max, Math.max(+rg.step, Math.round(l.pay * .1 / rg.step) * rg.step)); rg.setAttribute('aria-label', 'Добавка к платежу в месяц');
+          var dr = function(){ var p2 = loanPlan(c.left, l.rate || 0, l.pay + +rg.value), dn = c.plan.n - p2.n; hv.textContent = '+' + fmt(+rg.value) + ' ₸/мес'; out.textContent = dn > 0 ? 'Закроете на ' + termName(dn) + ' раньше, ' + 'в ' + PREP[+ymAdd(c.next, p2.n - 1).slice(5) - 1] + ' ' + ymAdd(c.next, p2.n - 1).slice(0, 4) + (l.rate ? '. Экономия на процентах ≈ ' + fmt(round100(c.plan.int - p2.int)) + ' ₸' : '') : 'Срок не изменится'; };
+          rg.addEventListener('input', dr); dr(); w.appendChild(hd); w.appendChild(rg); w.appendChild(out); body.appendChild(w);
+        }
+      }
+      if (c.rows.length){
+        body.appendChild(mk('p', 'lbl', 'Платежи')); var ul = mk('div');
+        c.rows.slice(0, 24).forEach(function(r){
+          var t = r.t, row = mk('button', 'row'), m = mk('div', 'row-main'); row.type = 'button'; m.appendChild(mk('div', 'row-name', shortDate(t.date) + (t.early ? ' · досрочно' : ''))); m.appendChild(mk('div', 'row-meta', (his > 0 || t.who === 'p2' ? (t.who === 'p2' ? pn : 'я') + ' · ' : '') + 'в долг ' + fmt(r.prin) + (r.int >= 1 ? ' · проценты ' + fmt(r.int) : '')));
+          row.appendChild(m); row.appendChild(mk('div', 'amt', fmt(t.amt) + ' ₸')); ul.appendChild(row);
+          row.addEventListener('click', function(){ dialog(fmt(t.amt) + ' ₸ · ' + shortDate(t.date), function(bx, close){
+            if (t.who === 'p2' && !t.mark){ bx.appendChild(mk('p', 'hint', 'Запись: ' + pn + '. Изменить её можно только на том телефоне.')); return; }
+            var no = mk('button', 'btn soft wide', t.mark ? 'Убрать отметку' : 'Это не платёж по кредиту'); no.type = 'button'; no.addEventListener('click', function(){ close(); var was = t.loan; if (t.mark) l.marks.splice(l.marks.indexOf(t.mark), 1); else { t.noLoan = true; delete t.loan; } var bb = loanBill(l); if (bb && bb.opId === t.id) bb.auto = 1; renderAll(); loanSheet(l); toast('Остаток пересчитан', function(){ if (t.mark) l.marks.push(t.mark); else { delete t.noLoan; if (was) t.loan = was; } renderAll(); closeSheet(); }); }); bx.appendChild(no);
+            if (!t.mark){ var ed = mk('button', 'btn soft wide', 'Открыть операцию'); ed.type = 'button'; ed.addEventListener('click', function(){ close(); editSheet(t); }); bx.appendChild(ed); }
+          }); });
+        });
+        body.appendChild(ul);
+      }
+      body.appendChild(mk('p', 'hint', 'Остаток считается от ' + shortDate(l.at.slice(0, 10)) + ': ' + fmt(l.left) + ' ₸. Если в банке другая цифра, поправьте её в «Изменить».'));
+      var two = mk('div', 'two'), ed = mk('button', 'btn soft', 'Изменить'), del = mk('button', 'btn soft danger-t', 'Удалить'); ed.type = del.type = 'button';
+      ed.addEventListener('click', function(){ loanEdit(l); });
+      del.addEventListener('click', function(){ dialog('Удалить «' + l.name + '»?', function(bx, close){ bx.appendChild(mk('p', 'hint', 'Исчезнет остаток и расчёт' + (partnerOn() && !l.priv ? ', у партнёра тоже' : '') + '. Внесённые платежи останутся в расходах.')); var y = mk('button', 'btn danger', 'Удалить'); y.type = 'button'; bx.appendChild(y);
+        y.addEventListener('click', function(){ close(); var i = loans().indexOf(l), bs = JSON.stringify(bills); loans().splice(i, 1); closeSheet(); renderAll(); toast('Удалено', function(){ loans().splice(i, 0, l); bills = JSON.parse(bs); renderAll(); }); }); }); });
+      two.appendChild(ed); two.appendChild(del); body.appendChild(two); fitFacts();
+    });
+  }
+  function loanEarly(l){
+    dialog('Погасить досрочно', function(b, close){
+      var c = loanCalc(l), st = {acc: kztAcc((loanBill(l) || {}).acc || lastAcc), date: TD}, out = mk('p', 'hint'), full = Math.ceil(c.left);
+      var a = amtBox(0, null, function(v){ var p2 = loanPlan(Math.max(0, c.left - v), l.rate || 0, l.pay), dn = c.plan.n - p2.n; out.textContent = !(v > 0) ? 'Вся сумма пойдёт в долг, платёж останется прежним, срок сократится. Если банк уменьшил платёж, поправьте его в «Изменить».' : v >= c.left ? 'Кредит будет закрыт.' : 'Останется ' + fmt(c.left - v) + ' ₸' + (dn > 0 && isFinite(dn) ? ', закроете на ' + termName(dn) + ' раньше' : '') + (l.rate && isFinite(c.plan.int - p2.int) ? ', экономия на процентах ≈ ' + fmt(round100(c.plan.int - p2.int)) + ' ₸' : '') + '.'; });
+      b.appendChild(a); var al = mk('button', 'link', 'Закрыть полностью · ' + fmt(full) + ' ₸'); al.type = 'button'; al.addEventListener('click', function(){ var i = a.querySelector('.amt-in'); i.value = fmt(full); i.dispatchEvent(new Event('input')); }); b.appendChild(al); b.appendChild(out);
+      out.textContent = 'Вся сумма пойдёт в долг, платёж останется прежним, срок сократится. Если банк уменьшил платёж, поправьте его в «Изменить».';
+      b.appendChild(accPick(function(){ return st.acc; }, function(v){ st.acc = v; }, isKztAcc)); b.appendChild(datePick(function(){ return st.date; }, function(v){ st.date = v; }));
+      var err = mk('p', 'err'), go = mk('button', 'btn wide', 'Погасить'); err.setAttribute('role', 'alert'); go.type = 'button'; b.appendChild(err); b.appendChild(go);
+      go.addEventListener('click', function(){
+        var v = Math.round(a.value()); if (!(v > 0)){ err.textContent = 'Введите сумму'; return; } if (v > full){ err.textContent = 'Осталось только ' + fmt(full) + ' ₸'; return; } if (st.date > TD){ err.textContent = 'Дата не может быть в будущем'; return; }
+        var op = {id: uid('o'), name: l.name + ' досрочно', cat: cats.some(function(x){ return x.name === l.cat; }) ? l.cat : (loanBill(l) || {}).cat || classify(l.name).cat, amt: v, time: now(), who: 'me', date: st.date, acc: st.acc, bill: true, loan: l.id, early: true};
+        if (st.date === l.at.slice(0, 10) && opStamp(op) < l.at) op.time = l.at.slice(11); if (opStamp(op) < l.at){ err.textContent = 'Остаток указан на ' + shortDate(l.at.slice(0, 10)) + ' — более ранний платёж в нём уже учтён'; return; }
+        if (st.date === TD) tx.push(op); else { op.user = true; hist.push(op); }
+        close(); closeSheet(); renderAll(); toast(loanCalc(l).closed ? 'Кредит закрыт!' : 'Осталось ' + fmt(loanCalc(l).left) + ' ₸', function(){ removeOp(op); renderAll(); });
+      });
+    });
+  }
+  function loanEdit(l, pre){
+    var isNew = !l;
+    openSheet(isNew ? 'Новый кредит' : 'Изменить кредит', function(body){
+      var c = l ? loanCalc(l) : null, pn = pName(), st = {kind: l ? l.kind : 'loan', day: l ? l.day : TODAY, mode: 'left', cat: l && l.cat, pay: !l ? 'me' : l.mine >= l.pay ? 'me' : l.mine > 0 ? 'both' : 'p2', bill: null, asset: null};
+      if (!cats.some(function(x){ return x.name === st.cat; })) st.cat = (cats.filter(function(x){ return /кредит|ипотек|долг/i.test(x.name); })[0] || orderedCats('exp')[0] || {}).name;
+      var n = input('Например, Ипотека', null, l ? l.name : ''), pay = input('0', 'numeric', l ? fmt(l.pay) : ''), left = input('0', 'numeric', l ? fmt(c.left) : ''), mon = input('Например, 18', 'numeric'), rate = input('Например, 18,5', 'decimal', l && l.rate ? String(l.rate).replace('.', ',') : ''), total = input('Необязательно', 'numeric', l && l.total ? fmt(l.total) : ''), mine = input('0', 'numeric', l && l.mine < l.pay ? fmt(l.mine) : ''), info = mk('p', 'hint'), err = mk('p', 'err'); err.setAttribute('role', 'alert');
+      function set(i, v){ i.value = v ? fmt(v) : ''; }
+      if (isNew){
+        var have = bills.filter(function(b){ return !b.loan && !billRare(b) && !billEnded(b) && (LOAN_RE.test(b.name + ' ' + (b.cat || '')) || (pre && pre.bill === b)); }).map(function(b){ return {k: 'bill', o: b, t: b.name + ' · ' + short(b.amt) + '/мес'}; }).concat(assets.filter(function(a){ return a.group === 'Долги' && !a.live; }).map(function(a){ return {k: 'asset', o: a, t: a.name + ' · долг ' + big(a.value)}; }));
+        if (have.length){
+          body.appendChild(mk('p', 'lbl', 'Уже записано — нажмите, чтобы взять')); var hb = mk('div', 'chips scr'); body.appendChild(hb);
+          var dh = function(){ hb.textContent = ''; have.forEach(function(h){ var x = mk('button', 'ch', h.t); x.type = 'button'; x.setAttribute('aria-pressed', st[h.k] === h.o ? 'true' : 'false'); x.addEventListener('click', function(){ take(h, st[h.k] !== h.o); }); hb.appendChild(x); }); };
+          var take = function(h, on){ st[h.k] = on ? h.o : null; if (on){ if (!n.value) n.value = h.o.name; if (h.k === 'bill'){ set(pay, h.o.amt); st.day = h.o.day; drawDay(); if (h.o.cat) st.cat = h.o.cat; catB.draw(); if (h.o.paid) pd.input.checked = true; if (h.o.until && !left.value){ st.mode = 'mon'; mdC.redraw('mon'); mon.value = Math.max(1, ymDiff(h.o.until, CUR_YM) + (h.o.paid ? 0 : 1)); } } else { st.mode = 'left'; mdC.redraw('left'); set(left, h.o.value); }
+            var g = /ипотек/i.test(h.o.name) ? 'home' : /рассроч/i.test(h.o.name) ? 'inst' : /карт/i.test(h.o.name) ? 'card' : null; if (g){ st.kind = g; kC.redraw(g); } } dh(); sync(); };
+          dh();
+        }
+      }
+      var kC = chips([{value: 'home', label: 'Ипотека'}, {value: 'loan', label: 'Кредит'}, {value: 'inst', label: 'Рассрочка'}, {value: 'card', label: 'Карта'}], st.kind, function(v){ st.kind = v; sync(); }); body.appendChild(kC);
+      body.appendChild(field('Название', n));
+      var t1 = mk('div', 'two'); t1.appendChild(field('Платёж в месяц, ₸', pay)); var rW = field('Ставка, % годовых', rate); t1.appendChild(rW); body.appendChild(t1);
+      var mdC = chips([{value: 'left', label: 'Знаю остаток'}, {value: 'mon', label: 'Знаю срок'}], st.mode, function(v){ st.mode = v; sync(); }); body.appendChild(mdC);
+      var t2 = mk('div', 'two'), lW = field('Осталось выплатить, ₸', left), mW = field('Осталось месяцев', mon); t2.appendChild(lW); t2.appendChild(mW); t2.appendChild(field('Брали всего, ₸', total)); body.appendChild(t2);
+      var dayB = mk('button', 'selrow'); dayB.type = 'button'; function drawDay(){ dayB.textContent = ''; dayB.appendChild(mk('span', 'sl', 'Каждый месяц')); var r = mk('span', 'sv'); r.appendChild(mk('b', null, st.day + '-го числа')); r.appendChild(mk('span', 'go', '›')); dayB.appendChild(r); }
+      dayB.addEventListener('click', function(){ dayDialog(st.day, function(d){ st.day = d; if (isNew && !st.pdT) pd.input.checked = d < TODAY; drawDay(); }); }); drawDay(); body.appendChild(field('Когда платить', dayB));
+      var pd = toggle('Платёж за ' + NOM[CM].toLowerCase() + ' уже внесён', false); pd.input.addEventListener('change', function(){ st.pdT = true; sync(); }); pd.hidden = !isNew; body.appendChild(pd);
+      body.appendChild(field('Кто платит', chips([{value: 'me', label: 'Я'}, {value: 'p2', label: pn}, {value: 'both', label: 'Вместе'}], st.pay, function(v){ st.pay = v; if (v === 'both' && !mine.value) set(mine, Math.round(pf(pay.value) / 2)); sync(); })));
+      var miW = field('Моя часть в месяц, ₸', mine); body.appendChild(miW);
+      var catB = mk('div'); catB.appendChild(mk('p', 'lbl', 'Категория расходов')); var catH = mk('div'); catB.appendChild(catH); catB.draw = function(){ catH.textContent = ''; catH.appendChild(catPick('exp', function(){ return st.cat; }, function(v){ st.cat = v; })); }; catB.draw(); body.appendChild(catB);
+      var pv = toggle('Показывать партнёру', !(l && l.priv)); pv.hidden = !(partnerOn() && (!l || !l.by || l.by === SY.mid)); body.appendChild(pv);
+      body.appendChild(info); body.appendChild(err);
+      function val(){ var P = Math.round(pf(pay.value)), R = st.kind === 'inst' ? 0 : pf(rate.value), r = R / 1200, N = Math.round(pf(mon.value)), B = st.mode === 'left' ? Math.round(pf(left.value)) : Math.round(r ? P * (1 - Math.pow(1 + r, -N)) / r : P * N); return {P: P, R: R, B: B, M: st.pay === 'me' ? P : st.pay === 'p2' ? 0 : Math.round(pf(mine.value))}; }
+      function sync(){
+        rW.hidden = st.kind === 'inst'; lW.hidden = st.mode !== 'left'; mW.hidden = st.mode !== 'mon'; miW.hidden = st.pay !== 'both'; catB.hidden = st.pay === 'p2'; n.placeholder = LOAN_K[st.kind]; err.textContent = '';
+        var v = val(); if (!(v.P > 0 && v.B > 0)){ info.textContent = ''; return; }
+        var pl = loanPlan(v.B, v.R, v.P), nx = (isNew ? pd.input.checked : c.done) ? ymAdd(CUR_YM, 1) : CUR_YM;
+        info.textContent = pl.n < 1200 ? (st.mode === 'mon' ? 'Остаток ≈ ' + fmt(v.B) + ' ₸. ' : '') + 'Последний платёж: ' + endName(ymAdd(nx, pl.n - 1)) + (v.R ? ', переплата ещё ≈ ' + fmt(round100(pl.int)) + ' ₸' : st.kind !== 'inst' ? '. Без ставки проценты не считаются' : '') + '.' : 'Проценты ≈ ' + fmt(v.B * v.R / 1200) + ' ₸ в месяц: такой платёж их не покрывает.';
+      }
+      [pay, left, mon, rate, mine].forEach(function(i){ i.addEventListener('input', sync); });
+      sync(); if (pre && pre.bill && have) have.forEach(function(h){ if (h.o === pre.bill) take(h, true); }); if (pre && pre.asset && have) have.forEach(function(h){ if (h.o === pre.asset) take(h, true); });
+      var save = mk('button', 'btn wide', isNew ? 'Добавить' : 'Сохранить'); save.type = 'button'; var bf = mk('div', 'addfoot'); bf.appendChild(save); body.appendChild(bf);
+      save.addEventListener('click', function(){
+        var v = val(), nm = n.value.trim() || LOAN_K[st.kind], T = Math.round(pf(total.value));
+        if (!(v.P > 0)){ err.textContent = 'Введите платёж в месяц'; return; } if (!(v.B > 0) && (isNew || !c.closed)){ err.textContent = st.mode === 'left' ? 'Введите, сколько осталось выплатить' : 'Введите, сколько месяцев осталось'; return; }
+        if (v.R > 100){ err.textContent = 'Проверьте ставку'; return; } if (v.B && !(v.P > v.B * v.R / 1200)){ err.textContent = 'Платёж не покрывает проценты (≈ ' + fmt(v.B * v.R / 1200) + ' ₸ в месяц)'; return; }
+        if (st.pay === 'both' && !(v.M > 0 && v.M < v.P)){ err.textContent = 'Ваша часть должна быть больше нуля и меньше всего платежа'; return; }
+        if (isNew && loans().some(function(x){ return x.name.toLowerCase() === nm.toLowerCase() && !loanCalc(x).closed; })){ err.textContent = 'Кредит «' + nm + '» уже есть. Дайте этому другое название'; return; }
+        var was = JSON.stringify({b: bills, l: loans(), a: assets}), x = l || {id: uid('ln_'), by: SY.mid || '', marks: []};
+        if (isNew || Math.abs(v.B - c.left) >= 1 || (v.R !== (l.rate || 0) && (c.done || !(c.me + c.p2)))){ x.left = v.B; loanBase(x); x.marks = []; delete x.paidYM; if (isNew ? pd.input.checked : c.done) x.paidYM = CUR_YM; }
+        x.kind = st.kind; x.name = nm; x.pay = v.P; x.mine = v.M; x.rate = v.R; x.day = st.day; x.cat = st.cat; x.total = Math.max(T, isNew || T ? x.left : 0); if (pv.input.checked) delete x.priv; else x.priv = true;
+        if (isNew){ loans().push(x); if (st.bill && x.mine > 0){ st.bill.loan = x.id; if (!pd.input.checked && !st.bill.opId){ st.bill.paid = false; } } if (st.asset) assets.splice(assets.indexOf(st.asset), 1); }
+        closeSheet(); renderAll(); toast(isNew ? 'Кредит добавлен' : 'Сохранено', function(){ var o = JSON.parse(was); bills = o.b; profile.loans = o.l; assets = o.a; renderAll(); });
+      });
+    });
+  }
+
+  /* карточка «Кредиты и обязательства» в разделе «Семья»: всегда про текущий месяц */
+  function oblItems(){
+    var out = [], linked = {}, two = famHas2();
+    billsAct().filter(function(b){ return !billRare(b) || billNext(b) <= CUR_YM || b.paid; }).forEach(function(b){ out.push({n: b.name, amt: b.amt, day: b.day || 1, done: !!b.paid, who: 'me', go: function(){ billSheet(b); }}); });
+    if (partnerOn()) (SY.pbills || []).forEach(function(b){ if (b.l) linked[b.l] = 1; if (b.e ? !(b.f <= CUR_YM || b.p === CUR_YM) : b.u && b.u < CUR_YM) return; var l = b.l && loanById(b.l); out.push({n: b.n, amt: b.a, day: b.d, done: b.p === CUR_YM || !!(l && loanCalc(l).p2Done), who: 'p2', go: l ? function(){ loanSheet(l); } : null}); });
+    if (two || loans().length) loans().forEach(function(l){ var c = loanCalc(l), h = l.pay - l.mine; if (h <= 0 || linked[l.id] || (c.closed && !c.p2)) return; out.push({n: l.name, amt: h, day: l.day, done: c.p2Done, who: 'p2', go: function(){ loanSheet(l); }}); });
+    return out.sort(function(a, b){ return a.done - b.done || a.day - b.day; });
+  }
+  function renderObl(inc){
+    var box = $('famObl'), pn = pName(), L = loans().map(function(l){ return {l: l, c: loanCalc(l)}; }), open = L.filter(function(x){ return !x.c.closed; }).sort(function(a, b){ return b.c.left - a.c.left; }), done = L.filter(function(x){ return x.c.closed; }); box.textContent = '';
+    var debt = open.reduce(function(s, x){ return s + x.c.left; }, 0), pay = open.reduce(function(s, x){ return s + x.l.pay; }, 0), over = open.reduce(function(s, x){ return s + x.c.plan.int; }, 0), pc = inc > 0 ? Math.round(pay / inc * 100) : null;
+    if (open.length){
+      box.appendChild(factRow([[debt >= 1e6 ? mln(debt) : fmt(debt), 'осталось, ₸'], [fmt(pay), '₸ в месяц'], [pc == null ? '—' : pc + '%', 'от дохода']]));
+      var far = open.reduce(function(m, x){ return !x.c.end || !m ? null : x.c.end > m ? x.c.end : m; }, '0'), tx1 = pc == null ? 'Доля дохода появится, когда наберётся хотя бы один полный месяц с доходами.' : pc <= 30 ? 'Нагрузка спокойная: до 30% дохода семьи.' : pc <= 50 ? 'Нагрузка заметная. Новый кредит лучше не брать, пока доля не опустится до 30%.' : 'Нагрузка высокая: больше половины дохода. Новый кредит банк может не одобрить.';
+      box.appendChild(mk('p', pc > 50 ? 'err' : 'hint', tx1)); if (far && far !== '0') box.appendChild(mk('p', 'hint', 'Последний кредит закроется: ' + endName(far) + (over >= 1 && isFinite(over) ? '. Процентами заплатите ещё ≈ ' + fmt(round1000(over)) + ' ₸' : '') + '.'));
+      open.forEach(function(x){ var l = x.l, c = x.c, r = mk('button', 'fgrow'); r.type = 'button'; r.appendChild(meterRow(l.name, fmt(c.left) + ' ₸', (c.total - c.left) / c.total * 100, {sub: fmt(l.pay) + ' ₸/мес · ' + loanPayer(l) + (l.rate ? ' · ' + String(l.rate).replace('.', ',') + '%' : '') + (c.end ? ' · до ' + untilName(c.end) : ' · платёж не покрывает проценты')})); r.addEventListener('click', function(){ loanSheet(l); }); box.appendChild(r); });
+      // что гасить первым: самая высокая ставка
+      var best = open.filter(function(x){ return x.l.rate > 0 && x.c.end && x.c.plan.n > 2; }).sort(function(a, b){ return b.l.rate - a.l.rate; })[0];
+      if (best){ var add = Math.max(5000, Math.ceil(best.l.pay * .1 / 5000) * 5000), p2 = loanPlan(best.c.left, best.l.rate, best.l.pay + add), dn = best.c.plan.n - p2.n; if (dn > 0) box.appendChild(mk('p', 'hint', (open.filter(function(x){ return x.l.rate > 0; }).length > 1 ? 'Досрочно выгоднее гасить «' + best.l.name + '»: ставка самая высокая. ' : 'Если платить по «' + best.l.name + '» больше: ') + '+' + fmt(add) + ' ₸ в месяц закроют его на ' + termName(dn) + ' раньше и сэкономят ≈ ' + fmt(round1000(best.c.plan.int - p2.int)) + ' ₸.')); }
+    } else box.appendChild(mk('p', 'hint', done.length ? 'Открытых кредитов нет.' : 'Добавьте ипотеку, кредит или рассрочку: приложение посчитает остаток, дату закрытия и переплату, а платёж само внесёт в «Платежи».'));
+    if (done.length){ if (loanOld) done.forEach(function(x){ var r = mk('button', 'row'), m = mk('div', 'row-main'); r.type = 'button'; m.appendChild(mk('div', 'row-name', x.l.name)); m.appendChild(mk('div', 'row-meta', 'выплачен')); r.appendChild(m); r.appendChild(mk('div', 'amt', fmt(x.c.total) + ' ₸')); r.addEventListener('click', function(){ loanSheet(x.l); }); box.appendChild(r); });
+      var ob = mk('button', 'link', loanOld ? 'Скрыть закрытые' : 'Закрытые · ' + done.length); ob.type = 'button'; ob.style.alignSelf = 'flex-start'; ob.addEventListener('click', function(){ loanOld = !loanOld; renderFamily(); }); box.appendChild(ob); }
+    var ad = mk('button', 'addrow', '+ Кредит или рассрочка'); ad.type = 'button'; ad.addEventListener('click', function(){ loanEdit(); }); box.appendChild(ad);
+
+    // обязательные платежи обоих в этом месяце
+    var it = oblItems(), owe = debts().filter(function(d){ return d.dir === 'out' && debtLeft(d); });
+    if (it.length){
+      var all = famSum(it), dn2 = famSum(it.filter(function(x){ return x.done; })), sumW = function(w){ var l = it.filter(function(x){ return x.who === w; }); return !l.length ? 'нет платежей' : fmt(famSum(l)) + ' ₸' + (l.some(function(x){ return !x.done; }) ? ', осталось ' + fmt(famSum(l.filter(function(x){ return !x.done; }))) : ', всё оплачено'); }, hasP = it.some(function(x){ return x.who === 'p2'; });
+      var h = mk('h3', 'oblh', 'Платежи за ' + NOM[CM].toLowerCase()); box.appendChild(h);
+      box.appendChild(meterRow('Оплачено ' + fmt(dn2) + ' ₸', 'из ' + fmt(all) + ' ₸', dn2 / all * 100, {sub: (inc > 0 ? Math.round(all / inc * 100) + '% обычного дохода семьи' : '') || null}));
+      if (hasP) box.appendChild(mk('p', 'hint', 'Я: ' + sumW('me') + ' · ' + pn + ': ' + sumW('p2')));
+      var ul = mk('div'); it.slice(0, oblAll ? 99 : 5).forEach(function(x){
+        var r = mk(x.go ? 'button' : 'div', 'bill' + (x.done ? ' paid' : '')), d = mk('div', 'date'), m = mk('div', 'row-main'); if (x.go){ r.type = 'button'; r.addEventListener('click', x.go); }
+        d.appendChild(mk('b', null, String(x.day))); d.appendChild(mk('span', null, SHM[CM])); m.appendChild(mk('div', 'row-name', x.n)); m.appendChild(mk('div', 'row-meta', (hasP ? (x.who === 'me' ? 'я' : pn) + ' · ' : '') + (x.done ? 'оплачено' : x.day < TODAY ? 'срок прошёл' : x.day === TODAY ? 'сегодня' : 'через ' + days(x.day - TODAY)))); r.appendChild(d); r.appendChild(m); r.appendChild(mk('div', 'amt', fmt(x.amt) + ' ₸')); ul.appendChild(r);
+      }); box.appendChild(ul);
+      if (it.length > 5){ var mb = mk('button', 'btn soft small', oblAll ? 'Свернуть' : 'Все платежи · ' + it.length); mb.type = 'button'; mb.addEventListener('click', function(){ oblAll = !oblAll; renderFamily(); }); box.appendChild(mb); }
+    }
+    if (owe.length){ var ow = mk('button', 'row'), om = mk('div', 'row-main'); ow.type = 'button'; om.appendChild(mk('div', 'row-name', 'Долги людям')); om.appendChild(mk('div', 'row-meta', owe.map(function(d){ return d.name; }).slice(0, 3).join(', '))); ow.appendChild(om); ow.appendChild(mk('div', 'amt', fmt(owe.reduce(function(s, d){ return s + debtLeft(d); }, 0)) + ' ₸')); ow.addEventListener('click', function(){ show('Accounts'); }); box.appendChild(ow); }
+    if (partnerOn()){ var pr = toggle('Показывать партнёру мои обязательные платежи', !profile.billsPriv); pr.input.addEventListener('change', function(){ if (pr.input.checked) delete profile.billsPriv; else profile.billsPriv = true; renderAll(); }); box.appendChild(pr); }
+  }
+
   /* ---------- прогноз остатка ---------- */
   var fcH = 'pay', fcAll = false, fcShort = 0;
   try { fcH = localStorage.getItem('vygoda-fch') || 'pay'; } catch (e) {}
@@ -3742,7 +4020,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       row.addEventListener('click', function(){ billSheet(b); });
       var d = mk('div', 'date'); d.appendChild(mk('b', null, String(b.day))); d.appendChild(mk('span', null, SHM[b.day >= TODAY ? CM : (CM + 1) % 12]));
       var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', b.name));
-      m.appendChild(mk('div', 'row-meta', !on ? 'закончился · последний — ' + untilName(b.until, true) : (b.paid ? 'оплачено' : b.day === TODAY ? 'сегодня' : 'через ' + days(b.day > TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day)) + (b.until ? ' · до ' + untilName(b.until) : '')));
+      m.appendChild(mk('div', 'row-meta', !on ? 'закончился · последний — ' + untilName(b.until, true) : (b.paid ? 'оплачено' : b.day === TODAY ? 'сегодня' : 'через ' + days(b.day > TODAY ? b.day - TODAY : MONTH_DAYS - TODAY + b.day)) + (b.until ? ' · до ' + untilName(b.until) : '') + (b.loan && loanById(b.loan) ? ' · долг ' + big(loanCalc(loanById(b.loan)).left) : '')));
       row.appendChild(d); row.appendChild(m); row.appendChild(mk('div', 'amt', fmt(b.amt) + ' ₸'));
       bl.appendChild(row);
     });
@@ -4622,6 +4900,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     var ks = kids.map(function(k){ return [k.name, famSum(exp.filter(function(t){ return t.who === k.id; }))]; }).filter(function(x){ return x[1]; });
     if (ks.length) mem.appendChild(mk('p', 'hint', 'Из них на детей: ' + ks.map(function(x){ return x[0] + ' — ' + fmt(x[1]) + ' ₸'; }).join(', ') + '.'));
 
+    renderObl(ai);
+
     // шесть месяцев
     var ms = []; for (var q = 5; q >= 0; q--){ var y = ymAdd(CUR_YM, -q); if (y >= first) ms.push(famMonthOf(all, y)); }
     $('famIeCard').hidden = ms.length < 2;
@@ -4706,6 +4986,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     accounts.forEach(function(a){ liquid += accKZT(a.id); });
     invest.forEach(function(p){ var v = invCalc(p).valueK; if (p.type === 'realty') prop += v; else liquid += v; });
     assets.forEach(function(a){ if (a.live) return; var v = assetVal(a); if (a.group === 'Долги') debt += v; else if (a.group === 'Имущество') prop += v; else liquid += v; });
+    loans().forEach(function(l){ if (l.mine > 0) debt += loanCalc(l).left; });
     var nw = liquid + prop - debt;
     $('nwNum').textContent = Math.abs(nw) >= 1e6 ? mln(nw) + ' ₸' : fmt(nw) + ' ₸';
     $('fLiquid').textContent = mln(liquid); $('fProperty').textContent = mln(prop); $('fDebt').textContent = debt ? '−' + mln(debt) : '0';
@@ -4759,6 +5040,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       });
       box.appendChild(ul);
     });
+    var ol = loans().filter(function(l){ return l.mine > 0 && loanCalc(l).left; });
+    if (ol.length){
+      var lh = mk('div', 'card-head grp'); lh.appendChild(mk('span', null, 'Кредиты')); lh.appendChild(mk('span', null, '−' + fmt(ol.reduce(function(s, l){ return s + loanCalc(l).left; }, 0)) + ' ₸')); box.appendChild(lh);
+      var lu = mk('ul', 'list'); ol.forEach(function(l){ var li = mk('li'), b = mk('button', 'row'); b.type = 'button'; b.appendChild(icon({icon: 'card', color: 1}, 'sm')); var m = mk('div', 'row-main'); m.appendChild(mk('div', 'row-name', l.name)); m.appendChild(mk('div', 'row-meta', fmt(l.pay) + ' ₸/мес · ' + loanPayer(l))); b.appendChild(m); b.appendChild(mk('div', 'amt neg', '−' + fmt(loanCalc(l).left) + ' ₸')); b.addEventListener('click', function(){ loanSheet(l); }); li.appendChild(b); lu.appendChild(li); }); box.appendChild(lu);
+    }
     var aa = mk('button', 'addrow', '+ Актив или долг'); aa.type = 'button'; aa.style.marginTop = '12px';
     aa.addEventListener('click', function(){ assetSheet(null); }); box.appendChild(aa);
   }
@@ -4789,6 +5075,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         closeSheet(); renderAll(); toast('Сохранено');
       });
       body.appendChild(save);
+      if (!isNew && a.group === 'Долги'){ var tl = mk('button', 'btn soft wide', 'Вести как кредит: платёж, срок, проценты'); tl.type = 'button'; tl.addEventListener('click', function(){ loanEdit(null, {asset: a}); }); body.appendChild(tl); }
       if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ if (a.op){ var t = allOps().filter(function(x){ return x.id === a.op; })[0]; if (t) t.noAsset = true; } assets.splice(assets.indexOf(a), 1); closeSheet(); renderAll(); }); body.appendChild(del); }
     });
   }
@@ -4851,6 +5138,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
     allOps().forEach(function(t){ if (!t.id) t.id = uid('o'); m[t.id] = wireOf(t); });
     transfers.forEach(function(x){ if (x.ftr){ if (!x.id) x.id = uid('f'); m[x.id] = wireOf(x); } });
     if (SY.mid){ m['pc_' + SY.mid] = JSON.stringify({pcat: 1, id: 'pc_' + SY.mid, list: cats.map(function(c){ return {n: c.name, i: c.icon || 'tag', c: c.color || 0}; })}); }
+    if (SY.mid){ m['bl_' + SY.mid] = billsWire(); loans().forEach(function(l){ if (!l.priv) m[l.id] = loanWire(l); }); }
     catSugs.forEach(function(s){ m[s.id] = JSON.stringify({csug: 1, id: s.id, to: s.to, n: s.n, i: s.i, c: s.c}); });
     goals.forEach(function(g){ if (!g.fam) return; if (!g.ph) m[g.id] = goalWire(g); (g.cs || []).forEach(function(c){ if (c.own){ if (!c.id) c.id = uid('c'); m[c.id] = gcWire(g, c); } }); });
     return m;
@@ -4863,9 +5151,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       var hit = false;
       goals = goals.filter(function(g){ if (g.fam && g.id === o.id){ hit = true; return false; } return true; });
       goals.forEach(function(g){ if (g.cs){ var n = g.cs.length; g.cs = g.cs.filter(function(c){ return c.id !== o.id; }); if (g.cs.length !== n) hit = true; } });
+      if (/^ln_/.test(o.id)){ var dl = loanById(o.id); if (dl && !dl.priv) loans().splice(loans().indexOf(dl), 1); hit = true; }
+      if (/^bl_/.test(o.id)) hit = true;
       if (hit) delete H[o.id];
       return hit;
     }
+    if (d.ln || d.blist){ loanOp(o, d, H); return true; }
     if (d.pcat){ if (o.m === SY.mid) H[o.id] = hsh(o.d || ''); else { SY.pcats = d.list || []; } return true; }
     if (d.csug){
       if (o.m === SY.mid){ if (!catSugs.some(function(s){ return s.id === d.id; })) catSugs.push({id: d.id, to: d.to, n: d.n, i: d.i, c: d.c}); H[o.id] = hsh(o.d || ''); return true; }
@@ -4936,6 +5227,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       if (d.ftr){ if (d.toM === SY.mid){ var fi = {id: o.id, amt: +(d.amtK != null ? d.amtK : d.amt) || 0, date: d.date, time: d.time, from: o.m, note: d.note || ''}; ftrIn.push(fi); newIn.push(fi); } return; }
       var p = {id: o.id, date: d.date, time: d.time || '', amt: +d.amt || 0, cat: d.cat, name: d.name, who: 'p2', partner: true, m: o.m};
       if (d.type === 'inc') p.type = 'inc'; if (d.orig) p.orig = d.orig; if (d.once) p.once = d.once; if (d.bill) p.bill = true;
+      if (d.loan) p.loan = d.loan; if (d.early) p.early = true; if (d.noLoan) p.noLoan = true;
       pops.push(p);
     });
     SY.h = H;
@@ -5405,7 +5697,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
       if (!isNew){ var del = mk('button', 'btn danger', 'Удалить'); del.type = 'button'; del.addEventListener('click', function(){ var i = reminders.indexOf(r); reminders.splice(i, 1); closeSheet(); renderAll(); toast('Удалено', function(){ reminders.splice(i, 0, r); renderAll(); }); }); body.appendChild(del); }
     });
   }
-  function renderAll(){ invCats = null; migrateGoals(); syncAssetOps(); bigCache = null; onceCache = null; applyPayday(); calcNov(); calcMonthly(); renderSettings(); renderHome(); renderBills(); renderBudget(); renderAnalysis(); renderAccounts(); renderDebts(); renderGoals(); renderFamily(); renderCatsView(); renderRemind(); renderPartner(); renderInvest(); renderAssets(); save(); if (srch.draw && $('sheet').classList.contains('show')) srch.draw(); }
+  function renderAll(){ invCats = null; migrateGoals(); syncAssetOps(); bigCache = null; onceCache = null; loanSync(); applyPayday(); calcNov(); calcMonthly(); renderSettings(); renderHome(); renderBills(); renderBudget(); renderAnalysis(); renderAccounts(); renderDebts(); renderGoals(); renderFamily(); renderCatsView(); renderRemind(); renderPartner(); renderInvest(); renderAssets(); save(); if (srch.draw && $('sheet').classList.contains('show')) srch.draw(); }
 
   /* ---------- events ---------- */
   $('fab').addEventListener('click', function(){ addSheet('me', 'exp'); });
@@ -5547,10 +5839,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   }
   function newBillSheet(b){
     if (b && !b.name && !b.amt) b = null;
+    if (b && b.loan && loanById(b.loan)){ loanEdit(loanById(b.loan)); return; }
     var isNew = !b;
     openSheet(isNew ? 'Регулярный платёж' : 'Изменить платёж', function(body){
       var st = {kind: 'bill', day: b ? b.day : +TD.slice(8)};
-      if (isNew) body.appendChild(chips([{value: 'bill', label: 'Платёж'}, {value: 'sub', label: 'Подписка'}], 'bill', function(v){ st.kind = v; dayW.hidden = evW.hidden = v === 'sub'; rareSync(); }));
+      if (isNew) body.appendChild(chips([{value: 'bill', label: 'Платёж'}, {value: 'sub', label: 'Подписка'}, {value: 'loan', label: 'Кредит'}], 'bill', function(v){ if (v === 'loan'){ loanEdit(); return; } st.kind = v; dayW.hidden = evW.hidden = v === 'sub'; rareSync(); }));
       var n = input('Например, Интернет', null, b ? b.name : ''); body.appendChild(field('Название', n));
       var a = amtBox(b ? b.amt : 0); body.appendChild(field('Сумма', a));
       var dayB = mk('button', 'selrow'); dayB.type = 'button';
@@ -5625,12 +5918,14 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   function rarePay(b){ if (!billRare(b)) return; b.donePrev = b.doneYM || null; b.doneYM = billNext(b); }
   function rareUnpay(b){ if (!billRare(b)) return; if (b.donePrev) b.doneYM = b.donePrev; else delete b.doneYM; delete b.donePrev; }
   function billSheet(b){
+    var ln = b.loan && loanById(b.loan);
     openSheet(b.name + ' · ' + fmt(b.amt) + ' ₸', function(body){
+      if (ln){ var lc = loanCalc(ln), lb = mk('button', 'selrow'); lb.type = 'button'; lb.appendChild(mk('span', 'sl', 'Остаток долга')); var lv = mk('span', 'sv'); lv.appendChild(mk('b', null, fmt(lc.left) + ' ₸')); lv.appendChild(mk('span', 'go', '›')); lb.appendChild(lv); lb.addEventListener('click', function(){ loanSheet(ln); }); body.appendChild(lb); }
       if (b.paid){
         var op = b.opId ? findOp(b.opId) : null;
-        body.appendChild(mk('p', 'hint', op ? 'Оплачено ' + shortDate(op.date) + ' с «' + accOf(op.acc).name + '»' : 'Отмечено оплаченным'));
-        var un = mk('button', 'btn soft wide', 'Отменить оплату'); un.type = 'button';
-        un.addEventListener('click', function(){ if (op) removeOp(op); b.paid = false; b.paidYM = null; b.opId = null; rareUnpay(b); closeSheet(); renderAll(); toast('Оплата отменена'); });
+        body.appendChild(mk('p', 'hint', op ? 'Оплачено ' + shortDate(op.date) + ' с «' + accOf(op.acc).name + '»' + (b.auto && !ln ? ' — засчитана ваша трата «' + op.name + '», ' + fmt(op.amt) + ' ₸' : '') : ln && ln.paidYM === CUR_YM ? 'Этот месяц учтён в остатке' : 'Отмечено оплаченным'));
+        var un = mk('button', 'btn soft wide', b.auto && !ln ? 'Это другая трата' : 'Отменить оплату'); un.type = 'button';
+        un.addEventListener('click', function(){ if (b.auto && !ln) b.noAuto = CUR_YM; else if (op) removeOp(op); if (ln) delete ln.paidYM; delete b.auto; b.paid = false; b.paidYM = null; b.opId = null; rareUnpay(b); closeSheet(); renderAll(); toast('Оплата отменена'); });
         body.appendChild(un);
       } else {
         var st = {acc: accounts.some(function(a){ return a.id === b.acc; }) ? b.acc : firstSpendAcc(), date: TD};
@@ -5643,15 +5938,16 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         go.addEventListener('click', function(){
           var v = Math.round(amt.value()) || b.amt;
           var c = b.cat && cats.some(function(x){ return x.name === b.cat; }) ? b.cat : classify(b.name).cat;
-          var op = {id: 'bp' + Date.now(), name: b.name, cat: c, amt: v, time: now(), who: 'me', date: st.date, acc: st.acc, bill: true, fresh: true};
-          if (st.date === TD) tx.push(op); else { op.user = true; hist.push(op); } b.paid = true; b.paidYM = CUR_YM; b.opId = op.id; b.acc = st.acc; rarePay(b);
+          var op = {id: 'bp' + Date.now(), name: b.name, cat: c, amt: v, time: now(), who: 'me', date: st.date, acc: st.acc, bill: true, fresh: true}; if (ln){ op.loan = ln.id; if (st.date === ln.at.slice(0, 10) && opStamp(op) < ln.at) op.time = ln.at.slice(11); }
+          if (st.date === TD) tx.push(op); else { op.user = true; hist.push(op); } b.paid = true; b.paidYM = CUR_YM; b.opId = op.id; b.acc = st.acc; delete b.auto; rarePay(b);
           closeSheet(); renderAll(); toast(b.name + ': −' + fmt(v) + ' ₸ с «' + accOf(st.acc).name + '»', function(){ removeOp(op); b.paid = false; b.opId = null; rareUnpay(b); renderAll(); });
         });
         body.appendChild(go);
       }
       var row2 = mk('div', 'two'), ed = mk('button', 'btn soft', 'Изменить'), del = mk('button', 'btn soft danger-t', 'Удалить'); ed.type = del.type = 'button';
+      if (ln) del.textContent = 'О кредите'; else if (LOAN_RE.test(b.name + ' ' + (b.cat || '')) && !billRare(b)){ var mkl = mk('button', 'btn soft wide', 'Вести как кредит: остаток и срок'); mkl.type = 'button'; mkl.addEventListener('click', function(){ loanEdit(null, {bill: b}); }); body.appendChild(mkl); }
       ed.addEventListener('click', function(){ newBillSheet(b); });
-      del.addEventListener('click', function(){ var i = bills.indexOf(b); bills.splice(i, 1); closeSheet(); renderAll(); toast('Платёж удалён', function(){ bills.splice(i, 0, b); renderAll(); }); });
+      if (ln){ del.classList.remove('danger-t'); del.addEventListener('click', function(){ loanSheet(ln); }); } else del.addEventListener('click', function(){ var i = bills.indexOf(b); bills.splice(i, 1); closeSheet(); renderAll(); toast('Платёж удалён', function(){ bills.splice(i, 0, b); renderAll(); }); });
       row2.appendChild(ed); row2.appendChild(del); body.appendChild(row2);
     });
   }
@@ -6947,6 +7243,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
   var SEED = null; /*SEED*/
   if (SEED && !MODE){ var okm = false; try { localStorage.setItem('vygoda-mode', 'real'); okm = localStorage.getItem('vygoda-mode') === 'real'; } catch (e) {} if (okm){ location.reload(); return; } }
   load();
+  // старая версия могла принять кредит партнёра за операцию: убираем такие записи и забираем данные заново
+  (function(){ var bad = function(t){ return !/^(ln|bl)_/.test(t.id || ''); }, n = pops.length + hist.length; pops = pops.filter(bad); hist = hist.filter(bad); if (pops.length + hist.length !== n){ SY.since = 0; sySave(); } })();
   if (SEED && REAL){
     var prev = null; try { prev = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
     if (!prev || prev.seedId !== SEED.seedId){
