@@ -1288,6 +1288,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
 #famList .lnav{width:38px;height:38px;font-size:15px}
 /* под закреплённой кнопкой не просвечивает содержимое */
 .sheet:not(.full):not(.page) .addfoot{bottom:-24px;margin-bottom:-24px;padding-bottom:24px;background:linear-gradient(transparent,var(--surface) 12px)}
+.sheet.full .addfoot,.sheet.page .addfoot{bottom:-4px;margin-bottom:-4px;padding-bottom:6px}
 /* кредиты: мягкие карточки, кружки с прогрессом */
 .lnring{--p:0;flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--icc) calc(var(--p)*1%),color-mix(in srgb,var(--icc) 20%,transparent) 0)}
 .lnring .ic{width:48px;height:48px;box-shadow:0 0 0 3px var(--surface)}.lnring .ic svg{width:24px;height:24px}
@@ -2964,10 +2965,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         var spB = mk('button', 'link', 'Разделить чек'); spB.type = 'button'; lr.appendChild(spB);
         spB.addEventListener('click', function(){ var v = Math.round(amount.value()) || t.amt; splitDialog(v, st.cat, null, function(c, p){ splitOp(t, v, c, p); }); });
       }
-      body.appendChild(catPick(kind, function(){ return st.cat; }, function(v){ st.cat = v; }));
+      body.appendChild(catPick(kind, function(){ return st.cat; }, function(v){ st.cat = v; name.placeholder = v; }));
       body.appendChild(mk('p', 'lbl', 'Дата')); body.appendChild(datePick(function(){ return st.date; }, function(v){ st.date = v; }));
       if (kind === 'exp' && whoOptions().length > 1) body.appendChild(field('На кого', chips(whoOptions(), st.who, function(v){ st.who = v; })));
-      var name = input('Название', null, t.name); body.appendChild(field('Заметка', name));
+      // название, взятое из категории, — не заметка: поле пустое и само следует за категорией
+      var name = input(t.cat, null, t.name === t.cat ? '' : t.name); body.appendChild(field('Заметка', name));
       var onceCb = null;
       if (kind === 'exp'){ var ol = toggle('Крупная разовая покупка — не влияет на прогноз', isOnce(t)); onceCb = ol.input; body.appendChild(ol); }
       if (kind === 'exp' && !isInv(t) && goalOn()){ st.part = partOf(t); body.appendChild(field('В цели', chips(PART_CH, st.part, function(v){ st.part = v; }))); }
@@ -2981,7 +2983,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > TD){ err.textContent = 'Дата не может быть в будущем'; return; }
         var before = {amt: t.amt, name: t.name, date: t.date, time: t.time, cat: t.cat, who: t.who, acc: t.acc};
         var wasTx = tx.indexOf(t) !== -1;
-        var nm = name.value.trim() || t.name; nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+        var nm = name.value.trim() || st.cat; nm = nm.charAt(0).toUpperCase() + nm.slice(1);
         t.amt = Math.round(v); t.name = nm; t.date = d; t.time = time.value || t.time; t.cat = st.cat; t.who = st.who; t.acc = st.acc;
         if (onceCb){ var auto = (function(){ var keep = t.once; delete t.once; var a = isOnce(t); t.once = keep; return a; })(); if (onceCb.checked !== auto) t.once = onceCb.checked; else delete t.once; onceCache = null; }
         if (st.part){ var ap = (function(){ var keep = t.part; delete t.part; var a = partOf(t); t.part = keep; return a; })(); if (st.part !== ap) t.part = st.part; else delete t.part; }
@@ -6998,7 +7000,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         if (list.some(function(x){ return x !== c && x.name.toLowerCase() === name.toLowerCase(); })){ err.textContent = 'Такая уже есть'; return; }
         if (isNew){ c = {name: name, color: st.color, icon: st.icon, keys: [name.toLowerCase()], limit: 0}; list.splice(list.length - 1, 0, c); }
         else if (c.name !== name){
-          var old = c.name; allOps().forEach(function(t){ if (t.cat === old && (isExp(t) ? 'exp' : 'inc') === kind) t.cat = name; });
+          var old = c.name; allOps().forEach(function(t){ if (t.cat === old && (isExp(t) ? 'exp' : 'inc') === kind){ if (t.name === old) t.name = name; t.cat = name; } });
           Object.keys(rules).forEach(function(k){ if (rules[k] === old) rules[k] = name; }); c.name = name;
         }
         c.icon = st.icon; c.iconSet = true; c.color = st.color; if (kind === 'exp'){ var lv = num(lim.value || '0'); c.limit = lv > 0 ? Math.round(lv) : 0; c.asset = asT && asT.input.checked ? 'Имущество' : false; if (muT){ if (muT.input.checked === MUST_RE.test(c.name)) delete c.must; else c.must = muT.input.checked; } }
@@ -7010,7 +7012,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.hit:focus-visible
         var del = mk('button', 'btn danger', 'Удалить' + (cnt ? ' (' + cnt + ' записей уйдут в «' + fallback + '»)' : '')); del.type = 'button';
         del.addEventListener('click', function(){
           var list = catList(kind); list.splice(list.indexOf(c), 1);
-          allOps().forEach(function(t){ if (t.cat === c.name && (isExp(t) ? 'exp' : 'inc') === kind) t.cat = fallback; });
+          allOps().forEach(function(t){ if (t.cat === c.name && (isExp(t) ? 'exp' : 'inc') === kind){ if (t.name === c.name) t.name = fallback; t.cat = fallback; } });
           closeSheet(); renderAll(); toast('Категория удалена');
         });
         body.appendChild(del);
