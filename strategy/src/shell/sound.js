@@ -1,0 +1,9 @@
+// Музыка и звуки из 0 A.D. Начинаются после первого касания.
+import { SET } from './kit.js'; import { url } from '../view/load.js'; import { G, N } from '../sim/core.js'; import { CULTURES } from '../data/cultures.js';
+const A = n => { const a = new Audio(url(`audio/${n}.mp3`)); a.preload = 'none'; return a; }; const fx = {}; let mus = null, on = false, last = {}, q = 0;
+const TR = { rom: ['honor_bound', 'mediterranean_waves', 'cradle_of_civilization'], nor: ['highland_mist', 'cisalpine_gaul', 'honor_bound'], ost: ['eastern_dreams', 'cradle_of_civilization', 'mediterranean_waves'] }, EST = new Set(['arabic', 'semitic', 'iranian', 'indic', 'dravidian', 'egyptian', 'african', 'turkic', 'berber']), NOR = new Set(['celtic', 'germanic', 'norse', 'slavic', 'baltic', 'uralic', 'steppe']);
+export function sfx(n, v = 1, gap = 120) { if (!on || !SET.sfx) return; const t = performance.now(); if (t - (last[n] || 0) < gap) return; last[n] = t; const L = fx[n] ||= [A('sfx_' + n), A('sfx_' + n)], a = L.find(x => x.paused) || L[0]; try { a.currentTime = 0; a.volume = Math.min(1, SET.sfx * v); a.play().catch(() => {}); } catch { /* звук недоступен */ } }
+function next() { const n = G.player && N(G.player), g = n ? CULTURES[n.cul].g : 'germanic', L = TR[EST.has(g) ? 'ost' : NOR.has(g) ? 'nor' : 'rom']; mus?.pause(); mus = A(L[q++ % L.length]); mus.volume = SET.mus * lev; mus.onended = () => setTimeout(next, 9000); if (SET.mus) mus.play().catch(() => {}); }
+let lev = 1; export const unlock = () => { if (on) return; on = true; next(); };
+export const vol = () => { if (!mus) return; mus.volume = SET.mus * lev; if (SET.mus && mus.paused && on) mus.play().catch(() => {}); if (!SET.mus) mus.pause(); };
+export const duck = l => { lev = l; if (mus && SET.mus) mus.volume = SET.mus * l; }; export const hush = h => { if (mus) h ? mus.pause() : vol(); };

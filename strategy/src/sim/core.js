@@ -17,7 +17,7 @@ export const MON = ['января', 'февраля', 'марта', 'апрел�
 export const year = () => G.year;
 export const era = () => { const y = G.year; return y < 300 ? 0 : y < 600 ? 1 : y < 1000 ? 2 : y < 1300 ? 3 : y < 1500 ? 4 : y < 1650 ? 5 : y < 1800 ? 6 : y < 1914 ? 7 : 8; };
 export const nameEra = () => G.year < 480 ? 0 : G.year < 1550 ? 1 : 2;
-export const pname = i => W.prov[i].n[nameEra()];
+export const pname = i => G.pn?.[i] || W.prov[i].n[nameEra()];
 export const provsOf = t => N(t)?.provs || [];
 export const dist = (a, b) => { const p = W.prov[a], q = W.prov[b]; return Math.hypot(p.x - q.x, p.y - q.y); };
 export const roman = n => { let s = ''; for (const [v, r] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { s += r; n -= v; } return s; };

@@ -10,7 +10,7 @@ import { TECHS, TECH_LIST, ERAS } from '../data/techs.js';
 import { GOV } from '../data/nations.js';
 // ---- правители ----
 export function rulerYear(n) {
-  const r = n.ruler; r.a++; if (n.heir) n.heir.a++; const yrs = (G.t - r.since) / 12, T = GOV[n.g].term; if (n.heir && n.heir.a > 6 && chance(.012)) { n.heir = null; if (isP(n.t)) log('heir', 'Наследник умер', { l: 2, p: n.cap, n: n.t }); } if (!n.heir && !elective(n) && r.a > 17 && r.a < 58 && chance(.14 + mods(n).marriage * .001)) { newHeir(n, 1); n.heir.a = 0; if (isP(n.t)) log('heir', `Родился наследник: ${n.heir.n}`, { l: 1, p: n.cap, n: n.t }); }
+  const r = n.ruler; r.a++; if (r.cast && G.st?.on) return; if (n.heir) n.heir.a++; const yrs = (G.t - r.since) / 12, T = GOV[n.g].term; if (n.heir && n.heir.a > 6 && chance(.012)) { n.heir = null; if (isP(n.t)) log('heir', 'Наследник умер', { l: 2, p: n.cap, n: n.t }); } if (!n.heir && !elective(n) && r.a > 17 && r.a < 58 && chance(.14 + mods(n).marriage * .001)) { newHeir(n, 1); n.heir.a = 0; if (isP(n.t)) log('heir', `Родился наследник: ${n.heir.n}`, { l: 1, p: n.cap, n: n.t }); }
   const med = clamp((G.year - 1700) / 300, 0, 1); if (T && yrs >= T / 12) return succeed(n, 'term'); const p = r.a < 40 ? .008 : r.a < 55 ? .018 : r.a < 65 ? .04 - med * .015 : r.a < 75 ? .09 - med * .05 : .19 - med * .09; if (chance(p)) succeed(n, 'death'); else if (n.legit < 22 && n.stab < 0 && chance(.12)) succeed(n, 'coup');
 }
 export function succeed(n, why) {

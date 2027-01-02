@@ -3,31 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>Золотая булла</title>
-<meta name="claude:search" content="Глобальная стратегия о дипломатии: 2000 лет истории на трёхмерной карте Европы, Азии и Африки. Три начала: 1 год, 1000 год и 1356 год, когда в Священной Римской империи 129 княжеств, епископств и вольных городов с курфюрстами, выборами, сеймом и реформами. Аудиенции при живых дворах, долговые грамоты, компромат, перехват послов, тайный раздел соседа. Армии на карте, битвы с выбором приёма, осады и мирный стол. 216 технологий, десятки народов и вер, музыка.">
+<meta name="claude:search" content="Историческая игра о власти и людях. Вам двенадцать лет, ваш отец привязан к слепому королю, и ремень затягиваете вы. Дальше Священная Римская империя 1356 года: соседи, курфюрсты, император, старый долг и вопрос, кто перерезал ремень. Живая карта, разговоры вместо кнопок, портреты старых мастеров. Можно играть и за любую другую землю: 1 год, 1000 год, 1356 год.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17120c">
-<meta name="description" content="Глобальная стратегия о дипломатии: две тысячи лет, живая карта, аудиенции, тайные договоры, Священная Римская империя из 129 земель, армии и битвы.">
+<meta name="theme-color" content="#07090c">
+<meta name="description" content="Историческая игра о власти и людях: живая карта, разговоры вместо кнопок, портреты старых мастеров.">
 <link rel="icon" href="assets/ui/icon-192.png">
 <link rel="apple-touch-icon" href="assets/ui/icon-192.png">
 <link rel="manifest" href="game.webmanifest">
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/forum-cyrillic.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-cyrillic-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="title">
-<main id="map"><canvas id="gl" tabindex="0" aria-label="Карта мира"></canvas><div id="marks"></div><div id="ring" hidden></div></main>
-<header id="hud"><div id="top"></div><div id="clock"></div></header>
-<nav id="rail" aria-label="Разделы"></nav>
-<aside id="win" hidden></aside>
-<div id="aim"></div>
-<div id="seals" aria-live="polite"></div>
-<div id="left"><div id="steps"></div><div id="feed"></div></div>
-<div id="army"></div>
-<div id="mini"><div id="legend"></div><canvas aria-label="Мини-карта"></canvas><div id="modes"></div></div>
+<body>
+<main id="map"><canvas id="gl" tabindex="0" aria-label="Карта"></canvas><div id="marks"></div></main>
+<div id="world" hidden>
+  <button id="me" aria-label="Ваш дом"></button>
+  <div id="clock"><button id="date"></button><button id="fast" aria-label="Быстрее"><i></i><i></i></button></div>
+  <p id="say" role="status"></p>
+  <div id="wait" aria-live="polite"></div>
+</div>
+<aside id="sheet" hidden></aside>
+<section id="page" hidden></section>
+<section id="hall" hidden></section>
+<section id="scene" hidden>
+  <div class="bg"></div><div class="who"></div><div class="veil"></div>
+  <div class="candle" hidden><i></i></div>
+  <div class="echo" role="status"></div>
+  <div class="talk"><div class="cap"></div><div class="log" aria-live="polite"></div><div class="opts"></div></div>
+</section>
 <section id="title"></section>
-<div id="load"><b>Золотая булла</b><span><i></i></span></div>
-<div id="modal"></div>
-<div id="toast" role="status"></div>
-<div id="tip" hidden></div>
 <script type="module" src="build/game.js"></script>
 </body>
 </html>

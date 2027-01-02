@@ -1,16 +1,25 @@
 {
   "name": "Золотая булла",
   "short_name": "Золотая булла",
-  "description": "Глобальная стратегия о дипломатии: две тысячи лет, живая карта, послы, договоры, выборы и сеймы.",
+  "description": "Историческая игра о власти и людях: живая карта, разговоры вместо кнопок, портреты старых мастеров.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#17120c",
-  "theme_color": "#17120c",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
   "icons": [
-    { "src": "assets/ui/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "assets/ui/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/ui/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

@@ -19,7 +19,7 @@ export const hands = s => !s ? [] : s.k === 'hand' ? [s.a] : s.k === 'two' ? [s.
 export function bound(s, t) { const g = s?.sg?.[t], n = N(t); if (!g || !n) return 0; const d = (n.reign || 0) - g.r; return d <= 0 ? g.w : d === 1 ? g.w * .5 : 0; }
 // чей голос слышат: великие державы, главы союзов и те, кто немногим слабее великих
 let mj = new Set(), mjy = null, mjn = null; bus.on('fresh', () => { mjy = null; });
-export function majors() { if (mjy === G.year && mjn === G.nations) return mj; mjy = G.year; mjn = G.nations; const g = G.gp.filter(N).map(blocPower).sort((a, b) => a - b), m = (g[g.length >> 1] || 1) * .34; mj = new Set(nations().filter(n => !n.liege && (isGP(n.t) || (n.union && G.unions[n.union]?.head === n.t) || blocPower(n.t) > m)).map(n => n.t)); return mj; }
+export function majors() { if (mjy === G.year && mjn === G.nations) { for (const t of mj) if (!N(t)) mj.delete(t); return mj; } mjy = G.year; mjn = G.nations; const g = G.gp.filter(N).map(blocPower).sort((a, b) => a - b), m = (g[g.length >> 1] || 1) * .34; mj = new Set(nations().filter(n => !n.liege && (isGP(n.t) || (n.union && G.unions[n.union]?.head === n.t) || blocPower(n.t) > m)).map(n => n.t)); return mj; }
 export const major = t => majors().has(t) && !N(t)?.liege;
 export const sOf = t => { const n = N(t); return n && !major(t) && W.land ? G.sph?.[W.land[n.cap]] || null : null; };   // сфера, в которой живёт малая держава
 export const patrons = t => hands(sOf(t)).filter(N);

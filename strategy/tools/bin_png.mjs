@@ -1,5 +1,0 @@
-// Упаковка двоичных данных в обычный PNG (серый, 8 бит): такой файл сжат и открывается на любой площадке.
-import zlib from 'node:zlib'; import fs from 'node:fs';
-const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0; for (const x of b) c = T[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
-const chunk = (t, d) => { const h = Buffer.alloc(4), q = Buffer.concat([Buffer.from(t), d]), e = Buffer.alloc(4); h.writeUInt32BE(d.length); e.writeUInt32BE(crc(q)); return Buffer.concat([h, q, e]); };
-export function binPng(data, file, W = 2048) { const H = Math.ceil(data.length / W), raw = Buffer.alloc((W + 1) * H); for (let y = 0; y < H; y++) data.copy(raw, y * (W + 1) + 1, y * W, Math.min(data.length, (y + 1) * W)); const i = Buffer.alloc(13); i.writeUInt32BE(W); i.writeUInt32BE(H, 4); i[8] = 8; fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', i), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])); }
