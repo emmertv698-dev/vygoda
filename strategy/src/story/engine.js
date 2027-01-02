@@ -30,8 +30,18 @@ export function T(s, x) {
 // ---------- сила дома ----------
 export const RES = { gold: 'Казна', men: 'Войско', folk: 'Народ', name: 'Имя' };
 export const resWord = { gold: v => v < 8 ? 'пуста' : v < 25 ? 'почти пуста' : v < 50 ? 'держимся' : v < 75 ? 'полна' : 'сундуки не закрываются', men: v => v < 8 ? 'некому стоять на стене' : v < 25 ? 'горстка людей' : v < 50 ? 'гарнизон' : v < 75 ? 'сильная рота' : 'армия, о которой говорят', folk: v => v < 8 ? 'точит косы' : v < 25 ? 'ропщет' : v < 50 ? 'терпит' : v < 75 ? 'верит вам' : 'молится за вас', name: v => v < 8 ? 'над ним смеются' : v < 25 ? 'мало кто его знает' : v < 50 ? 'его слышали' : v < 75 ? 'его уважают' : 'его называют вслед за императором' };
+// ---------- казна в монетах и понятная книга доходов ----------
+const COIN = [[400, ['денарий', 'денария', 'денариев']], [1300, ['марка', 'марки', 'марок']], [1560, ['гульден', 'гульдена', 'гульденов']], [1860, ['талер', 'талера', 'талеров']], [9e9, ['золотой', 'золотых', 'золотых']]];
+export const unit = () => { const s = S(), n = N(G.player); return s.gs ||= 160 * Math.max(1, Math.round((n?.gross || .56) / .9)); };
+export const coins = v => { const u = unit(), a = Math.abs(v * u); return Math.round(a < 1000 ? a / 5 : a / 10) * (a < 1000 ? 5 : 10); };
+export const num = v => String(v).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+export const short = v => v < 1e5 ? num(v) : v < 1e6 ? `${Math.round(v / 1e3)} тыс.` : `${String(Math.round(v / 1e5) / 10).replace('.', ',')} млн`;
+export const money = (v, sign) => { const c = coins(v), W0 = COIN.find(q => G.year < q[0])[1], w = W0[c % 10 === 1 && c % 100 !== 11 ? 0 : [2, 3, 4].includes(c % 10) && ![12, 13, 14].includes(c % 100) ? 1 : 2]; return `${v < 0 ? '−' : sign ? '+' : ''}${num(c)} ${w}`; };
+export const LEDGER = [], AIM = [];   // кто платит в казну и к чему тянутся войско, народ, имя: строки добавляют соседние файлы
+export const ledger = () => { const s = S(); return LEDGER.flatMap(f => f(s) || []).filter(l => l && Math.abs(l.v) > .004); };
+export const aims = () => { const s = S(), o = { men: 30, folk: 42, name: 30 }; for (const f of AIM) { const d = f(s) || {}; for (const k in d) o[k] += d[k]; } for (const k in o) o[k] = clamp(o[k], 4, 96); return o; };
 export const fresh = { ch: [] };   // что изменилось только что: показывает экран
-export function addRes(k, v) { const s = S(); if (v < 0 && s.soft) v *= .8; const o = s.res[k]; s.res[k] = clamp(o + v, 0, 100); if (Math.abs(v) >= 1) fresh.ch.push({ k, v }); }
+export function addRes(k, v) { const s = S(); if (v < 0 && s.soft) v *= .8; const o = s.res[k]; s.res[k] = clamp(o + v, 0, k === 'gold' ? 200 : 100); if (Math.abs(v) >= 1) fresh.ch.push({ k, v }); }
 export function addRel(id, v, quiet) { const s = S(); s.r[id] = clamp((s.r[id] || 0) + v, -100, 100); if (!quiet && Math.abs(v) >= 4) fresh.ch.push({ p: id, v }); const t = CAST[id]?.tag; if (t && N(t) && G.player && N(G.player)) { addOp(t, G.player, 'story', v * .7, .4, 60); addTrust(t, G.player, v * .25); } }
 export const mem = (id, x) => { const s = S(); (s.mem[id] ||= []).push({ ...now(), x: T(x) }); fresh.ch.push({ m: id }); };
 export const memOf = id => S().mem[id] || [];
@@ -70,7 +80,7 @@ export function director() {   // раз в месяц: кто приедет, �
   for (const q of [...s.q]) { if (q.auto || q.left >= 99) continue; if (--q.left <= 0) { s.q = s.q.filter(z => z !== q); const c = SCENES[q.id]; s.done[q.id] = G.t; if (c?.late) { const L = typeof c.late === 'function' ? c.late(s, q.x) : c.late; for (const l of [L].flat()) if (l && typeof l === 'string') fx(l[0] === '!' ? l : '!b ' + l); } bus.emit('left', q, c); } }
   for (const p of [...s.prom]) if (p.due <= G.t) { s.prom = s.prom.filter(z => z !== p); flag('broke_' + p.id); addRel(p.who, -14); mem(p.who, `Вы обещали: ${p.x} И не сделали.`); addRes('name', -3); bus.emit('broken', p); }
   for (const l of [...s.later || []]) if (l.t <= G.t) { s.later = s.later.filter(z => z !== l); if (!l.x?.t || N(l.x.t)) invite(l.id, l.x || {}); }
-  const r = s.res, calm = s.q.filter(q => !q.map).length; r.gold = clamp(r.gold + .12 + (s.f.mine ? .22 : 0) - (s.f.debt ? .14 : 0) - r.men * .0035 - Math.max(0, r.gold - 42) * .034 - Math.max(0, r.gold - 62) * .05, 0, 100); r.men = clamp(r.men + (30 - r.men) * .024, 0, 100); r.folk = clamp(r.folk + (42 - r.folk) * .012, 0, 100); r.name = clamp(r.name - Math.max(0, r.name - 30) * .004, 0, 100);
+  const r = s.res, calm = s.q.filter(q => !q.map).length, A0 = aims(); r.gold = clamp(r.gold + ledger().reduce((a, l) => a + l.v, 0), 0, 200); r.men = clamp(r.men + (A0.men - r.men) * .024, 0, 100); r.folk = clamp(r.folk + (A0.folk - r.folk) * .014, 0, 100); r.name = clamp(r.name + (A0.name - r.name) * (r.name > A0.name ? .004 : .010), 0, 100);
   if (G.month === 0) { s.yo++; if (s.heir) s.heir.a++; }
   const L = Object.values(SCENES).filter(ready); const A = L.filter(c => c.auto); if (A.length && !s.q.some(q => q.auto)) { const c = A.sort((a, b) => pri(b) - pri(a))[0]; invite(c.id); return; }
   if (calm < 3 && G.t >= s.nx) { const V = L.filter(c => !c.auto && !c.map), last = s.lastWho; let b = null, m = 0; for (const c of V) { const v = pri(c) * (.55 + rnd() * .9) * (s.focus && c.arc === s.focus ? 1.9 : 1) * (val0(c.who, {}) === last ? .6 : 1); if (v > m) { m = v; b = c; } } if (b && invite(b.id)) { s.lastWho = val0(b.who, {}); s.nx = G.t + (calm ? ri(2, 3) : ri(1, 2)); } }

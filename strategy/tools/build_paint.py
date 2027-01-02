@@ -31,7 +31,7 @@ def face(it):
     br = np.clip((lum(a) - .28) / .4, 0, 1); a = a * (1 - dim * (.5 + .3 * br))[..., None]   # светлый фон уходит в тень, лицо остаётся
     o = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); o = o.filter(ImageFilter.UnsharpMask(1.2, 45, 2)); o.save(f'{OUT}/face/{k}.webp', quality=80, method=6)
     return k, os.path.getsize(f'{OUT}/face/{k}.webp'), round(min(f['s'][0], W)), round(u, 3), round(t, 3), round(r, 3)
-CROP = {'choir': (.03, .03, .97, .97), 'torrent': (.17, .03, .82, .86), 'dusk': (.05, .05, .93, .93), 'shore': (.05, .05, .95, .94), 'candle': (.08, .12, .92, .95), 'vault': (.07, .04, .93, .96), 'fight': (.04, .2, .96, .92), 'bank': (.03, .03, .97, .97), 'skull': (.02, .02, .98, .98)}
+CROP = {'choir': (.03, .03, .97, .97), 'torrent': (.17, .03, .82, .86), 'dusk': (.05, .05, .93, .93), 'shore': (.05, .05, .95, .94), 'candle': (.08, .12, .92, .95), 'vault': (.07, .04, .93, .96), 'fight': (.04, .2, .96, .92), 'bank': (.03, .03, .97, .97), 'skull': (.02, .02, .98, .98), 'mill': (.03, .05, .97, .95), 'grape': (.05, .03, .95, .9), 'boats': (.05, .05, .95, .95), 'gothic': (.06, .03, .94, .97)}
 def scene(it):
     k, v = it; im = Image.open(f'{SRC}/s/{v[0]}.jpg').convert('RGB'); w, h = im.size; c = CROP.get(k, (.02, .025, .98, .975)); im = im.crop((round(w * c[0]), round(h * c[1]), round(w * c[2]), round(h * c[3]))); w, h = im.size
     H = 1150 if w >= h else 1300; s = min(1, H / h); im = im.resize((round(w * s), round(h * s)), Image.LANCZOS)
